@@ -1103,10 +1103,11 @@
         }
 
         /* Gallery */
+        /* Mosaik/Masonry: Spalten fester Breite, Kacheln packen lückenlos untereinander.
+           Bilder behalten ihr Original-Seitenverhältnis (kein quadratischer Zuschnitt). */
         .gallery {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-            gap: 14px;
+            column-width: 210px;
+            column-gap: 14px;
             padding: 16px 0;
         }
 
@@ -1116,6 +1117,10 @@
             overflow: hidden;
             transition: all 0.3s;
             border: 1px solid var(--border);
+            break-inside: avoid;          /* Kachel nie über Spalten zerreißen */
+            -webkit-column-break-inside: avoid;
+            margin: 0 0 14px;             /* vertikaler Abstand in der Spalte */
+            width: 100%;
         }
 
         .gallery-item:hover {
@@ -1145,8 +1150,10 @@
 
         .gallery-img {
             width: 100%;
-            height: 130px;
-            object-fit: cover;
+            height: auto;             /* Original-Seitenverhältnis, kein Zuschnitt */
+            display: block;
+            min-height: 90px;         /* Platzhalter, bis das Bild geladen ist (kein Zusammenfallen) */
+            background: var(--bg-card);
             cursor: pointer;
             transition: transform 0.3s;
         }
@@ -2161,9 +2168,10 @@
             .stat-number { font-size: 1.9em; }
             .section-title { font-size: 1.35em; }
 
-            /* Kompakte Galerie: 2–3 Kacheln nebeneinander statt einer */
-            .gallery { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; padding: 12px 0; }
-            .gallery-img { height: 130px; }
+            /* Kompakte Masonry-Galerie: 2–3 Spalten, Bilder im Original-Format */
+            .gallery { column-width: 150px; column-gap: 10px; padding: 12px 0; }
+            .gallery-item { margin-bottom: 10px; }
+            .gallery-img { height: auto; }
             .gallery-info { padding: 10px; }
             .gallery-title { font-size: 0.9em; margin-bottom: 3px; }
             .gallery-scientific { font-size: 0.72em; }
