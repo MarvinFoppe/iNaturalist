@@ -8,3 +8,7 @@ Gemini_Generated_Image_*
 author.jpg
 _archiv/
 _dev/
+
+*.bak-reisen
+*.bak-reisen-pdf
+index.html.bak*
