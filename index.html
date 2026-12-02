@@ -3801,14 +3801,14 @@
             #tab-galerie .gal-sub{color:var(--text-secondary);font-size:.9em;max-width:720px;margin:2px 0 10px}
             #tab-galerie .gal-meta{color:var(--text-muted);font-size:.84em;margin:0 0 14px}
             /* Kachel */
-            #tab-galerie .gal-t{position:relative;overflow:hidden;cursor:pointer;background:var(--bg-light);display:block}
-            #tab-galerie .gal-t img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .35s ease}
+            #tab-galerie .gal-t{position:relative;overflow:hidden;cursor:pointer;background:var(--bg-light);display:block;border-radius:4px;break-inside:avoid;-webkit-column-break-inside:avoid;margin:0 0 6px}
+            #tab-galerie .gal-t img{width:100%;height:auto;display:block;transition:transform .35s ease}
             #tab-galerie .gal-t:hover img{transform:scale(1.07)}
             #tab-galerie .gal-cap{position:absolute;left:0;right:0;bottom:0;padding:14px 8px 5px;font-size:.72em;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.78));opacity:0;transition:opacity .18s;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
             #tab-galerie .gal-t:hover .gal-cap{opacity:1}
-            /* Quadrate (nahtlose Wand) */
-            #tab-galerie .gal-squares{display:grid;grid-template-columns:repeat(auto-fill,minmax(94px,1fr));gap:2px}
-            #tab-galerie .gal-squares .gal-t{aspect-ratio:1}
+            /* Mosaik/Masonry-Wand: Bilder im Originalformat, lückenlos in Spalten gepackt */
+            #tab-galerie .gal-squares{column-width:150px;column-gap:6px}
+            @media (max-width:560px){#tab-galerie .gal-squares{column-width:110px;column-gap:5px}}
             #tab-galerie .gal-empty{color:var(--text-muted);text-align:center;padding:60px 20px}
         </style>
         <div class="gal-head">
@@ -11970,13 +11970,14 @@
             galList = arr;
             return arr;
         }
-        // iNat-Thumbnail: medium -> square (75px, schnell für die dichte Wand)
+        // iNat-Thumbnail: medium -> gewünschte Größe. 'small' (240px) behält das
+        // Original-Seitenverhältnis (anders als 'square', das hart zuschneidet).
         function galThumb(url, size) { return (url || '').replace('medium', size); }
 
         function galTile(o) {
             const nm = escapeHtml(o.name || '');
             return `<div class="gal-t" title="${nm}" onclick="galOpenCard(${o.id})">`
-                + `<img src="${galThumb(o.image, 'square')}" alt="${nm}" loading="lazy" decoding="async" onerror="this.closest('.gal-t').style.display='none'">`
+                + `<img src="${galThumb(o.image, 'small')}" alt="${nm}" loading="lazy" decoding="async" onerror="this.closest('.gal-t').style.display='none'">`
                 + `<span class="gal-cap">${nm}</span></div>`;
         }
 
