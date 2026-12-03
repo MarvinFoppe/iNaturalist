@@ -3092,6 +3092,7 @@
         <button class="main-tab" id="tabBtnFriends" role="tab" aria-controls="tab-friends" aria-selected="false" onclick="switchMainTab('friends')">👥 Freunde</button>
         <button class="main-tab" id="tabBtnReisen" role="tab" aria-controls="tab-reisen" aria-selected="false" onclick="switchMainTab('reisen')" style="display:none">🧳 Reisen</button>
         <button class="main-tab" id="tabBtnNerd" role="tab" aria-controls="tab-nerd" aria-selected="false" onclick="switchMainTab('nerd')" style="display:none">🔬 Nerd</button>
+        <button class="main-tab" id="tabBtnResearch" role="tab" aria-controls="tab-research" aria-selected="false" onclick="switchMainTab('research')" style="display:none">🧪 Research</button>
     </div>
 
     <div id="tab-overview" class="tab-panel active" role="tabpanel" aria-labelledby="tabBtnOverview">
@@ -4068,6 +4069,54 @@
             </div>
         </div>
     </div><!-- /tab-reisen -->
+
+    <style>
+        #tab-research .rsh-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+        #tab-research .rsh-refresh{background:var(--bg-light);border:1px solid var(--border);color:var(--text-primary);border-radius:10px;padding:8px 14px;cursor:pointer;font-family:inherit;font-size:.85em}
+        #tab-research .rsh-refresh:hover{border-color:var(--accent)}
+        #tab-research .rsh-intro{color:var(--text-secondary);max-width:820px;margin:0 0 18px;line-height:1.5}
+        #tab-research .rsh-loading,#tab-research .rsh-empty{color:var(--text-muted);padding:22px;text-align:center}
+        #tab-research .rsh-empty{background:var(--bg-card);border:1px solid var(--border);border-radius:14px}
+        #tab-research .rsh-camp{margin-bottom:26px}
+        #tab-research .rsh-camp-head{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:16px 18px;margin-bottom:14px}
+        #tab-research .rsh-camp-title{font-size:1.15em;font-weight:700;color:var(--text-primary)}
+        #tab-research .rsh-camp-team{font-size:.85em;color:var(--text-secondary);margin-top:3px}
+        #tab-research .rsh-camp-team a{color:var(--accent);text-decoration:none}
+        #tab-research .rsh-camp-blurb{font-size:.88em;color:var(--text-secondary);margin-top:8px;line-height:1.45;max-width:760px}
+        #tab-research .rsh-progress{margin-top:12px;display:flex;gap:8px;flex-wrap:wrap}
+        #tab-research .rsh-badge{font-size:.78em;font-weight:600;padding:4px 10px;border-radius:999px;border:1px solid var(--border)}
+        #tab-research .rsh-badge-todo{background:var(--accent-soft,rgba(232,80,91,.14));color:var(--accent);border-color:var(--accent)}
+        #tab-research .rsh-badge-done{background:var(--bg-light);color:var(--text-secondary)}
+        #tab-research .rsh-badge-dis{background:transparent;color:var(--text-muted)}
+        #tab-research .rsh-badge-dis a{color:var(--text-secondary)}
+        #tab-research .rsh-list{display:flex;flex-direction:column;gap:10px}
+        #tab-research .rsh-item{display:flex;gap:12px;align-items:center;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:10px 12px}
+        #tab-research .rsh-item-done{text-decoration:none;color:inherit;opacity:.72}
+        #tab-research .rsh-thumb{flex:none;width:58px;height:58px;border-radius:9px;background-size:cover;background-position:center;background-color:var(--bg-light)}
+        #tab-research .rsh-meta{flex:1;min-width:0}
+        #tab-research .rsh-name{font-weight:600;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        #tab-research .rsh-sub{font-size:.8em;color:var(--text-secondary);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        #tab-research .rsh-todo{font-size:.78em;color:var(--accent);margin-top:4px}
+        #tab-research .rsh-todo code{background:var(--bg-light);padding:1px 5px;border-radius:5px}
+        #tab-research .rsh-actions{flex:none;display:flex;flex-direction:column;gap:6px;align-items:stretch}
+        #tab-research .rsh-tagbtn{background:var(--accent);color:var(--on-accent);border:1px solid var(--accent);border-radius:10px;padding:8px 12px;cursor:pointer;font-family:inherit;font-size:.82em;font-weight:600;white-space:nowrap}
+        #tab-research .rsh-tagbtn:hover{filter:brightness(1.07)}
+        #tab-research .rsh-dismiss{background:transparent;color:var(--text-muted);border:none;cursor:pointer;font-family:inherit;font-size:.74em;padding:2px}
+        #tab-research .rsh-dismiss:hover{color:var(--text-secondary)}
+        #tab-research .rsh-done{margin-top:12px}
+        #tab-research .rsh-done summary{cursor:pointer;color:var(--text-secondary);font-size:.88em;padding:6px 0}
+        #tab-research .rsh-list-done{margin-top:10px}
+        #tab-research .rsh-check{flex:none;color:#5fb878;font-weight:700;font-size:1.1em;padding-right:6px}
+        @media(max-width:560px){#tab-research .rsh-item{flex-wrap:wrap}#tab-research .rsh-actions{flex-direction:row;width:100%}#tab-research .rsh-tagbtn{flex:1}}
+    </style>
+    <div id="tab-research" class="tab-panel" role="tabpanel" aria-labelledby="tabBtnResearch">
+        <div class="rsh-head">
+            <h2 class="section-title">🧪 Research</h2>
+            <button class="rsh-refresh" onclick="renderResearchTab(true)">↻ Aktualisieren</button>
+        </div>
+        <p class="rsh-intro">Deine Beobachtungen, die zu Citizen-Science-Projekten passen und noch den Projekt-Hashtag in den Notizen brauchen. Tippe „in die Notizen" → der Hashtag landet in der Zwischenablage und die Beobachtung öffnet sich zum Bearbeiten. Sobald getaggt, verschwindet die Aufgabe beim Aktualisieren.</p>
+        <div id="rshBody"><div class="rsh-loading">Lade …</div></div>
+    </div>
 
     <div id="tab-nerd" class="tab-panel" role="tabpanel" aria-labelledby="tabBtnNerd">
         <p class="nerd-intro">Deine Beobachtungen bis auf Gattung &amp; Art aufgeschlüsselt — nicht nur „Pflanzen“, sondern <em>Reich → Abteilung → Klasse → Ordnung → Familie → Gattung → Art</em>. Tipp auf eine Art öffnet ihre Sammelkarte.</p>
@@ -9131,6 +9180,7 @@
             if (name === 'reisen') renderReisen();
             if (name === 'friends') renderFriendsTab();
             if (name === 'nerd') renderNerdTab();
+            if (name === 'research') renderResearchTab();
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
@@ -9414,7 +9464,153 @@
             if(gal) gal.style.display = isOwnerDevice() ? '' : 'none';
             const trip = document.getElementById('tabBtnReisen');   // Reisen-Reiter für alle Accounts sichtbar
             if(trip) trip.style.display = '';
+            const rsh = document.getElementById('tabBtnResearch');  // Research-Reiter nur auf Owner-Geräten
+            if(rsh) rsh.style.display = isOwnerDevice() ? '' : 'none';
         }
+
+        // ============================================================
+        // ===== RESEARCH-REITER: Citizen-Science-Hashtag-Aufgaben ====
+        // Listet eigene Beobachtungen, die zu einem Projekt passen und
+        // den Projekt-Hashtag noch NICHT in den Notizen tragen. Ein Tipp
+        // kopiert den Hashtag und öffnet die Beobachtung zum Bearbeiten.
+        // Read-only, nur auf dem freigeschalteten Owner-Gerät, immer für
+        // DEFAULT_USER (marvin12748) – nie für fremde Profile.
+        // ============================================================
+        const RESEARCH_CAMPAIGNS = [
+            {
+                id: 'adoptmf',
+                emoji: '🪸',
+                title: 'Meereswälder weltweit',
+                team: 'Adopt a Marine Forest · CCMAR',
+                hashtag: '#adoptmf',
+                link: 'https://www.marineforests.com/adopt/',
+                blurb: 'Algen, Seegräser und „Tierwälder" (Korallen, Schwämme, Mies- und Austernbänke). Der Hashtag in den Notizen setzt die Beobachtung per GPS auf die globale Meereswald-Karte. Prüfe kurz, ob der Fund wirklich an der Küste/im Salzwasser war – Binnen-/Süßwasser-Funde (z. B. Trentepohlia) mit „passt nicht" ausblenden.',
+                // Rotalgen, Braunalgen, Grünalgen, Schwämme, Korallen/Anemonen,
+                // Miesmuscheln, Austern, Seegras-Familien
+                taxonIds: [57774, 48220, 50863, 48824, 47533, 50600, 47582, 52615, 71606, 50376, 61091]
+            }
+        ];
+
+        const RSH_DISMISS_KEY = 'inat_research_dismissed_v1';
+        function rshLoadDismissed(){ try { return JSON.parse(localStorage.getItem(RSH_DISMISS_KEY)) || {}; } catch(e){ return {}; } }
+        function rshSaveDismissed(){ try { localStorage.setItem(RSH_DISMISS_KEY, JSON.stringify(rshDismissed)); } catch(e){} }
+        let rshDismissed = rshLoadDismissed();
+        let rshCache = {};        // campaignId -> rohe Beobachtungs-Objekte
+        let rshLoading = false;
+
+        function rshIsDismissed(cid, id){ return (rshDismissed[cid] || []).includes(id); }
+        function rshDismiss(cid, id){
+            if(!rshDismissed[cid]) rshDismissed[cid] = [];
+            if(!rshDismissed[cid].includes(id)) rshDismissed[cid].push(id);
+            rshSaveDismissed();
+            renderResearchTab();
+        }
+        function rshResetDismissed(cid){ delete rshDismissed[cid]; rshSaveDismissed(); renderResearchTab(); }
+        function rshHasTag(obs, tag){ return (obs.description || '').toLowerCase().includes(tag.toLowerCase()); }
+        function rshThumb(obs){ const p = obs.photos && obs.photos[0]; return (p && p.url) ? p.url.replace('square','small') : ''; }
+
+        async function rshFetchCampaign(c){
+            const base = `${API_BASE}/observations?user_id=${encodeURIComponent(DEFAULT_USER)}&taxon_id=${c.taxonIds.join(',')}&per_page=200&locale=de&order_by=observed_on&order=desc`;
+            let page = 1, out = [], total = Infinity;
+            while(out.length < total && page <= 12){
+                const d = await (await inatFetch(`${base}&page=${page}`)).json();
+                total = d.total_results || 0;
+                const res = d.results || [];
+                out = out.concat(res);
+                if(res.length < 200) break;
+                page++;
+            }
+            return out;
+        }
+
+        async function rshOpenTagging(cid, id, hashtag){
+            try { await navigator.clipboard.writeText(hashtag); tripToast('📋 ' + hashtag + ' kopiert – in die Notizen einfügen & speichern'); } catch(e){}
+            window.open(`https://www.inaturalist.org/observations/${id}/edit`, '_blank', 'noopener');
+        }
+
+        function rshRow(c, obs){
+            const t = obs.taxon || {};
+            const name = t.preferred_common_name || t.name || obs.species_guess || 'Unbekannt';
+            const sci = t.name || '';
+            const img = rshThumb(obs);
+            const place = obs.place_guess || '';
+            const date = obs.observed_on || '';
+            const sub = [sci, place, date].filter(Boolean).map(escapeHtml).join(' · ');
+            return `<div class="rsh-item">
+                <div class="rsh-thumb" style="${img ? `background-image:url('${img}')` : ''}"></div>
+                <div class="rsh-meta">
+                    <div class="rsh-name">${escapeHtml(name)}</div>
+                    <div class="rsh-sub">${sub}</div>
+                    <div class="rsh-todo">Aufgabe: <code>${escapeHtml(c.hashtag)}</code> in die Notizen</div>
+                </div>
+                <div class="rsh-actions">
+                    <button class="rsh-tagbtn" onclick="rshOpenTagging('${c.id}',${obs.id},'${c.hashtag}')">➕ ${escapeHtml(c.hashtag)} in die Notizen</button>
+                    <button class="rsh-dismiss" title="Passt nicht – dauerhaft ausblenden" onclick="rshDismiss('${c.id}',${obs.id})">✕ passt nicht</button>
+                </div>
+            </div>`;
+        }
+
+        function rshDoneRow(c, obs){
+            const t = obs.taxon || {};
+            const name = t.preferred_common_name || t.name || 'Unbekannt';
+            const img = rshThumb(obs);
+            const sub = [obs.place_guess || '', obs.observed_on || ''].filter(Boolean).map(escapeHtml).join(' · ');
+            return `<a class="rsh-item rsh-item-done" href="https://www.inaturalist.org/observations/${obs.id}" target="_blank" rel="noopener">
+                <div class="rsh-thumb" style="${img ? `background-image:url('${img}')` : ''}"></div>
+                <div class="rsh-meta"><div class="rsh-name">${escapeHtml(name)}</div><div class="rsh-sub">${sub}</div></div>
+                <div class="rsh-check">✓</div>
+            </a>`;
+        }
+
+        async function renderResearchTab(force){
+            if(!isOwnerDevice()) return;
+            const body = document.getElementById('rshBody');
+            if(!body || rshLoading) return;
+            rshLoading = true;
+            if(force || Object.keys(rshCache).length === 0){ body.innerHTML = '<div class="rsh-loading">Lade Beobachtungen …</div>'; }
+            try {
+                let html = '';
+                for(const c of RESEARCH_CAMPAIGNS){
+                    if(force || !rshCache[c.id]){ rshCache[c.id] = await rshFetchCampaign(c); }
+                    const all = rshCache[c.id] || [];
+                    const dismissedN = all.filter(o => rshIsDismissed(c.id, o.id)).length;
+                    const live = all.filter(o => !rshIsDismissed(c.id, o.id));
+                    const todo = live.filter(o => !rshHasTag(o, c.hashtag));
+                    const done = live.filter(o => rshHasTag(o, c.hashtag));
+                    html += `<section class="rsh-camp">
+                        <div class="rsh-camp-head">
+                            <div class="rsh-camp-title">${c.emoji} ${escapeHtml(c.title)}</div>
+                            <div class="rsh-camp-team">${escapeHtml(c.team)} · <a href="${c.link}" target="_blank" rel="noopener">Projektseite ↗</a></div>
+                            <div class="rsh-camp-blurb">${escapeHtml(c.blurb)}</div>
+                            <div class="rsh-progress">
+                                <span class="rsh-badge rsh-badge-todo">${todo.length} offen</span>
+                                <span class="rsh-badge rsh-badge-done">${done.length} getaggt</span>
+                                ${dismissedN ? `<span class="rsh-badge rsh-badge-dis">${dismissedN} ausgeblendet · <a href="#" onclick="rshResetDismissed('${c.id}');return false;">zurück</a></span>` : ''}
+                            </div>
+                        </div>`;
+                    html += todo.length
+                        ? `<div class="rsh-list">${todo.map(o => rshRow(c, o)).join('')}</div>`
+                        : `<div class="rsh-empty">🎉 Nichts offen – alle passenden Beobachtungen sind getaggt!</div>`;
+                    if(done.length){
+                        html += `<details class="rsh-done"><summary>✅ ${done.length} bereits mit ${escapeHtml(c.hashtag)} getaggt</summary><div class="rsh-list rsh-list-done">${done.map(o => rshDoneRow(c, o)).join('')}</div></details>`;
+                    }
+                    html += `</section>`;
+                }
+                body.innerHTML = html;
+            } catch(e){
+                console.warn('Research-Reiter: Laden fehlgeschlagen', e);
+                body.innerHTML = '<div class="rsh-loading">Konnte die Beobachtungen nicht laden. Bitte später erneut „Aktualisieren".</div>';
+            } finally {
+                rshLoading = false;
+            }
+        }
+
+        // Nach dem Taggen (im neuen Tab) und Zurückwechseln automatisch neu laden,
+        // damit erledigte Aufgaben von selbst verschwinden.
+        window.addEventListener('focus', () => {
+            const p = document.getElementById('tab-research');
+            if(p && p.classList.contains('active') && isOwnerDevice()) renderResearchTab(true);
+        });
 
         // ========================================================================
         // ===== MANUELLE LÄNDER-ZUORDNUNG ========================================

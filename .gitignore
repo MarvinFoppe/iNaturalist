@@ -12,3 +12,6 @@ _dev/
 *.bak-reisen
 *.bak-reisen-pdf
 index.html.bak*
+
+# Lokaler Owner-Freischalter (NIE deployen – würde den Namensschutz aushebeln)
+unlock.html
