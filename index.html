@@ -5368,8 +5368,18 @@
                     progress.textContent = `${n} / ${t} geladen`;
                 });
                 if (demoMode) { overlay.classList.add('hidden'); return; }   // Beispiel-Ansicht nicht überschreiben
+                // Vor dem Überschreiben: welche zuvor bekannten Beobachtungen fehlen jetzt?
+                // (= bei iNaturalist gelöscht). Voll-Load ist autoritativ und fängt genau diese.
+                const prevIds = new Set(allObservations.map(o => o.id));
                 allObservations = results.map(mapObservation);
+                const liveIds = new Set(allObservations.map(o => o.id));
+                const removed = prevIds.size ? [...prevIds].filter(id => !liveIds.has(id)) : [];
+                markFullReload();   // wöchentlicher Voll-Abgleich erfolgreich durchgeführt
                 afterObservationsUpdated();
+                if (removed.length) {
+                    console.log(`🗑️ ${removed.length} Beobachtung(en) bei iNaturalist gelöscht – aus der App entfernt:`, removed);
+                    showInfo(`${removed.length} Beobachtung${removed.length === 1 ? '' : 'en'} wurde${removed.length === 1 ? '' : 'n'} bei iNaturalist gelöscht und aus der App entfernt.`);
+                }
                 overlay.classList.add('hidden');
             } catch (error) {
                 console.error('Error fetching data:', error);
@@ -10518,17 +10528,21 @@
                 document.getElementById('loadingOverlay').classList.add('hidden');
                 document.getElementById('lastUpdate').textContent = 'aus Cache – prüfe Aktualisierung …';
 
-                // 2) Frischer Cache -> gar nichts nachladen
-                if (cache.age < CACHE_STALE_MS) {
+                // Wöchentlicher Pflicht-Abgleich fällig? (unabhängig vom Cache-Alter, s. needsWeeklyReconcile)
+                const reconcile = needsWeeklyReconcile();
+
+                // 2) Frischer Cache UND kein Wochen-Abgleich fällig -> gar nichts nachladen
+                if (cache.age < CACHE_STALE_MS && !reconcile) {
                     document.getElementById('lastUpdate').textContent = 'aktuell (aus Cache)';
                     maybeShowSpeciesRewards();  // auch bei reinem Cache-Start prüfen
                     maybeShowRankRewards();     // Rang-Aufstiege auch bei Cache-Start prüfen
                     try { INBOX.refresh(allObservations); } catch (e) {}   // Postfach auch bei Cache-Start füllen
                     return;
                 }
-                // 3) Sehr alt -> voll neu laden (fängt auch gelöschte Beobachtungen), sonst nur Delta
+                // 3) Voll neu laden, wenn Wochen-Abgleich fällig oder Cache sehr alt (fängt gelöschte
+                //    Beobachtungen); sonst nur Delta.
                 try { await backendProbe; } catch (e) {}
-                if (cache.age > CACHE_FULL_RELOAD_MS) await fetchAllObservations();
+                if (reconcile || cache.age > CACHE_FULL_RELOAD_MS) await fetchAllObservations();
                 else await fetchDeltaObservations();
             } else {
                 // Kein Cache -> voller Erst-Load mit Wartebildschirm
@@ -10942,6 +10956,30 @@
         const CACHE_KEY_BASE = `inat_observations_cache_${CACHE_SCHEMA}`;
         const CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
         function cacheKey() { return `${CACHE_KEY_BASE}_${USER_ID}`; }  // Cache pro Nutzer
+
+        // Persistenter Zeitstempel des letzten VOLLSTÄNDIGEN Abgleichs (fängt bei iNat gelöschte
+        // Beobachtungen). Bewusst getrennt vom Cache-Timestamp: Delta-Loads setzen den Cache-
+        // Timestamp bei jedem Öffnen zurück, der 7-Tage-Voll-Reload würde bei aktiver Nutzung
+        // also nie greifen. Dieser Schlüssel wird NUR nach einem echten Voll-Reload aktualisiert
+        // und erzwingt so garantiert 1× pro Woche einen vollständigen Abgleich.
+        function fullReloadKey() { return `inat_last_full_reload_${USER_ID}`; }
+        function lastFullReloadAt() {
+            try { return parseInt(localStorage.getItem(fullReloadKey()) || '0', 10) || 0; }
+            catch (e) { return 0; }
+        }
+        function markFullReload() {
+            try { localStorage.setItem(fullReloadKey(), String(Date.now())); } catch (e) {}
+        }
+        function needsWeeklyReconcile() {
+            return (Date.now() - lastFullReloadAt()) > CACHE_FULL_RELOAD_MS;
+        }
+        // Neutrale (nicht-fehlerhafte) Info-Meldung – wird nach kurzer Zeit automatisch entfernt.
+        function showInfo(message, ms = 12000) {
+            const c = document.getElementById('errorContainer');
+            if (!c) return;
+            c.innerHTML = `<div class="error-message" style="background:var(--bg-card);border:1px solid var(--border);color:var(--text-primary);">ℹ️ ${message}</div>`;
+            if (ms) setTimeout(() => { if (c.querySelector('.error-message')) c.innerHTML = ''; }, ms);
+        }
 
         // Einmalige Aufräum-Aktion: veraltete Cache-Einträge früherer Schema-Versionen entfernen
         (function purgeLegacyObsCaches() {
