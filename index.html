@@ -3093,28 +3093,72 @@
         <button class="main-tab" id="tabBtnFriends" role="tab" aria-controls="tab-friends" aria-selected="false" onclick="switchMainTab('friends')">👥 Freunde</button>
         <button class="main-tab" id="tabBtnReisen" role="tab" aria-controls="tab-reisen" aria-selected="false" onclick="switchMainTab('reisen')" style="display:none">🧳 Reisen</button>
         <button class="main-tab" id="tabBtnNerd" role="tab" aria-controls="tab-nerd" aria-selected="false" onclick="switchMainTab('nerd')" style="display:none">🔬 Nerd</button>
+        <button class="main-tab" id="tabBtnKosmos" role="tab" aria-controls="tab-kosmos" aria-selected="false" onclick="switchMainTab('kosmos')" style="display:none">🪐 Kosmos</button>
         <button class="main-tab" id="tabBtnResearch" role="tab" aria-controls="tab-research" aria-selected="false" onclick="switchMainTab('research')" style="display:none">🧪 Research</button>
     </div>
 
     <div id="tab-overview" class="tab-panel active" role="tabpanel" aria-labelledby="tabBtnOverview">
+
+    <style>
+    /* ===== Intelligente Übersicht-Suche ===== */
+    .os-search{position:relative;margin:0 0 16px;z-index:30}
+    .os-field{display:flex;align-items:center;gap:11px;background:var(--bg-light);border:1.5px solid var(--border);border-radius:var(--radius);padding:0 14px;height:52px;transition:border-color .16s,box-shadow .16s}
+    .os-field.focus{border-color:var(--accent);box-shadow:0 0 0 4px var(--accent-glow)}
+    .os-mag{font-size:1.1em;color:var(--accent);flex:none}
+    .os-input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:var(--text-primary);font-family:inherit;font-size:1.02em}
+    .os-input::placeholder{color:var(--text-muted)}
+    .os-clear{appearance:none;border:0;background:var(--bg-card);color:var(--text-secondary);width:26px;height:26px;border-radius:50%;cursor:pointer;font-size:1em;line-height:1;flex:none}
+    .os-scope{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+    .os-chip{appearance:none;font-family:inherit;cursor:pointer;font-size:.84em;color:var(--text-secondary);background:var(--bg-card);border:1px solid var(--border);border-radius:999px;padding:5px 13px;transition:all .14s}
+    .os-chip:hover{color:var(--text-primary);border-color:var(--accent)}
+    .os-chip.active{background:var(--accent);color:var(--on-accent);border-color:transparent;font-weight:600}
+    .os-panel{position:absolute;left:0;right:0;top:100%;margin-top:6px;background:var(--bg-medium);border:1px solid var(--border);border-radius:var(--radius);box-shadow:0 18px 50px -12px rgba(0,0,0,.55);overflow:hidden;max-height:min(70vh,560px);overflow-y:auto;z-index:40}
+    .os-gh{display:flex;align-items:center;gap:8px;font-size:.68em;letter-spacing:.09em;text-transform:uppercase;color:var(--text-muted);font-weight:700;padding:11px 15px 5px}
+    .os-gh .c{margin-left:auto;letter-spacing:0;text-transform:none;font-weight:600}
+    .os-opt{display:flex;align-items:center;gap:12px;width:100%;padding:8px 15px;cursor:pointer;border:0;background:transparent;font-family:inherit;text-align:left;color:var(--text-primary)}
+    .os-opt:hover,.os-opt.cur{background:var(--bg-light)}
+    .os-th{width:38px;height:38px;border-radius:9px;flex:none;display:grid;place-items:center;font-size:1.2em;background:var(--bg-light);border:1px solid var(--border)}
+    .os-opt.group .os-th{background:linear-gradient(140deg,var(--accent-glow),transparent)}
+    .os-tx{flex:1;min-width:0}
+    .os-nm{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+    .os-nm mark{background:var(--accent-glow);color:inherit;border-radius:3px;padding:0 1px}
+    .os-sub{font-size:.78em;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+    .os-meta{font-size:.76em;color:var(--text-muted);flex:none;font-variant-numeric:tabular-nums;text-align:right}
+    .os-rank{display:inline-block;font-size:.72em;color:var(--accent);background:var(--accent-glow);border-radius:5px;padding:1px 6px;margin-left:6px;vertical-align:middle;text-transform:none;letter-spacing:0;font-weight:600}
+    .os-opt.os-direct{background:rgba(216,180,131,.14)}
+    .os-opt.os-direct .os-th{background:var(--accent-warm);color:#2a1e08;border-color:transparent}
+    .os-foot{display:flex;gap:14px;padding:9px 15px;border-top:1px solid var(--border);font-size:.72em;color:var(--text-muted);background:rgba(0,0,0,.08);position:sticky;bottom:0}
+    .os-foot kbd{font-family:inherit;font-size:.9em;background:var(--bg-light);border:1px solid var(--border);border-radius:5px;padding:1px 6px}
+    @media (max-width:560px){.os-panel .os-sub{display:none}.os-scope{gap:5px}.os-chip{padding:5px 10px}}
+    </style>
+
+    <!-- Intelligente Suche: Art · Gruppe (Klade über Vorfahren) · Land · iNat-Link -->
+    <div class="os-search" id="osSearch">
+        <div class="os-field" id="osField">
+            <span class="os-mag">🔍</span>
+            <input type="text" id="searchInput" class="os-input" autocomplete="off" spellcheck="false"
+                   placeholder="Art, Gattung, Familie, Land oder iNat-Link …"
+                   oninput="osOnInput()" onfocus="osOpen()" onkeydown="osOnKey(event)">
+            <button class="os-clear" id="searchClear" onclick="clearSearch()" style="display:none" aria-label="Suche leeren">×</button>
+        </div>
+        <div class="os-scope" id="osScope" role="group" aria-label="Suche einschränken">
+            <button type="button" class="os-chip active" data-scope="all" onclick="osSetScope('all',this)">Alles</button>
+            <button type="button" class="os-chip" data-scope="group" onclick="osSetScope('group',this)">🌳 Gruppen</button>
+            <button type="button" class="os-chip" data-scope="taxon" onclick="osSetScope('taxon',this)">🦋 Arten</button>
+            <button type="button" class="os-chip" data-scope="country" onclick="osSetScope('country',this)">🌍 Länder</button>
+        </div>
+        <div class="os-panel" id="osPanel" role="listbox" style="display:none"></div>
+    </div>
+
     <div class="filter-section">
       <details class="filter-details" id="filterDetails">
         <summary class="filter-summary">
             <svg class="icon"><use href="#icon-eye"/></svg>
-            <span>Filter &amp; Suche</span>
+            <span>Weitere Filter</span>
             <span class="filter-summary-hint" id="filterSummaryHint"></span>
             <span class="badges-chevron">▼</span>
         </summary>
         <div class="filter-body">
-        <div class="filter-row" style="margin-bottom: 15px;">
-            <div class="filter-group" style="flex: 2;">
-                <label class="filter-label"><svg class="icon"><use href="#icon-eye"/></svg> Suche</label>
-                <div class="search-container">
-                    <input type="text" id="searchInput" class="filter-input search-input" placeholder="Artname oder iNaturalist-URL eingeben..." oninput="handleSearch()">
-                    <button class="search-clear" id="searchClear" onclick="clearSearch()" style="display: none;">×</button>
-                </div>
-            </div>
-        </div>
         <div class="filter-row">
             <div class="filter-group">
                 <label class="filter-label"><svg class="icon"><use href="#icon-globe"/></svg> Länder</label>
@@ -3264,8 +3308,6 @@
             <button class="sort-btn active" data-sort="date" onclick="setSortMode('date')">📅 Beobachtet</button>
             <button class="sort-btn" data-sort="created" onclick="setSortMode('created')">⬆️ Hochgeladen</button>
             <button class="sort-btn" data-sort="updated" onclick="setSortMode('updated')">🆔 Letzte Einordnung</button>
-            <button class="sort-btn" data-sort="name" onclick="setSortMode('name')">🔤 Name</button>
-            <button class="sort-btn" data-sort="country" onclick="setSortMode('country')">🌍 Land</button>
         </div>
         <div id="gallery" class="gallery"></div>
         <button id="loadMore" class="load-more" onclick="loadMoreGallery()">Mehr laden</button>
@@ -4170,6 +4212,73 @@
         <div class="nerd-tree" id="nerdTree"></div>
         <div class="nerd-legend" id="nerdLegend"></div>
     </div><!-- /tab-nerd -->
+
+    <div id="tab-kosmos" class="tab-panel" role="tabpanel" aria-labelledby="tabBtnKosmos">
+        <style>
+        #tab-kosmos .kx-intro{color:var(--text-secondary);max-width:760px;margin:0 0 14px;line-height:1.5}
+        #tab-kosmos .kx-crumbs{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-bottom:12px;min-height:30px}
+        #tab-kosmos .kx-crumb{appearance:none;border:1px solid var(--border);cursor:pointer;font:inherit;font-size:.84em;font-weight:600;background:var(--bg-medium);color:var(--text-secondary);border-radius:999px;padding:5px 12px;display:inline-flex;align-items:center;gap:6px;transition:all .15s}
+        #tab-kosmos .kx-crumb:hover{color:var(--text-primary);border-color:var(--accent)}
+        #tab-kosmos .kx-crumb.here{background:var(--accent);color:var(--on-accent);border-color:transparent}
+        #tab-kosmos .kx-sep{color:var(--text-muted);font-size:.8em}
+        #tab-kosmos .kx-frame{background:linear-gradient(170deg,var(--bg-medium),var(--bg-dark));border:1px solid var(--border);border-radius:20px;box-shadow:0 20px 55px -16px rgba(0,0,0,.55);padding:16px 14px 18px;position:relative;overflow:hidden}
+        #tab-kosmos .kx-head{display:flex;align-items:center;gap:10px;margin:0 2px 10px}
+        #tab-kosmos .kx-ttl{font-weight:700;font-size:1.05em}
+        #tab-kosmos .kx-sub{color:var(--text-muted);font-size:.8em}
+        #tab-kosmos .kx-back{margin-left:auto;appearance:none;border:1px solid var(--border);background:var(--bg-light);color:var(--text-secondary);font:inherit;font-size:.82em;border-radius:9px;padding:6px 12px;cursor:pointer;display:none;align-items:center;gap:6px}
+        #tab-kosmos .kx-back.show{display:inline-flex}
+        #tab-kosmos .kx-back:hover{color:var(--text-primary);border-color:var(--accent)}
+        #tab-kosmos .kx-stagewrap{display:flex;justify-content:center}
+        #tab-kosmos .kx-stage{position:relative;width:min(100%,560px);aspect-ratio:1/1}
+        #tab-kosmos .kx-ring{position:absolute;inset:0;border-radius:50%;border:2px solid var(--accent-glow);background:radial-gradient(circle at 50% 42%,var(--accent-glow),transparent 70%);cursor:pointer}
+        #tab-kosmos .kx-ringlabel{position:absolute;left:50%;top:13px;transform:translateX(-50%);font-size:.68em;letter-spacing:.14em;text-transform:uppercase;color:var(--text-muted);font-weight:700;white-space:nowrap}
+        #tab-kosmos .kx-bubbles{position:absolute;inset:0;transition:transform .34s cubic-bezier(.4,0,.2,1),opacity .34s ease}
+        #tab-kosmos .kx-bub{position:absolute;border-radius:50%;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;overflow:hidden;border:2px solid var(--kc,rgba(255,255,255,.5));background-size:cover;background-position:center;box-shadow:0 8px 20px -6px rgba(0,0,0,.5);transition:transform .16s ease,box-shadow .16s ease}
+        #tab-kosmos .kx-bub::after{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 38% 28%,rgba(255,255,255,.12),transparent 55%),linear-gradient(to top,rgba(0,0,0,.55),rgba(0,0,0,.08) 55%)}
+        #tab-kosmos .kx-bub.noimg{background-image:none!important}
+        #tab-kosmos .kx-bub.noimg::after{background:radial-gradient(circle at 38% 30%,rgba(255,255,255,.16),transparent 60%)}
+        #tab-kosmos .kx-bub:hover{transform:scale(1.05);box-shadow:0 14px 30px -6px rgba(0,0,0,.6),0 0 0 3px var(--accent-glow);z-index:5}
+        #tab-kosmos .kx-bub > *{position:relative;z-index:2}
+        #tab-kosmos .kx-bub .kx-emo{font-size:min(2.3em,calc(var(--r,40px)*.85));line-height:1;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}
+        #tab-kosmos .kx-bub.haspic .kx-emo{display:none}
+        #tab-kosmos .kx-bub .kx-nm{font-size:.74em;font-weight:700;color:#fff;margin-top:4px;padding:0 9%;text-shadow:0 1px 3px rgba(0,0,0,.8);line-height:1.12;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+        #tab-kosmos .kx-bub .kx-ct{font-size:.72em;font-weight:800;color:#fff;margin-top:3px;text-shadow:0 1px 3px rgba(0,0,0,.9);background:rgba(0,0,0,.34);border-radius:999px;padding:1px 8px;font-variant-numeric:tabular-nums}
+        #tab-kosmos .kx-bub.small .kx-emo{display:none}
+        #tab-kosmos .kx-bub.small .kx-nm{font-size:.6em;padding:0 6%;margin-top:0}
+        #tab-kosmos .kx-bub.small .kx-ct{display:none}
+        #tab-kosmos .kx-bub.tiny .kx-nm{font-size:.52em;-webkit-line-clamp:3}
+        #tab-kosmos .kx-leafdot{position:absolute;right:9%;top:9%;width:9px;height:9px;border-radius:50%;background:var(--accent-warm);box-shadow:0 0 0 2px rgba(0,0,0,.3);z-index:3}
+        #tab-kosmos .kx-tip{position:absolute;z-index:40;pointer-events:none;background:var(--bg-light);border:1px solid var(--border);border-radius:10px;padding:7px 11px;box-shadow:0 12px 30px -10px rgba(0,0,0,.6);opacity:0;transform:translateY(4px);transition:opacity .12s,transform .12s;max-width:230px}
+        #tab-kosmos .kx-tip.show{opacity:1;transform:translateY(0)}
+        #tab-kosmos .kx-tip .kx-t-nm{font-weight:700;font-size:.86em;color:var(--text-primary)}
+        #tab-kosmos .kx-tip .kx-t-sci{font-style:italic;color:var(--text-muted);font-size:.78em}
+        #tab-kosmos .kx-tip .kx-t-meta{color:var(--text-secondary);font-size:.76em;margin-top:2px}
+        #tab-kosmos .kx-tip .kx-t-rank{display:inline-block;font-size:.66em;color:var(--accent);background:var(--accent-glow);border-radius:5px;padding:1px 6px;margin-bottom:3px;text-transform:uppercase;letter-spacing:.05em;font-weight:700}
+        #tab-kosmos .kx-hint{margin:14px 2px 0;font-size:.8em;color:var(--text-muted);text-align:center}
+        #tab-kosmos .kx-status{color:var(--text-muted);font-size:.85em;text-align:center;padding:30px}
+        #tab-kosmos .kx-leafcard{position:absolute;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.5);backdrop-filter:blur(3px);border-radius:20px;padding:20px}
+        #tab-kosmos .kx-leafcard.show{display:flex}
+        </style>
+        <p class="kx-intro">Dein ganzes Leben als Kreis: Tipp Dich von <em>Leben → Reich → Stamm → Klasse → Ordnung → Familie → Gattung → Art</em>. Die Zahl in jeder Blase zeigt, wie viele Gruppen der nächsten Ebene drin warten.</p>
+        <div class="kx-crumbs" id="kxCrumbs"></div>
+        <div class="kx-frame">
+            <div class="kx-head">
+                <span class="kx-ttl" id="kxTtl">Leben</span>
+                <span class="kx-sub" id="kxSub"></span>
+                <button class="kx-back" id="kxBack" onclick="kosUp()">↑ zurück</button>
+            </div>
+            <div class="kx-stagewrap">
+                <div class="kx-stage" id="kxStage">
+                    <div class="kx-ring" id="kxRing" onclick="kosRingClick(event)"><span class="kx-ringlabel" id="kxRingLabel">LEBEN</span></div>
+                    <div class="kx-bubbles" id="kxBubbles"></div>
+                </div>
+            </div>
+            <div class="kx-tip" id="kxTip"></div>
+            <div class="kx-leafcard" id="kxLeafcard" onclick="kosCloseLeaf(event)"></div>
+        </div>
+        <div class="kx-status" id="kxStatus"></div>
+        <p class="kx-hint">Tipp auf eine Blase zum <b>Reinzoomen</b> · Rand oder „↑ zurück" geht hoch · Brotkrumen springen direkt · bei einer Art öffnet sich die Sammelkarte.</p>
+    </div><!-- /tab-kosmos -->
 
     <div class="author-section" id="authorSection">
         <div class="author-container">
@@ -5356,6 +5465,7 @@
             maybeShowSpeciesRewards();    // neue RG-Arten seit letztem Besuch belohnen
             maybeShowRankRewards();       // neue Badge-Ränge seit letztem Besuch feiern
             try { INBOX.refresh(allObservations); } catch (e) { console.warn('Postfach-Refresh fehlgeschlagen:', e); }
+            try { cladeEnsure(); } catch (e) { /* Klade-Index baut sonst beim ersten Such-Fokus */ }
         }
 
         // VOLLSTÄNDIGER Load (alle Beobachtungen von vorn)
@@ -5599,6 +5709,15 @@
             document.getElementById('searchInput').value = '';
             document.getElementById('searchClear').style.display = 'none';
             searchQuery = '';
+            cladeFilter = null;
+            if (typeof osClose === 'function') osClose();
+            applyFilters();
+        }
+        // Gruppen-/Klade-Filter einzeln entfernen (aus der Aktive-Filter-Leiste)
+        function clearCladeFilter() {
+            cladeFilter = null;
+            const inp = document.getElementById('searchInput'); if (inp) inp.value = '';
+            const c = document.getElementById('searchClear'); if (c) c.style.display = 'none';
             applyFilters();
         }
 
@@ -5626,6 +5745,339 @@
             return nameMatch || scientificMatch;
         }
 
+        // ============================================================
+        //  Intelligente Übersicht-Suche: Art · Gruppe (Klade) · Land · iNat-Link
+        //  Gruppen-Treffer filtern über die Vorfahren-Kette (ancestorIds) – echte
+        //  Taxonomie statt String-Match. Baut auf dem Nerd-Linien-Cache (nerdLineage) auf.
+        // ============================================================
+        let osScope = 'all';            // all | taxon | group | country
+        let osCursor = 0;               // Tastatur-Cursor in der flachen Trefferliste
+        let osFlat = [];                // flache Liste der sichtbaren Optionen (für Enter/Pfeile)
+        let osOpenState = false;
+        let cladeFilter = null;         // {id, label, sci, rank, emoji} – aktiver Gruppenfilter
+        let cladeIndex = [];            // [{id, de, name, rank, emoji, species:Set, obs}]
+        let cladeBuilt = false, cladeResolving = false;
+        // Art-Ebene & darunter zählen NICHT als Gruppe (nur echte Überordnungen/Kladen)
+        const OS_LEAF_RANKS = new Set(['species', 'subspecies', 'variety', 'subvariety', 'form', 'subform', 'hybrid', 'infrahybrid']);
+        let osRemoteGroups = [], osRemoteQ = '', osRemoteTimer = null;   // per iNat aufgelöste Gruppen (robust)
+
+        // Klade-Index aus bereits aufgelösten Linien bauen (sofort, evtl. unvollständig)
+        function cladeBuildFromCache() {
+            if (typeof nerdLineage === 'undefined') return;
+            const map = new Map();
+            for (const o of allObservations) {
+                if (!o.taxonId) continue;
+                const lin = nerdLineage[o.taxonId];
+                if (!lin || !lin.length) continue;
+                for (const step of lin) {
+                    if (step.id === o.taxonId) continue;                 // Blatt selbst = "Art", keine Gruppe
+                    if (step.rank === 'stateofmatter' || step.rank === 'life') continue;
+                    if (OS_LEAF_RANKS.has(step.rank)) continue;          // Art/Unterart/Varietät/Form -> keine Gruppe
+                    let e = map.get(step.id);
+                    if (!e) { e = { id: step.id, de: step.de || step.name, name: step.name, rank: step.rank, emoji: '🌳', species: new Set(), obs: 0 }; map.set(step.id, e); }
+                    e.species.add(o.taxonId); e.obs++;
+                    if (e.emoji === '🌳' && o.taxon) e.emoji = rwIconicType(o.taxon).emoji;
+                }
+            }
+            cladeIndex = [...map.values()];
+        }
+
+        // fehlende Linien im Hintergrund auflösen (Batches via nerdResolveLineages), dann Index fertigstellen
+        async function cladeResolveBackground() {
+            if (cladeResolving || typeof nerdResolveLineages !== 'function') return;
+            const need = [...new Set(allObservations.map(o => o.taxonId).filter(id => id && !nerdLineage[id]))];
+            if (!need.length) { cladeBuildFromCache(); cladeBuilt = true; return; }
+            cladeResolving = true;
+            try { await nerdResolveLineages(need); } catch (e) { /* Rest bleibt verfügbar */ }
+            cladeResolving = false;
+            cladeBuildFromCache(); cladeBuilt = true;
+            if (osOpenState) osRender();        // offenes Dropdown nachziehen
+        }
+
+        // Einstieg: Index sicherstellen (nach Laden & beim ersten Fokus)
+        function cladeEnsure() {
+            cladeBuildFromCache();
+            if (!cladeBuilt && !cladeResolving) cladeResolveBackground();
+        }
+
+        const osRankDe = r => (typeof NERD_RANK_DE !== 'undefined' && NERD_RANK_DE[r]) || r || '';
+        function osHi(text, q) {
+            text = String(text || '');
+            if (!q) return escapeHtml(text);
+            const i = text.toLowerCase().indexOf(q.toLowerCase());
+            if (i < 0) return escapeHtml(text);
+            return escapeHtml(text.slice(0, i)) + '<mark>' + escapeHtml(text.slice(i, i + q.length)) + '</mark>' + escapeHtml(text.slice(i + q.length));
+        }
+        const osHas = (s, q) => String(s || '').toLowerCase().includes(q);
+
+        // Gruppen = lokaler Klade-Index + per iNat aufgelöste Gruppen (robust, auch ohne Nerd-Cache).
+        // Smart: nur Kladen mit >= 2 eigenen Arten (eine Einzel-Gattung ist quasi die Art selbst).
+        function osFindGroups(q) {
+            if (!q) return [];
+            const ql = q.toLowerCase();
+            const local = cladeIndex.filter(c => c.species.size >= 2 && (osHas(c.de, q) || osHas(c.name, q)));
+            const seen = new Set(local.map(c => c.id));
+            const remote = osRemoteGroups.filter(r => !seen.has(r.id) && (osHas(r.de, q) || osHas(r.name, q)));
+            const merged = local.concat(remote);
+            const starts = c => (c.de.toLowerCase().startsWith(ql) || (c.name || '').toLowerCase().startsWith(ql)) ? 0 : 1;
+            merged.sort((a, b) => starts(a) - starts(b) || b.species.size - a.species.size || a.de.localeCompare(b.de, 'de'));
+            return merged.slice(0, 6);
+        }
+
+        // Eigene Beobachtungen unter einer Klade – rein über die Vorfahren-Kette (ohne Lineage-Auflösung)
+        function osObsUnderClade(id) {
+            const species = new Set(); let obs = 0, emoji = '🌳';
+            for (const o of allObservations) {
+                if (o.taxonId === id || (o.ancestorIds || []).includes(id)) {
+                    obs++;
+                    if (o.taxonId && (o.rankLevel == null || o.rankLevel <= 10)) species.add(o.taxonId);   // nur echte Arten zählen
+                    if (emoji === '🌳' && o.taxon) emoji = rwIconicType(o.taxon).emoji;
+                }
+            }
+            return { species, obs, emoji };
+        }
+
+        // Getippten Gruppennamen bei iNat auflösen (Autocomplete) und auf eigene Daten mappen.
+        function osScheduleRemote(q) {
+            if (!q || q.length < 2) { clearTimeout(osRemoteTimer); osRemoteGroups = []; osRemoteQ = ''; return; }
+            if (q.toLowerCase() === osRemoteQ) return;        // bereits aufgelöst
+            clearTimeout(osRemoteTimer);
+            osRemoteTimer = setTimeout(() => osFetchRemoteGroups(q), 220);
+        }
+        async function osFetchRemoteGroups(q) {
+            const key = q.toLowerCase();
+            osRemoteQ = key;                                  // verhindert erneutes Planen beim Re-Render
+            try {
+                const res = await inatFetch(`${API_BASE}/taxa/autocomplete?q=${encodeURIComponent(q)}&per_page=8&locale=de`);
+                const data = await res.json();
+                const out = [];
+                for (const t of (data.results || [])) {
+                    if ((t.rank_level || 0) <= 10) continue;              // nur oberhalb der Art
+                    const u = osObsUnderClade(t.id);
+                    if (u.species.size < 2) continue;                     // nur Gruppen mit >= 2 eigenen Arten
+                    out.push({ id: t.id, de: t.preferred_common_name || t.name, name: t.name, rank: t.rank, emoji: u.emoji, species: u.species, obs: u.obs, _remote: true });
+                }
+                if (document.getElementById('searchInput').value.trim().toLowerCase() === key) {
+                    osRemoteGroups = out;
+                    if (osOpenState) osRender();
+                }
+            } catch (e) { /* offline o.ä. -> lokaler Index bleibt aktiv */ }
+        }
+        function osFindSpecies(q) {
+            if (!q) return [];
+            const map = new Map();
+            for (const o of allObservations) {
+                if (!o.taxonId) continue;
+                if (o.rankLevel != null && o.rankLevel > 10) continue;   // nur Art & darunter -> höhere Taxa gehören zu "Gruppen"
+                if (!(osHas(o.name, q) || osHas(o.scientific, q))) continue;
+                let e = map.get(o.taxonId);
+                if (!e) { e = { taxonId: o.taxonId, name: o.name, sci: o.scientific, emoji: rwIconicType(o.taxon).emoji, n: 0 }; map.set(o.taxonId, e); }
+                e.n++;
+            }
+            const arr = [...map.values()];
+            const starts = e => ((e.name || '').toLowerCase().startsWith(q) || (e.sci || '').toLowerCase().startsWith(q)) ? 0 : 1;
+            arr.sort((a, b) => starts(a) - starts(b) || b.n - a.n || (a.name || '').localeCompare(b.name || '', 'de'));
+            return arr.slice(0, 6);
+        }
+        function osFindCountries(q) {
+            if (!q) return [];
+            const map = new Map();
+            for (const o of allObservations) {
+                if (!o.country || !osHas(o.country, q)) continue;
+                map.set(o.country, (map.get(o.country) || 0) + 1);
+            }
+            return [...map.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([c, n]) => ({ country: c, n }));
+        }
+
+        function osOpen() {
+            osOpenState = true;
+            document.getElementById('osField').classList.add('focus');
+            cladeEnsure();
+            osRender();
+        }
+        function osClose() {
+            osOpenState = false;
+            const f = document.getElementById('osField'); if (f) f.classList.remove('focus');
+            const p = document.getElementById('osPanel'); if (p) p.style.display = 'none';
+        }
+        function osSetScope(s, el) {
+            osScope = s;
+            document.querySelectorAll('#osScope .os-chip').forEach(c => c.classList.remove('active'));
+            el.classList.add('active');
+            osCursor = 0; osRender();
+            document.getElementById('searchInput').focus();
+        }
+
+        function osOnInput() {
+            const inp = document.getElementById('searchInput');
+            const v = inp.value.trim();
+            document.getElementById('searchClear').style.display = v ? 'block' : 'none';
+            if (!v) {                      // Feld geleert -> aktive Such-/Gruppenfilter lösen
+                searchQuery = ''; cladeFilter = null; applyFilters();
+            }
+            osCursor = 0; osOpenState = true; osRender();
+        }
+
+        function osGH(label, c) { return `<div class="os-gh">${label}<span class="c">${c === '' ? '' : c}</span></div>`; }
+        function osRender() {
+            const panel = document.getElementById('osPanel');
+            if (!panel) return;
+            const q = document.getElementById('searchInput').value.trim();
+            osScheduleRemote(q);        // Gruppennamen bei iNat auflösen (robust, auch ohne Nerd-Cache)
+            if (!q) { panel.style.display = 'none'; osFlat = []; return; }
+            osFlat = [];
+            let html = '';
+
+            // 1) iNat-Link / reine ID -> direkt öffnen
+            const m = q.match(/observations\/(\d+)/) || q.match(/^(\d{4,})$/);
+            if (m) {
+                html += `<button class="os-opt os-direct"><span class="os-th">🔗</span>`
+                      + `<span class="os-tx"><span class="os-nm">Beobachtung #${escapeHtml(m[1])} öffnen</span>`
+                      + `<span class="os-sub">iNaturalist-Link erkannt</span></span><span class="os-meta">↵</span></button>`;
+                osFlat.push({ k: 'link', id: m[1] });
+            }
+
+            const showG = osScope === 'all' || osScope === 'group';
+            const showT = osScope === 'all' || osScope === 'taxon';
+            const showC = osScope === 'all' || osScope === 'country';
+
+            // 2) Arten – zuerst gelistet
+            if (showT) {
+                const t = osFindSpecies(q);
+                if (t.length) {
+                    html += osGH('🦋 Arten', t.length);
+                    t.forEach(s => {
+                        html += `<button class="os-opt taxon"><span class="os-th">${s.emoji || '🦋'}</span>`
+                              + `<span class="os-tx"><span class="os-nm">${osHi(s.name || s.sci, q)}</span>`
+                              + `<span class="os-sub"><i>${osHi(s.sci || '', q)}</i></span></span>`
+                              + `<span class="os-meta">${s.n}</span></button>`;
+                        osFlat.push({ k: 'species', data: s });
+                    });
+                }
+            }
+            // 3) Gruppen (Klade über die Vorfahren-Kette)
+            if (showG) {
+                const g = osFindGroups(q);
+                if (g.length) {
+                    html += osGH('🌳 Gruppen', g.length);
+                    g.forEach(c => {
+                        html += `<button class="os-opt group"><span class="os-th">${c.emoji || '🌳'}</span>`
+                              + `<span class="os-tx"><span class="os-nm">${osHi(c.de, q)}<span class="os-rank">${osRankDe(c.rank)}</span></span>`
+                              + `<span class="os-sub"><i>${osHi(c.name, q)}</i></span></span>`
+                              + `<span class="os-meta">${c.species.size} Arten</span></button>`;
+                        osFlat.push({ k: 'group', data: c });
+                    });
+                }
+            }
+            // 4) Länder
+            if (showC) {
+                const c = osFindCountries(q);
+                if (c.length) {
+                    html += osGH('🌍 Länder', c.length);
+                    c.forEach(x => {
+                        html += `<button class="os-opt country"><span class="os-th">${getFlag(x.country)}</span>`
+                              + `<span class="os-tx"><span class="os-nm">${osHi(x.country, q)}</span></span>`
+                              + `<span class="os-meta">${x.n}</span></button>`;
+                        osFlat.push({ k: 'country', data: x });
+                    });
+                }
+            }
+            // 5) Freitext – immer als Fallback (deutscher & wiss. Name)
+            html += osGH('🔤 Freitext', '');
+            html += `<button class="os-opt"><span class="os-th">🔍</span>`
+                  + `<span class="os-tx"><span class="os-nm">„${escapeHtml(q)}" im Namen suchen</span>`
+                  + `<span class="os-sub">${cladeResolving ? 'Taxonomie wird noch geladen …' : 'deutscher &amp; wissenschaftlicher Name'}</span></span>`
+                  + `<span class="os-meta">↵</span></button>`;
+            osFlat.push({ k: 'text', q });
+
+            html += `<div class="os-foot"><span><kbd>↑</kbd><kbd>↓</kbd> wählen</span><span><kbd>↵</kbd> übernehmen</span><span><kbd>esc</kbd> schließen</span></div>`;
+            // Smart-Default: Arten stehen oben, ABER bei einer reinen Gruppen-Eingabe
+            // ("Kolibri", "Bienen", "Libellen") die passende Gruppe vorwählen, damit Enter
+            // die ganze Klade expandiert statt einer einzelnen gleichnamigen Art.
+            if (osCursor === 0) {
+                const ql = q.toLowerCase();
+                const gi = osFlat.findIndex(it => it.k === 'group' && it.data && it.data.species.size >= 2
+                    && ((it.data.de || '').toLowerCase().startsWith(ql) || (it.data.name || '').toLowerCase().startsWith(ql)));
+                if (gi > 0) osCursor = gi;
+            }
+            panel.innerHTML = html;
+            panel.style.display = 'block';
+            if (osCursor >= osFlat.length) osCursor = 0;
+            osBindRows(); osPaintCursor();
+        }
+
+        function osBindRows() {
+            const rows = document.querySelectorAll('#osPanel .os-opt');
+            rows.forEach((el, i) => {
+                el.addEventListener('mouseenter', () => { osCursor = i; osPaintCursor(); });
+                el.addEventListener('mousedown', ev => { ev.preventDefault(); osPick(i); });
+            });
+        }
+        function osPaintCursor() {
+            const rows = document.querySelectorAll('#osPanel .os-opt');
+            rows.forEach((el, i) => el.classList.toggle('cur', i === osCursor));
+            const cur = rows[osCursor]; if (cur) cur.scrollIntoView({ block: 'nearest' });
+        }
+        function osOnKey(e) {
+            if (!osOpenState) { if (e.key === 'ArrowDown') { osOpen(); } return; }
+            if (e.key === 'ArrowDown') { e.preventDefault(); osCursor = Math.min(osCursor + 1, osFlat.length - 1); osPaintCursor(); }
+            else if (e.key === 'ArrowUp') { e.preventDefault(); osCursor = Math.max(osCursor - 1, 0); osPaintCursor(); }
+            else if (e.key === 'Enter') { if (osFlat.length) { e.preventDefault(); osPick(osCursor); } }
+            else if (e.key === 'Escape') { osClose(); }
+        }
+
+        function osPick(i) {
+            const item = osFlat[i]; if (!item) return;
+            const inp = document.getElementById('searchInput');
+            const sc = document.getElementById('searchClear');
+            if (item.k === 'link') {
+                inp.value = item.id; searchQuery = item.id; cladeFilter = null; selectedSpeciesId = null; selectedSpeciesName = '';
+                if (sc) sc.style.display = 'block';
+                osClose(); applyFilters(); osScrollToSingle();
+            } else if (item.k === 'group') {
+                const c = item.data;
+                cladeFilter = { id: c.id, label: c.de, sci: c.name, rank: c.rank, emoji: c.emoji };
+                searchQuery = ''; selectedSpeciesId = null; selectedSpeciesName = '';
+                inp.value = c.de; if (sc) sc.style.display = 'block';
+                osClose(); applyFilters();
+                document.getElementById('gallery')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            } else if (item.k === 'species') {
+                const s = item.data;
+                cladeFilter = null; searchQuery = '';
+                inp.value = s.name || s.sci || ''; if (sc) sc.style.display = 'block';
+                osClose();
+                filterBySpecies(s.taxonId, s.name || s.sci || '');
+            } else if (item.k === 'country') {
+                const x = item.data;
+                if (!selectedCountries.includes(x.country)) selectedCountries.push(x.country);
+                if (typeof updateCountryFilterLabel === 'function') updateCountryFilterLabel();
+                if (typeof updateCountryDropdownSelection === 'function') updateCountryDropdownSelection();
+                cladeFilter = null; searchQuery = '';
+                inp.value = ''; if (sc) sc.style.display = 'none';
+                osClose(); applyFilters();
+            } else if (item.k === 'text') {
+                searchQuery = item.q; cladeFilter = null; selectedSpeciesId = null; selectedSpeciesName = '';
+                if (sc) sc.style.display = 'block';
+                osClose(); applyFilters(); osScrollToSingle();
+            }
+        }
+        function osScrollToSingle() {
+            if (filteredObservations.length === 1) {
+                setTimeout(() => {
+                    const card = document.querySelector('.gallery-item');
+                    if (card) { card.scrollIntoView({ behavior: 'smooth', block: 'center' }); card.classList.add('search-highlight'); setTimeout(() => card.classList.remove('search-highlight'), 2000); }
+                }, 120);
+            }
+        }
+        // Dropdown bei Klick außerhalb schließen + "/" fokussiert die Suche in der Übersicht
+        document.addEventListener('click', e => { if (!e.target.closest('#osSearch')) osClose(); });
+        document.addEventListener('keydown', e => {
+            if (e.key === '/' && document.activeElement !== document.getElementById('searchInput')) {
+                const ov = document.getElementById('tab-overview');
+                if (ov && ov.classList.contains('active')) { const inp = document.getElementById('searchInput'); if (inp) { e.preventDefault(); inp.focus(); osOpen(); } }
+            }
+        });
+
         // Apply filters
         function applyFilters() {
             const dateFrom = document.getElementById('dateFrom').value;
@@ -5637,6 +6089,9 @@
                 if (selectedSpeciesId && obs.taxonId !== selectedSpeciesId) return false;
                 // Search filter
                 if (searchQuery && !matchesSearch(obs, searchQuery)) return false;
+                // Gruppen-/Klade-Filter: taxonomisch über die Vorfahren-Kette (ancestorIds),
+                // NICHT per Namens-String. "Bienen" => alle Arten unter Anthophila, aber kein Bienenfresser.
+                if (cladeFilter && !(obs.taxonId === cladeFilter.id || (obs.ancestorIds || []).includes(cladeFilter.id))) return false;
                 // Country filter - multi-select
                 if (selectedCountries.length > 0) {
                     const hasNoCountry = selectedCountries.includes('__NO_COUNTRY__');
@@ -5680,7 +6135,7 @@
             const quality = document.getElementById('qualityFilter').value;
 
             // Anzahl aktiver Filter für die eingeklappte Zusammenfassung
-            const activeCount = (searchQuery ? 1 : 0) + (selectedSpeciesId ? 1 : 0)
+            const activeCount = (searchQuery ? 1 : 0) + (selectedSpeciesId ? 1 : 0) + (cladeFilter ? 1 : 0)
                 + selectedCountries.length + selectedTaxa.length
                 + (dateFrom ? 1 : 0) + (dateTo ? 1 : 0)
                 + (quality !== 'all' ? 1 : 0) + selectedRarityLevels.size;
@@ -5694,6 +6149,11 @@
             if (searchQuery) {
                 const displayQuery = searchQuery.length > 25 ? searchQuery.substring(0, 25) + '...' : searchQuery;
                 container.innerHTML += `<span class="filter-tag">🔍 "${displayQuery}" <span class="filter-tag-remove" onclick="clearSearch()">×</span></span>`;
+            }
+
+            // Gruppen-/Klade-Tag
+            if (cladeFilter) {
+                container.innerHTML += `<span class="filter-tag">${cladeFilter.emoji || '🌳'} ${escapeHtml(cladeFilter.label)} · Gruppe <span class="filter-tag-remove" onclick="clearCladeFilter()">×</span></span>`;
             }
 
             // Species filter tag
@@ -5773,6 +6233,8 @@
             selectedSpeciesId = null;
             selectedSpeciesName = '';
             searchQuery = '';
+            cladeFilter = null;
+            if (typeof osClose === 'function') osClose();
             document.getElementById('searchInput').value = '';
             document.getElementById('searchClear').style.display = 'none';
             document.getElementById('dateFrom').value = '';
@@ -9233,9 +9695,238 @@
             if (name === 'reisen') renderReisen();
             if (name === 'friends') renderFriendsTab();
             if (name === 'nerd') renderNerdTab();
+            if (name === 'kosmos') renderKosmosTab();
             if (name === 'research') renderResearchTab();
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
+
+        // ============================================================
+        // ===== KOSMOS-REITER: „Leben" als zoombarer Blasen-Kreis ====
+        // Nutzt den Nerd-Baum (nerdBuildTree). Gleich große Blasen; der
+        // Zähler zeigt die nächste Ebene (Reiche→Stämme→Klassen→…→Arten).
+        // Foto je Blase = beste eigene Beobachtung darunter.
+        // ============================================================
+        let kosmosRoot = null, kosmosPath = [], kosmosResolving = null;
+        const KOS_PLURAL = { kingdom:'Reiche', phylum:'Stämme', class:'Klassen', order:'Ordnungen',
+            family:'Familien', genus:'Gattungen', species:'Arten', subspecies:'Unterarten',
+            variety:'Varietäten', form:'Formen', hybrid:'Hybriden', complex:'Komplexe' };
+        const kosCur = () => kosmosPath[kosmosPath.length - 1];
+        function kosSetStatus(m){ const e = document.getElementById('kxStatus'); if(e) e.textContent = m || ''; }
+        // Kosmos-Sammler: NUR Forschungsqualität (FQ) – fest, unabhängig vom Nerd-Schalter
+        function kosCollectSpecies(){
+            const map = new Map();
+            for(const o of allObservations){
+                if(!o.taxonId) continue;
+                if(o.quality !== 'research') continue;   // nur FQ
+                let e = map.get(o.taxonId);
+                if(!e){ e = { taxonId:o.taxonId, name:o.name, sci:o.scientific, obs:0,
+                              isSpecies:(o.rankLevel == null || o.rankLevel <= 10) }; map.set(o.taxonId, e); }
+                e.obs++;
+            }
+            return [...map.values()];
+        }
+
+        async function renderKosmosTab(){
+            const stage = document.getElementById('kxStage'); if(!stage) return;
+            if(!allObservations.length){ kosSetStatus('Noch keine Beobachtungen geladen.'); return; }
+            // 1) Sofort aus dem Cache zeigen (auch wenn noch nicht alle Linien da sind)
+            kosmosRoot = nerdBuildTree(kosCollectSpecies());
+            kosmosPath = [kosmosRoot];
+            kosRender();
+            // 2) Fehlende Abstammungslinien im Hintergrund fertig auflösen, dann neu bauen
+            const need = kosCollectSpecies().map(s => s.taxonId).filter(id => !nerdLineage[id]);
+            if(!need.length){ kosSetStatus(''); return; }
+            kosSetStatus(`Taxonomie wird vervollständigt … noch ${need.length.toLocaleString('de-DE')} Arten`);
+            if(!kosmosResolving){
+                kosmosResolving = nerdResolveLineages(need, (d,t) => kosSetStatus(`Taxonomie wird vervollständigt … ${d}/${t}`))
+                    .finally(() => { kosmosResolving = null; });
+            }
+            await kosmosResolving;
+            kosSetStatus('');
+            // Nur neu aufbauen, wenn der Reiter offen ist und der Nutzer noch auf der Startebene steht
+            const tab = document.getElementById('tab-kosmos');
+            if(tab && tab.classList.contains('active') && kosmosPath.length <= 1){
+                kosmosRoot = nerdBuildTree(kosCollectSpecies());
+                kosmosPath = [kosmosRoot];
+                kosRender();
+            }
+        }
+
+        // Kinder einer Ebene = nächste HAUPTRÄNGE (Zwischenränge hochziehen), Blätter bleiben
+        function kosKids(node){
+            let out = [];
+            for(const c of node.children.values()){
+                if(c.rank === 'stateofmatter' || c.rank === 'life' || c.id === '__life__') continue;  // kein „Leben"-Feld
+                if(!NERD_MAJOR.has(c.rank) && c.children.size) out = out.concat(kosKids(c));
+                else out.push(c);
+            }
+            out.sort((a,b) => (b._species - a._species) || a.de.localeCompare(b.de,'de'));
+            return out;
+        }
+        function kosChildLabel(node){
+            const ks = kosKids(node); if(!ks.length) return '';
+            const ranks = [...new Set(ks.map(c => c.rank))]; const n = ks.length;
+            if(ranks.length === 1){
+                const r = ranks[0];
+                const word = n === 1 ? (NERD_RANK_DE[r] || r) : (KOS_PLURAL[r] || NERD_RANK_DE[r] || r);
+                return n + ' ' + word;
+            }
+            return n + ' Gruppen';
+        }
+
+        // Beste eigene Beobachtung unter einem Knoten (für Foto & Farbe)
+        // Foto-Auswahl: zuerst Forschungsqualität, DANN die meisten Einordnungen (identifications_count),
+        // dann Zustimmungen als Gleichstands-Entscheider. Ohne Foto fällt die Beobachtung raus.
+        function kosScore(o){
+            if(!o.image) return -1;
+            return (o.quality === 'research' ? 1000000 : 0) + (o.identCount || 0) * 100 + (o.identifications || 0);
+        }
+        function kosRep(node){
+            if(node._rep !== undefined) return node._rep;
+            const id = node.id, root = (id === '__life__'); let best = null;
+            for(const o of allObservations){
+                if(!root && !(o.taxonId === id || (o.ancestorIds || []).includes(id))) continue;
+                if(!best || kosScore(o) > kosScore(best)) best = o;
+            }
+            node._rep = best || null; return node._rep;
+        }
+        function kosTint(node){
+            const rep = kosRep(node);
+            if(rep && rep.taxon){ const c = rwIconicType(rep.taxon).c; if(c) return c; }
+            return nerdRankColor(node.rank);
+        }
+        function kosEmoji(node){
+            const rep = kosRep(node);
+            if(rep && rep.taxon) return rwIconicType(rep.taxon).emoji;
+            return node.rank === 'life' ? '🌍' : '🌿';
+        }
+
+        // Gleich große Blasen in den großen Kreis packen (Relaxation)
+        function kosPack(children, R){
+            const n = children.length;
+            const frac = n <= 2 ? 0.34 : 0.60;
+            let r = R * Math.sqrt(frac / Math.max(1, n));
+            r = Math.max(R * 0.15, Math.min(R * 0.40, r));
+            const nodes = children.map((c,i) => {
+                const a = i * 2.3999632, rad = (R * 0.5) * Math.sqrt((i + 0.6) / n);
+                return { c, r, x: Math.cos(a) * rad, y: Math.sin(a) * rad };
+            });
+            for(let it = 0; it < 420; it++){
+                const g = it < 60 ? 0.985 : 0.997;
+                for(const nd of nodes){ nd.x *= g; nd.y *= g; }
+                for(let i = 0; i < n; i++) for(let j = i + 1; j < n; j++){
+                    const a = nodes[i], b = nodes[j];
+                    let dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx,dy) || 0.001;
+                    const min = a.r + b.r + 5;
+                    if(d < min){ const p = (min - d) / 2, ux = dx/d, uy = dy/d;
+                        a.x -= ux*p; a.y -= uy*p; b.x += ux*p; b.y += uy*p; }
+                }
+                for(const nd of nodes){ const d = Math.hypot(nd.x,nd.y), max = R - nd.r - 6;
+                    if(d > max){ const u = max/d; nd.x *= u; nd.y *= u; } }
+            }
+            return nodes;
+        }
+
+        function kosRender(animFrom){
+            const node = kosCur();
+            const stage = document.getElementById('kxStage'); const S = stage.clientWidth || 520; const R = S / 2;
+            const host = document.getElementById('kxBubbles'); host.innerHTML = '';
+            document.getElementById('kxRingLabel').textContent =
+                (node.rank && node.rank !== 'life' ? (nerdRankLabel(node) + ' · ') : '') + node.de.toUpperCase();
+            document.getElementById('kxTtl').textContent = node.de;
+            const kids = kosKids(node);
+            document.getElementById('kxSub').textContent = kids.length
+                ? (kosChildLabel(node) + ' · ' + node._species.toLocaleString('de-DE') + ' Arten gesamt')
+                : (node.name || '');
+            document.getElementById('kxBack').classList.toggle('show', kosmosPath.length > 1);
+            kosCrumbs();
+
+            const laid = kosPack(kids, R * 0.9);
+            laid.forEach(({c,r,x,y}) => {
+                const leaf = kosKids(c).length === 0;
+                const el = document.createElement('div');
+                el.className = 'kx-bub' + (leaf ? ' noimg' : '') + (r < 46 ? ' small' : '') + (r < 32 ? ' tiny' : '');
+                el.style.setProperty('--kc', kosTint(c));
+                el.style.setProperty('--r', r + 'px');
+                el.style.backgroundColor = kosTint(c);
+                el.style.width = el.style.height = (2*r) + 'px';
+                el.style.left = (R + x - r) + 'px'; el.style.top = (R + y - r) + 'px';
+                el.innerHTML = (leaf ? '<span class="kx-leafdot"></span>' : '')
+                    + `<span class="kx-emo">${kosEmoji(c)}</span>`
+                    + `<span class="kx-nm">${escapeHtml(c.de)}</span>`
+                    + (leaf ? `<span class="kx-ct">${escapeHtml(c.name || '')}</span>`
+                            : `<span class="kx-ct">${escapeHtml(kosChildLabel(c))}</span>`);
+                const rep = kosRep(c);
+                if(rep && rep.image){ const im = new Image();
+                    im.onload = () => { el.style.backgroundImage = `url("${rep.image}")`; el.classList.add('haspic'); el.classList.remove('noimg'); };
+                    im.src = rep.image; }
+                el.addEventListener('click', e => { e.stopPropagation(); kosOnBubble(c, R+x, R+y, r, R); });
+                el.addEventListener('mouseenter', () => kosTip(c));
+                el.addEventListener('mousemove', kosTipMove);
+                el.addEventListener('mouseleave', kosTipHide);
+                host.appendChild(el);
+            });
+
+            if(animFrom){
+                host.style.transition = 'none';
+                host.style.transformOrigin = `${animFrom.x}px ${animFrom.y}px`;
+                host.style.transform = `scale(${Math.max(.35, animFrom.r/(R*0.9))})`;
+                host.style.opacity = '0';
+                requestAnimationFrame(() => requestAnimationFrame(() => {
+                    host.style.transition = ''; host.style.transform = 'scale(1)'; host.style.opacity = '1';
+                }));
+            } else { host.style.transform = 'scale(1)'; host.style.opacity = '1'; }
+        }
+
+        function kosOnBubble(c, cx, cy, r, R){
+            kosTipHide();
+            const kids = kosKids(c);
+            if(!kids.length){
+                const tid = (c.leaf && c.leaf.taxonId) || c.id;
+                const img = (c._rep && c._rep.image) || undefined;
+                try { openSpeciesCard(tid, img); } catch(e){ console.warn('Sammelkarte fehlgeschlagen:', e); }
+                return;
+            }
+            const host = document.getElementById('kxBubbles');
+            host.style.transformOrigin = `${cx}px ${cy}px`;
+            host.style.transform = `scale(${(R*0.9)/r})`; host.style.opacity = '0';
+            setTimeout(() => { kosmosPath.push(c); kosRender({x:cx, y:cy, r}); }, 300);
+        }
+        function kosUp(){ if(kosmosPath.length > 1){ kosmosPath.pop(); kosRender(); } }
+        function kosRingClick(e){ if(e.target.id === 'kxRing' || e.target.id === 'kxRingLabel') kosUp(); }
+        function kosJump(i){ kosmosPath = kosmosPath.slice(0, i+1); kosRender(); }
+        function kosCrumbs(){
+            const el = document.getElementById('kxCrumbs'); el.innerHTML = '';
+            kosmosPath.forEach((n,i) => {
+                if(i) el.insertAdjacentHTML('beforeend', '<span class="kx-sep">›</span>');
+                const b = document.createElement('button');
+                b.className = 'kx-crumb' + (i === kosmosPath.length-1 ? ' here' : '');
+                b.textContent = n.de; b.onclick = () => kosJump(i);
+                el.appendChild(b);
+            });
+        }
+        function kosTip(c){
+            const tip = document.getElementById('kxTip'); const kids = kosKids(c);
+            tip.innerHTML = `<span class="kx-t-rank">${kids.length ? nerdRankLabel(c) : 'Art'}</span>`
+                + `<div class="kx-t-nm">${escapeHtml(c.de)}</div><div class="kx-t-sci">${escapeHtml(c.name || '')}</div>`
+                + (kids.length
+                    ? `<div class="kx-t-meta">${escapeHtml(kosChildLabel(c))} · ${c._species.toLocaleString('de-DE')} Arten · tippen zum Reinzoomen</div>`
+                    : `<div class="kx-t-meta">Art · tippen öffnet die Sammelkarte</div>`);
+            tip.classList.add('show');
+        }
+        function kosTipMove(e){
+            const tip = document.getElementById('kxTip'); const frEl = document.querySelector('#tab-kosmos .kx-frame'); if(!frEl) return;
+            const fr = frEl.getBoundingClientRect();
+            let x = e.clientX - fr.left + 12, y = e.clientY - fr.top + 12;
+            x = Math.min(x, fr.width - tip.offsetWidth - 8);
+            tip.style.left = x + 'px'; tip.style.top = y + 'px';
+        }
+        function kosTipHide(){ const t = document.getElementById('kxTip'); if(t) t.classList.remove('show'); }
+        function kosCloseLeaf(e){ const el = document.getElementById('kxLeafcard'); if(el) el.classList.remove('show'); }
+        window.addEventListener('resize', () => {
+            const p = document.getElementById('tab-kosmos');
+            if(p && p.classList.contains('active') && kosmosRoot) kosRender();
+        });
 
         // ============================================================
         // ===== NERD-REITER: tiefer Taxonomie-Baum ===================
@@ -9519,6 +10210,8 @@
             if(trip) trip.style.display = '';
             const rsh = document.getElementById('tabBtnResearch');  // Research-Reiter nur auf Owner-Geräten
             if(rsh) rsh.style.display = isOwnerDevice() ? '' : 'none';
+            const kos = document.getElementById('tabBtnKosmos');    // Kosmos-Reiter nur auf Owner-Geräten
+            if(kos) kos.style.display = isOwnerDevice() ? '' : 'none';
         }
 
         // ============================================================
@@ -10886,6 +11579,7 @@
             if (selectedCountries.length > 0) params.set('countries', selectedCountries.join(','));
             if (selectedTaxa.length > 0) params.set('taxa', selectedTaxa.join(','));
             if (searchQuery) params.set('search', searchQuery);
+            if (cladeFilter) params.set('clade', [cladeFilter.id, cladeFilter.label, cladeFilter.rank || '', cladeFilter.emoji || ''].join('|'));
             if (document.getElementById('dateFrom').value) params.set('dateFrom', document.getElementById('dateFrom').value);
             if (document.getElementById('dateTo').value) params.set('dateTo', document.getElementById('dateTo').value);
             if (selectedRarityLevels.size > 0) params.set('rarity', [...selectedRarityLevels].sort((a, b) => a - b).join(','));
@@ -10917,6 +11611,15 @@
             if (params.get('search')) {
                 searchQuery = params.get('search');
                 document.getElementById('searchInput').value = searchQuery;
+            }
+            if (params.get('clade')) {
+                const parts = params.get('clade').split('|');
+                const cid = parseInt(parts[0], 10);
+                if (cid) {
+                    cladeFilter = { id: cid, label: parts[1] || ('#' + cid), rank: parts[2] || '', emoji: parts[3] || '🌳', sci: '' };
+                    const inp = document.getElementById('searchInput'); if (inp) inp.value = cladeFilter.label;
+                    const sc = document.getElementById('searchClear'); if (sc) sc.style.display = 'block';
+                }
             }
             if (params.get('dateFrom')) {
                 document.getElementById('dateFrom').value = params.get('dateFrom');
