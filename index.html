@@ -5815,12 +5815,13 @@
         function osFindGroups(q) {
             if (!q) return [];
             const ql = q.toLowerCase();
-            const local = cladeIndex.filter(c => c.species.size >= 2 && (osHas(c.de, q) || osHas(c.name, q)));
+            const startsWith = c => String(c.de || '').toLowerCase().startsWith(ql) || String(c.name || '').toLowerCase().startsWith(ql);
+            // >= 2 Arten (gegen Rauschen) ODER Name beginnt mit der Eingabe (klare Absicht, auch bei nur 1 Art)
+            const local = cladeIndex.filter(c => (osHas(c.de, q) || osHas(c.name, q)) && (c.species.size >= 2 || startsWith(c)));
             const seen = new Set(local.map(c => c.id));
             const remote = osRemoteGroups.filter(r => !seen.has(r.id) && (osHas(r.de, q) || osHas(r.name, q)));
             const merged = local.concat(remote);
-            const starts = c => (c.de.toLowerCase().startsWith(ql) || (c.name || '').toLowerCase().startsWith(ql)) ? 0 : 1;
-            merged.sort((a, b) => starts(a) - starts(b) || b.species.size - a.species.size || a.de.localeCompare(b.de, 'de'));
+            merged.sort((a, b) => (startsWith(a) ? 0 : 1) - (startsWith(b) ? 0 : 1) || b.species.size - a.species.size || a.de.localeCompare(b.de, 'de'));
             return merged.slice(0, 6);
         }
 
@@ -5854,8 +5855,11 @@
                 for (const t of (data.results || [])) {
                     if ((t.rank_level || 0) <= 10) continue;              // nur oberhalb der Art
                     const u = osObsUnderClade(t.id);
-                    if (u.species.size < 2) continue;                     // nur Gruppen mit >= 2 eigenen Arten
-                    out.push({ id: t.id, de: t.preferred_common_name || t.name, name: t.name, rank: t.rank, emoji: u.emoji, species: u.species, obs: u.obs, _remote: true });
+                    if (u.species.size < 1) continue;                     // mind. 1 eigene Art unter der Klade
+                    const de = t.preferred_common_name || t.name || '';
+                    const starts = de.toLowerCase().startsWith(key) || String(t.name || '').toLowerCase().startsWith(key);
+                    if (u.species.size < 2 && !starts) continue;          // < 2 Arten nur, wenn der Name mit der Eingabe beginnt
+                    out.push({ id: t.id, de, name: t.name, rank: t.rank, emoji: u.emoji, species: u.species, obs: u.obs, _remote: true });
                 }
                 if (document.getElementById('searchInput').value.trim().toLowerCase() === key) {
                     osRemoteGroups = out;
@@ -5869,7 +5873,7 @@
             for (const o of allObservations) {
                 if (!o.taxonId) continue;
                 if (o.rankLevel != null && o.rankLevel > 10) continue;   // nur Art & darunter -> höhere Taxa gehören zu "Gruppen"
-                if (!(osHas(o.name, q) || osHas(o.scientific, q))) continue;
+                if (!(osHas(o.name, q) || osHas(o.scientific, q) || osHas(o.english, q))) continue;   // auch englischer Name
                 let e = map.get(o.taxonId);
                 if (!e) { e = { taxonId: o.taxonId, name: o.name, sci: o.scientific, emoji: rwIconicType(o.taxon).emoji, n: 0 }; map.set(o.taxonId, e); }
                 e.n++;
