@@ -3136,7 +3136,7 @@
     <div class="os-search" id="osSearch">
         <div class="os-field" id="osField">
             <span class="os-mag">🔍</span>
-            <input type="text" id="searchInput" class="os-input" autocomplete="off" spellcheck="false"
+            <input type="text" id="searchInput" class="os-input" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"
                    placeholder="Art, Gattung, Familie, Land oder iNat-Link …"
                    oninput="osOnInput()" onfocus="osOpen()" onkeydown="osOnKey(event)">
             <button class="os-clear" id="searchClear" onclick="clearSearch()" style="display:none" aria-label="Suche leeren">×</button>
@@ -5808,7 +5808,7 @@
             if (i < 0) return escapeHtml(text);
             return escapeHtml(text.slice(0, i)) + '<mark>' + escapeHtml(text.slice(i, i + q.length)) + '</mark>' + escapeHtml(text.slice(i + q.length));
         }
-        const osHas = (s, q) => String(s || '').toLowerCase().includes(q);
+        const osHas = (s, q) => String(s || '').toLowerCase().includes(String(q || '').toLowerCase());
 
         // Gruppen = lokaler Klade-Index + per iNat aufgelöste Gruppen (robust, auch ohne Nerd-Cache).
         // Smart: nur Kladen mit >= 2 eigenen Arten (eine Einzel-Gattung ist quasi die Art selbst).
@@ -5879,7 +5879,8 @@
                 e.n++;
             }
             const arr = [...map.values()];
-            const starts = e => ((e.name || '').toLowerCase().startsWith(q) || (e.sci || '').toLowerCase().startsWith(q)) ? 0 : 1;
+            const ql = String(q || '').toLowerCase();
+            const starts = e => ((e.name || '').toLowerCase().startsWith(ql) || (e.sci || '').toLowerCase().startsWith(ql)) ? 0 : 1;
             arr.sort((a, b) => starts(a) - starts(b) || b.n - a.n || (a.name || '').localeCompare(b.name || '', 'de'));
             return arr.slice(0, 6);
         }
