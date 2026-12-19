@@ -9980,8 +9980,9 @@
         }
         function saRenderMonatShelf(){
             const row = document.getElementById('saMonatRow'); if(!row) return;
+            const START = (typeof SEASON_START_YM !== 'undefined') ? SEASON_START_YM : '2026-09';
             const set = new Set();
-            for (const o of (allObservations||[])){ if (o.quality==='research' && o.date && o.date.length>=7) set.add(o.date.slice(0,7)); }
+            for (const o of (allObservations||[])){ if (o.quality==='research' && o.date && o.date.length>=7){ const ym = o.date.slice(0,7); if (ym >= START) set.add(ym); } }
             const months = [...set].sort().reverse();
             const nEl = document.getElementById('saMonatN'); if(nEl) nEl.textContent = months.length + ' Monate';
             const abbr = (typeof SB_MONTH_ABBR!=='undefined') ? SB_MONTH_ABBR : ['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'];
