@@ -10093,7 +10093,7 @@
         function saPickCountry(id, name){ saCountry = name; saCountryId = id; saFGroup = 'Alle'; saRenderChips(); saRenderGroupChips(); saRenderGrid(); }
         function saPickContinent(name){ saContinent = name; saFGroup = 'Alle'; saRenderChips(); saRenderGroupChips(); saRenderGrid(); }
 
-        function saAlbumsFor(){ const k = saActiveKey(); if (!saAlbumsCache[k]) saAlbumsCache[k] = saBuildAlbums(); return saAlbumsCache[k]; }
+        function saAlbumsFor(){ const k = saActiveKey(); const n = (typeof nerdLineage !== 'undefined') ? Object.keys(nerdLineage).length : 0; if (!saAlbumsCache[k] || saAlbumsCache[k]._n !== n){ const arr = saBuildAlbums(); arr._n = n; saAlbumsCache[k] = arr; } return saAlbumsCache[k]; }
 
         function saRenderGrid(){
             const row = document.getElementById('saLandRow'), nEl = document.getElementById('saLandN'), note = document.getElementById('saCount'); if(!row) return;
