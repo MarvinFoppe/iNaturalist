@@ -10026,7 +10026,10 @@
             if (nEl) nEl.textContent = list.length + (list.length===1 ? ' Reise' : ' Reisen');
             const sorted = list.sort((a,b) => (a.from < b.from ? 1 : -1));
             row.innerHTML = sorted.map(t => { const yr = (t.from||'').slice(0,4);
-                return `<div class="sa-sp" style="width:50px;background:linear-gradient(90deg,#7a5230,#4e3115 45%,#7a5230);color:#f3e6c6" title="${escapeHtml(t.name||'Reise')}" onclick="saOpenTrip('${t.id}')"><div class="e">🧭</div><div class="ttl">${escapeHtml(t.name||'Reise')}</div><div class="ct">${yr}</div></div>`;
+                const raw = t.name || 'Reise';
+                const flags = (raw.match(/(?:[\u{1F1E6}-\u{1F1FF}]){2}/gu) || []).join(' ');
+                const nm = raw.replace(/[\u{1F1E6}-\u{1F1FF}]/gu, '').replace(/\s+/g, ' ').trim() || 'Reise';
+                return `<div class="sa-sp" style="width:50px;background:linear-gradient(90deg,#7a5230,#4e3115 45%,#7a5230);color:#f3e6c6" title="${escapeHtml(raw)}" onclick="saOpenTrip('${t.id}')"><div class="e">${flags || '🧭'}</div><div class="ttl">${escapeHtml(nm)}</div><div class="ct">${yr}</div></div>`;
             }).join('') || `<div class="sa-empty">Keine Reise für diesen Filter.</div>`;
         }
         function saRenderMonatShelf(){
