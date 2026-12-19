@@ -9862,7 +9862,7 @@
         let saOwnedGlobalCache = null;
         function saOwnedGlobal(){ if (saOwnedGlobalCache) return saOwnedGlobalCache; const s = new Set(); (allObservations||[]).forEach(o => { if (o.quality==='research' && o.taxonId) s.add(o.taxonId); }); saOwnedGlobalCache = s; return s; }
         let saOwnImgCache = null;
-        function saOwnImgMap(){ if (saOwnImgCache) return saOwnImgCache; const m = {}; for (const o of (allObservations||[])){ if (o.quality!=='research' || !o.taxonId) continue; if (!m[o.taxonId] || (!m[o.taxonId] && o.image)) { m[o.taxonId] = o.image || ''; } if (m[o.taxonId]==='' && o.image) m[o.taxonId] = o.image; } saOwnImgCache = m; return m; }
+        function saOwnImgMap(){ if (saOwnImgCache) return saOwnImgCache; const best = {}; for (const o of (allObservations||[])){ if (o.quality!=='research' || !o.taxonId || !o.image) continue; const score = (o.identifications||0); const cur = best[o.taxonId]; if (!cur || score > cur.score) best[o.taxonId] = { img:o.image, score }; } const m = {}; for (const k in best) m[k] = best[k].img; saOwnImgCache = m; return m; }
         function saOwnImg(tid){ const v = saOwnImgMap()[tid]; return v || ''; }
         function saSpeciesCountIn(country){ const s = new Set(); (allObservations||[]).forEach(o => { if (o.quality==='research' && o.taxonId && o.country===country) s.add(o.taxonId); }); return s.size; }
         // ALLE besuchten Länder (kein Cap), place_id aus Cache – sonst bei Auswahl nachlösen
@@ -9914,7 +9914,8 @@
                 const got = [...f.species.values()];
                 const top = Object.keys(f.counts).sort((a,b)=>f.counts[b]-f.counts[a]);
                 let topImg = '';
-                for (const tid of top){ const o = f.species.get(+tid); if (o && o.image){ topImg = o.image; break; } }
+                for (const tid of top){ const im = saOwnImg(+tid); if (im){ topImg = im; break; } }
+                if (!topImg){ for (const tid of top){ const o = f.species.get(+tid); if (o && o.image){ topImg = o.image; break; } } }
                 const cover = topImg || (got.find(o => o.image) || {}).image || '';
                 return { famId: f.famId, famName: f.famName, group: f.group, got, cover, topImg: topImg||cover, Y: null, total: null, fillable: false, hidden: false, have: got.length, trophy };
             }).sort((a,b) => b.have - a.have);
