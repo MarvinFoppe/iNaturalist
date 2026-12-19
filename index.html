@@ -9895,7 +9895,7 @@
             for (const { o, lin, fam, ord } of recs){
                 let g = fam || ord;
                 const fc = (fam && famSpecies[fam.id]) ? famSpecies[fam.id].size : 0;
-                if (fam && ord && fc < SA_MIN) g = ord;
+                if (fam && ord && fc < 2) g = ord;
                 else if (fam && fc > SA_MAX){ const finer = lin.find(s=>s.rank==='subfamily') || lin.find(s=>s.rank==='tribe') || lin.find(s=>s.rank==='genus'); if (finer) g = finer; }
                 let e = fams.get(g.id);
                 if (!e){ e = { famId: g.id, famName: g.de || g.name, group: o.taxon, rank: g.rank, species: new Map(), counts: {} }; fams.set(g.id, e); }
@@ -9969,7 +9969,9 @@
                 try { cladeEnsure(); } catch(e){}
                 const need = (allObservations||[]).map(o=>o.taxonId).filter(id => id && typeof nerdLineage !== 'undefined' && !nerdLineage[id]);
                 if (need.length && typeof nerdResolveLineages === 'function'){
+                    const ld0 = document.getElementById('saLandLoad'); if (ld0) ld0.textContent = ' · Taxonomie lädt …';
                     try { await nerdResolveLineages([...new Set(need)]); saAlbumsCache = {}; saRenderGroupChips(); saRenderGrid(); } catch(e){}
+                    const ld1 = document.getElementById('saLandLoad'); if (ld1) ld1.textContent = '';
                 }
             }
         }
