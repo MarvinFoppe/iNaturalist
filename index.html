@@ -3636,6 +3636,8 @@
             <select class="sa-sort" id="saGroupSel" onchange="saSetGroup(this.value)"><option>Alle</option></select>
             <span class="sa-tl">Status</span>
             <select class="sa-sort" id="saStatusSel" onchange="saSetStatus(this.value)"><option value="Alle">Alle</option><option value="Offen">Offen</option><option value="Komplett">Komplett</option></select>
+            <span class="sa-tl">Art</span>
+            <select class="sa-sort" id="saTypeSel" onchange="saSetType(this.value)"><option value="Alle">Alle</option><option value="fill">📖 Vollmachbar</option><option value="trophy">🏆 Trophäe</option></select>
             <button class="sa-chip" id="saViewToggle" onclick="saToggleView()">📖 Sammelalben ausbreiten</button>
             <span class="sa-cnt" id="saCount"></span>
           </div>
@@ -9833,7 +9835,7 @@
         let saCat = 'land';                 // reise | monat | land
         let saScope = 'land';               // land | kontinent | welt
         let saCountry = null, saCountryId = null, saContinent = null;
-        let saSort = 'fill', saStatus = 'Alle', saFGroup = 'Alle', saLandView = 'spine';
+        let saSort = 'fill', saStatus = 'Alle', saFGroup = 'Alle', saLandView = 'spine', saType = 'Alle';
         let saAlbumsCache = {};              // key -> [albums]
         let saBook = null, saBookPage = 0;
         const SA_CHK_KEY = 'inat_sa_chk_v2';
@@ -9943,6 +9945,7 @@
         function saSetSort(v){ saSort = v; saRenderGrid(); }
         function saToggleView(){ saLandView = (saLandView === 'cover') ? 'spine' : 'cover'; const b = document.getElementById('saViewToggle'); if (b){ b.classList.toggle('on', saLandView==='cover'); b.textContent = (saLandView==='cover') ? '📚 Als Buchrücken' : '📖 Sammelalben ausbreiten'; } saRenderGrid(); }
         function saSetStatus(v){ saStatus = v; saRenderGrid(); }
+        function saSetType(v){ saType = v; saRenderGrid(); }
         function saGroupName(a){ return (typeof taxaConfig!=='undefined' && taxaConfig[a.group] && taxaConfig[a.group].name) || a.group || '—'; }
         function saRenderGroupChips(){
             const el = document.getElementById('saGroupSel'); if(!el) return;
@@ -10095,6 +10098,8 @@
             albums = albums.filter(a => !a.hidden);
             if (saStatus === 'Komplett') albums = albums.filter(a => a.fillable && a.have >= a.Y);
             if (saStatus === 'Offen') albums = albums.filter(a => !(a.fillable && a.have >= a.Y));
+            if (saType === 'fill') albums = albums.filter(a => a.fillable);
+            else if (saType === 'trophy') albums = albums.filter(a => !a.fillable && a.total);
             const pct = a => a.Y ? a.have/a.Y : 0.5;
             if (saSort === 'fill') albums.sort((a,b)=>pct(b)-pct(a));
             else if (saSort === 'near') albums.sort((a,b)=>{ const la=a.Y?a.Y-a.have:999, lb=b.Y?b.Y-b.have:999; const da=a.Y&&a.have>=a.Y, db=b.Y&&b.have>=b.Y; if(da!==db) return da?1:-1; return la-lb; });
