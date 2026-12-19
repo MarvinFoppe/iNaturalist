@@ -3537,7 +3537,7 @@
       #tab-sammelalben .sa-sp.full{box-shadow:0 8px 16px rgba(0,0,0,.45),0 0 0 1.5px var(--goldh,#f0cf63)}
       #tab-sammelalben .sa-sp .med{width:30px;height:30px;border-radius:50%;object-fit:cover;border:2px solid rgba(255,255,255,.8);box-shadow:0 2px 5px rgba(0,0,0,.4);margin-bottom:5px;position:relative;z-index:1}
       #tab-sammelalben .sa-sp .e{font-size:17px;margin-bottom:5px;position:relative;z-index:1;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}
-      #tab-sammelalben .sa-sp .ttl{writing-mode:vertical-rl;transform:rotate(180deg);font-family:var(--pserif);font-weight:800;font-size:.82rem;letter-spacing:.3px;flex:1;display:flex;align-items:center;justify-content:center;line-height:1;position:relative;z-index:1;text-shadow:0 1px 2px rgba(0,0,0,.4);max-height:110px;overflow:hidden}
+      #tab-sammelalben .sa-sp .ttl{writing-mode:vertical-rl;transform:rotate(180deg);font-family:var(--pserif);font-weight:800;font-size:.82rem;letter-spacing:.2px;flex:1;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.05;position:relative;z-index:1;text-shadow:0 1px 2px rgba(0,0,0,.4);overflow-wrap:anywhere;word-break:break-word;overflow:hidden}
       #tab-sammelalben .sa-sp .ct{font-family:var(--pmono);font-size:7px;opacity:.9;margin-top:5px;position:relative;z-index:1;white-space:nowrap}
       #tab-sammelalben .sa-sp .star{position:absolute;top:3px;left:50%;transform:translateX(-50%);font-size:11px;z-index:3;cursor:pointer;color:rgba(255,255,255,.4)}
       #tab-sammelalben .sa-sp .star.on{color:#f0cf63}
@@ -10124,12 +10124,14 @@
                     <div class="meter"><div class="pb"><i style="width:${Math.max(frac*100,4)}%"></i></div><b>${cnt}</b></div></div>`;
             }
             const c2 = saDarken(col, 0.5);
-            const ct = a.fillable ? `${a.have}/${a.Y}` : `${a.have}`;
+            const ct = a.fillable ? `${a.have}/${a.Y}` : (a.total ? `${a.have}/~${a.total}` : `${a.have}`);
             const med = a.topImg ? `<img class="med" src="${a.topImg}" alt="">` : `<div class="e">${emo}</div>`;
-            const w = String(a.famName).length > 12 ? 52 : 46;
+            const L = String(a.famName).length;
+            const w = L > 14 ? 58 : L > 11 ? 52 : 46;
+            const fs = L > 16 ? '.66rem' : L > 13 ? '.72rem' : L > 10 ? '.78rem' : '.82rem';
             return `<div class="sa-sp ${done?'full':''}" style="width:${w}px;background:linear-gradient(90deg,${col},${c2} 45%,${col})" title="${escapeHtml(a.famName)}" onclick="saOpenBook(${a.famId})">
                 <span class="star ${fav?'on':''}" title="Favorit" onclick="event.stopPropagation();saToggleFavAlbum(${a.famId})">★</span>
-                ${med}<div class="ttl">${escapeHtml(a.famName)}</div><div class="ct">${ct}</div></div>`;
+                ${med}<div class="ttl" style="font-size:${fs}">${escapeHtml(a.famName)}</div><div class="ct">${ct}</div></div>`;
         }
 
         // ---- Abschluss-Belohnung ----
@@ -10193,10 +10195,12 @@
                     let res = await saFetchChecklist(pid, a.famId);
                     if (!res){ await new Promise(r => setTimeout(r, 450)); res = await saFetchChecklist(pid, a.famId); }
                     if (res){
+                        const chk = res.rows.filter(t => t.c >= 8 || owned.has(t.id));
+                        const Y = chk.length;
                         a.total = res.total;
-                        a.fillable = res.total > 0 && res.total <= limit;
+                        a.fillable = Y > 0 && Y <= limit;
                         a.hidden = !a.fillable && (saScope==='welt' || a.have < SA_MIN);
-                        if (a.fillable){ const chk = res.rows.filter(t => t.c >= 8 || owned.has(t.id)); a.Y = chk.length; a.have = chk.filter(t => owned.has(t.id)).length; }
+                        if (a.fillable){ a.Y = Y; a.have = chk.filter(t => owned.has(t.id)).length; }
                     } else { a.total = null; }
                     if (a.fillable) saCheckComplete(a);
                     if (ld) ld.textContent = ' · lädt ' + Math.min(doneCount+1, todo.length) + '/' + todo.length;
@@ -10342,15 +10346,15 @@
             const owned = saOwnedGlobal();
             const res = (placeId!=null) ? await saFetchChecklist(placeId, famId) : null;
             if (res){
-                const total = res.total;
+                const chk = res.rows.filter(t => t.c >= 8 || owned.has(t.id));
+                const Y = chk.length;
                 const limit = (placeId === 'world') ? SA_MAX_WORLD : SA_MAX;
-                album.total = total;
-                album.fillable = total > 0 && total <= limit;
+                album.total = res.total;
+                album.fillable = Y > 0 && Y <= limit;
                 if (album.fillable){
-                    const chk = res.rows.filter(t => t.c >= 8 || owned.has(t.id));
                     const got = chk.filter(t => owned.has(t.id));
                     const miss = chk.filter(t => !owned.has(t.id)).sort((a,b)=>b.c-a.c);
-                    album.Y = chk.length; album.have = got.length;
+                    album.Y = Y; album.have = got.length;
                     saBook = { album, place: placeName, got, miss, loading: false };
                 } else {
                     // zu groß -> Trophäe: nur eigene Arten (keine Lücken)
