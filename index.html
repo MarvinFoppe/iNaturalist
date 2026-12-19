@@ -3639,6 +3639,7 @@
             <span class="sa-tl">Art</span>
             <select class="sa-sort" id="saTypeSel" onchange="saSetType(this.value)"><option value="Alle">Alle</option><option value="fill">📖 Vollmachbar</option><option value="trophy">🏆 Trophäe</option></select>
             <button class="sa-chip" id="saViewToggle" onclick="saToggleView()">📖 Sammelalben ausbreiten</button>
+            <button class="sa-chip" id="saCacheAllBtn" onclick="saCacheAll(this)">⬇ Alle Alben cachen</button>
             <span class="sa-cnt" id="saCount"></span>
           </div>
           <div class="sa-fav-actions" id="saFavActions" style="display:none"><button class="sa-newlist" onclick="saNewList()">➕ Neue Liste</button></div>
@@ -10109,6 +10110,7 @@
             if (nEl){ const kc = saKnownComplete.size; nEl.textContent = `${escapeHtml(saActiveName())} · ${albums.length} Alben${kc?' · '+kc+' komplett':''}`; }
             if (note) note.textContent = albums.length + ' Alben';
             albums.forEach(a => { if (a.fillable) saCheckComplete(a); });
+            const cb = document.getElementById('saCacheAllBtn'); if (cb && !saCacheRunning && localStorage.getItem('inat_sa_cached_all')){ cb.textContent = '✓ Alle Alben gecacht'; cb.classList.add('on'); }
             saRenderFastFull();
             saPrefetchY(albums);
         }
@@ -10192,6 +10194,60 @@
             const a = cand[0], left = a.Y - a.have;
             el.style.display='flex';
             el.innerHTML = `<span class="ff-ico">🏁</span><div class="ff-body"><div class="ff-t">Fast voll: ${escapeHtml(a.famName)}</div><div class="ff-s">Nur noch <b>${left}</b> ${left===1?'Art':'Arten'} bis komplett · ${escapeHtml(saActiveName())}</div></div><button class="ff-btn" onclick="saOpenBook(${a.famId})">Öffnen →</button>`;
+        }
+        // ---- Alle Alben in den Cache laden ----
+        let saCacheRunning = false;
+        function saFamIdsFor(matchFn){
+            if (typeof nerdLineage === 'undefined') return [];
+            const famSpecies = {}; const recs = [];
+            for (const o of (allObservations||[])){
+                if (o.quality!=='research' || !o.taxonId || !matchFn(o)) continue;
+                const lin = nerdLineage[o.taxonId]; if(!lin||!lin.length) continue;
+                const fam = lin.find(x=>x.rank==='family'); const ord = lin.find(x=>x.rank==='order');
+                if(!fam && !ord) continue;
+                if(fam){ (famSpecies[fam.id] || (famSpecies[fam.id]=new Set())).add(o.taxonId); }
+                recs.push({ lin, fam, ord });
+            }
+            const ids = new Set();
+            for (const { lin, fam, ord } of recs){
+                let g = fam || ord;
+                const fc = (fam && famSpecies[fam.id]) ? famSpecies[fam.id].size : 0;
+                if (fam && ord && fc < 2) g = ord;
+                else if (fam && fc > SA_MAX){ const finer = lin.find(x=>x.rank==='subfamily')||lin.find(x=>x.rank==='tribe')||lin.find(x=>x.rank==='genus'); if(finer) g=finer; }
+                ids.add(g.id);
+            }
+            return [...ids];
+        }
+        async function saCacheAll(btn){
+            if (saCacheRunning) return; saCacheRunning = true;
+            // Taxonomie sicherstellen
+            try { if (typeof cladeEnsure==='function') cladeEnsure();
+                const need = (allObservations||[]).map(o=>o.taxonId).filter(id => id && typeof nerdLineage!=='undefined' && !nerdLineage[id]);
+                if (need.length && typeof nerdResolveLineages==='function'){ if(btn) btn.textContent='⏳ Taxonomie …'; await nerdResolveLineages([...new Set(need)]); }
+            } catch(e){}
+            const jobs = []; const seen = new Set();
+            const add = (pid, famId) => { const k = pid+'_'+famId; if(!seen.has(k)){ seen.add(k); jobs.push({pid, famId}); } };
+            for (const c of saMyCountries()){ let pid = c.id; if(!pid){ try { pid = await saResolvePlaceId(c.name); } catch(e){} } if(!pid) continue; saFamIdsFor(o => o.country===c.name).forEach(fid => add(pid, fid)); }
+            for (const ct of saContinentList()){ saFamIdsFor(o => saContinentOf(o)===ct.name).forEach(fid => add(ct.id, fid)); }
+            saFamIdsFor(() => true).forEach(fid => add('world', fid));
+            const todo = jobs.filter(j => !saChkGet(j.pid, j.famId));
+            const total = todo.length; let done = 0;
+            const upd = () => { if(btn) btn.textContent = total ? `⏳ Cache ${done}/${total}` : '✓ Alles gecacht'; };
+            upd();
+            const pool = 3; let i = 0;
+            async function worker(){ while (i < todo.length){ const j = todo[i++]; let r = await saFetchChecklist(j.pid, j.famId); if(!r){ await new Promise(x=>setTimeout(x,500)); await saFetchChecklist(j.pid, j.famId); } done++; if(done%4===0 || done===total) upd(); } }
+            try { await Promise.all(Array.from({length:pool}, worker)); } catch(e){}
+            saCacheRunning = false;
+            try { localStorage.setItem('inat_sa_cached_all','1'); } catch(e){}
+            if (btn){ btn.textContent = '✓ Alle Alben gecacht'; btn.classList.add('on'); }
+            saCacheToast(`✓ Alle Alben im Cache (${total} geladen)`);
+            if (document.getElementById('tab-sammelalben') && document.getElementById('tab-sammelalben').classList.contains('active')){ saAlbumsCache = {}; saRenderGrid(); }
+        }
+        function saCacheToast(msg){
+            let t = document.getElementById('saToast');
+            if (!t){ t = document.createElement('div'); t.id='saToast'; t.style.cssText='position:fixed;left:50%;top:76px;transform:translateX(-50%);z-index:13000;display:none;padding:12px 20px;border-radius:14px;font-size:1rem;font-weight:700;color:#10231a;background:linear-gradient(135deg,#9bcc5f,#4a7c42);box-shadow:0 14px 34px rgba(0,0,0,.5)'; document.body.appendChild(t); }
+            else { t.style.background='linear-gradient(135deg,#9bcc5f,#4a7c42)'; t.style.color='#10231a'; }
+            t.innerHTML = msg; t.style.display='block'; clearTimeout(saToastT); saToastT = setTimeout(()=>{ t.style.display='none'; }, 4500);
         }
         let saPrefetchRun = false;
         async function saPrefetchY(albums){
