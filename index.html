@@ -3534,6 +3534,8 @@
       #tab-sammelalben .sa-sp .ct{font-family:var(--pmono);font-size:7px;opacity:.9;margin-top:5px;position:relative;z-index:1;white-space:nowrap}
       #tab-sammelalben .sa-sp .star{position:absolute;top:3px;left:50%;transform:translateX(-50%);font-size:11px;z-index:3;cursor:pointer;color:rgba(255,255,255,.4)}
       #tab-sammelalben .sa-sp .star.on{color:#f0cf63}
+      #tab-sammelalben .sa-row.sa-spread{display:grid;grid-template-columns:repeat(auto-fill,minmax(186px,1fr));gap:18px;align-items:stretch;overflow:visible;min-height:0;padding:10px 8px 8px}
+      #tab-sammelalben .sa-row.sa-spread + .sa-board{display:none}
       #tab-sammelalben .sa-cat{display:none;margin-top:14px}
       #tab-sammelalben .sa-cat.on{display:block}
       #tab-sammelalben .sa-note{display:flex;align-items:center;gap:10px;margin:4px 0 16px;padding:11px 15px;border-radius:11px;background:rgba(216,180,131,.08);border:1px solid rgba(216,180,131,.25);color:var(--text-secondary);font-size:.9rem}
@@ -3623,6 +3625,7 @@
             <select class="sa-sort" id="saGroupSel" onchange="saSetGroup(this.value)"><option>Alle</option></select>
             <span class="sa-tl">Status</span>
             <select class="sa-sort" id="saStatusSel" onchange="saSetStatus(this.value)"><option value="Alle">Alle</option><option value="Offen">Offen</option><option value="Komplett">Komplett</option></select>
+            <button class="sa-chip" id="saViewToggle" onclick="saToggleView()">📖 Sammelalben ausbreiten</button>
             <span class="sa-cnt" id="saCount"></span>
           </div>
           <div class="sa-fav-actions" id="saFavActions" style="display:none"><button class="sa-newlist" onclick="saNewList()">➕ Neue Liste</button></div>
@@ -9818,7 +9821,7 @@
         let saCat = 'land';                 // reise | monat | land
         let saScope = 'land';               // land | kontinent | welt
         let saCountry = null, saCountryId = null, saContinent = null;
-        let saSort = 'fill', saStatus = 'Alle', saFGroup = 'Alle';
+        let saSort = 'fill', saStatus = 'Alle', saFGroup = 'Alle', saLandView = 'spine';
         let saAlbumsCache = {};              // key -> [albums]
         let saBook = null, saBookPage = 0;
         const SA_CHK_KEY = 'inat_sa_chk_v1';
@@ -9913,6 +9916,7 @@
         }
 
         function saSetSort(v){ saSort = v; saRenderGrid(); }
+        function saToggleView(){ saLandView = (saLandView === 'cover') ? 'spine' : 'cover'; const b = document.getElementById('saViewToggle'); if (b){ b.classList.toggle('on', saLandView==='cover'); b.textContent = (saLandView==='cover') ? '📚 Als Buchrücken' : '📖 Sammelalben ausbreiten'; } saRenderGrid(); }
         function saSetStatus(v){ saStatus = v; saRenderGrid(); }
         function saGroupName(a){ return (typeof taxaConfig!=='undefined' && taxaConfig[a.group] && taxaConfig[a.group].name) || a.group || '—'; }
         function saRenderGroupChips(){
@@ -10053,6 +10057,7 @@
         function saRenderGrid(){
             const row = document.getElementById('saLandRow'), nEl = document.getElementById('saLandN'), note = document.getElementById('saCount'); if(!row) return;
             if (saScope === 'favoriten'){ saRenderFav(); return; }
+            row.className = (saLandView==='cover') ? 'sa-row sa-spread' : 'sa-row';
             if (saScope !== 'welt' && !saActiveName()){ row.innerHTML = `<div class="sa-empty">Wähle oben ${saScope==='kontinent'?'einen Kontinent':'ein Land'}.</div>`; if(nEl) nEl.textContent=''; if(note) note.textContent=''; return; }
             let albums = saAlbumsFor().slice();
             if (saFGroup !== 'Alle') albums = albums.filter(a => saGroupName(a) === saFGroup);
@@ -10074,11 +10079,30 @@
         function saAlbumCard(a){
             const emo = saGemoji(a.group);
             const col = ((typeof taxaConfig!=='undefined' && taxaConfig[a.group]||{}).color) || '#4a7c42';
-            const c2 = saDarken(col, 0.5);
             const done = a.Y != null && a.Y > 0 && a.have >= a.Y;
+            const fav = saIsFavAlbum(a.famId);
+            if (saLandView === 'cover'){
+                const c2 = saDarken(col, 0.58);
+                const frac = a.Y ? a.have/a.Y : Math.min(a.have/12, .5);
+                const left = a.Y != null ? a.Y - a.have : null;
+                const grpName = a.group==null ? '' : ((taxaConfig[a.group]||{}).name||a.group);
+                let cnt;
+                if (a.trophy || a.Y == null) cnt = `${a.have} Arten`;
+                else if (done) cnt = `${a.have}/${a.Y} Arten ★`;
+                else cnt = `${a.have}/${a.Y} Arten${left<=3?' · noch '+left:''}`;
+                const seal = done ? `<div class="sa-seal">VOLL<b>★</b></div>` : '';
+                const pol = (!done && a.topImg) ? `<div class="sa-pol"><img src="${a.topImg}" alt=""></div>` : '';
+                return `<div class="sa-album ${done?'done':''}" style="background:linear-gradient(165deg,${col},${c2})" onclick="saOpenBook(${a.famId})">${seal}${pol}
+                    <button class="sa-star ${fav?'on':''}" title="Favorit" onclick="event.stopPropagation();saToggleFavAlbum(${a.famId})">★</button>
+                    <span class="wm">${emo}</span>
+                    <div class="eb">${escapeHtml(grpName)} · ${escapeHtml(saActiveName())}</div>
+                    <div class="emb">${emo}</div>
+                    <h3>${escapeHtml(a.famName)}</h3>
+                    <div class="meter"><div class="pb"><i style="width:${Math.max(frac*100,4)}%"></i></div><b>${cnt}</b></div></div>`;
+            }
+            const c2 = saDarken(col, 0.5);
             const ct = (a.trophy || a.Y == null) ? `${a.have}` : `${a.have}/${a.Y}`;
             const med = a.topImg ? `<img class="med" src="${a.topImg}" alt="">` : `<div class="e">${emo}</div>`;
-            const fav = saIsFavAlbum(a.famId);
             const w = String(a.famName).length > 12 ? 52 : 46;
             return `<div class="sa-sp ${done?'full':''}" style="width:${w}px;background:linear-gradient(90deg,${col},${c2} 45%,${col})" title="${escapeHtml(a.famName)}" onclick="saOpenBook(${a.famId})">
                 <span class="star ${fav?'on':''}" title="Favorit" onclick="event.stopPropagation();saToggleFavAlbum(${a.famId})">★</span>
@@ -10201,6 +10225,7 @@
         // ---- Favoriten-Ansicht ----
         function saRenderFav(){
             const row = document.getElementById('saLandRow'), nEl = document.getElementById('saLandN'); if(!row) return;
+            row.className = 'sa-row';
             const parts = [];
             saLists.forEach(l => parts.push(saListCardHTML(l)));
             saFavs.filter(r => r.type==='album').forEach(r => parts.push(saFavAlbumCardHTML(r)));
