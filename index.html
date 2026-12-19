@@ -3085,6 +3085,7 @@
 
     <div class="main-tabs" role="tablist" aria-label="Ansicht wählen">
         <button class="main-tab active" id="tabBtnOverview" role="tab" aria-controls="tab-overview" aria-selected="true" onclick="switchMainTab('overview')">🌍 Übersicht</button>
+        <button class="main-tab" id="tabBtnSammelalben" role="tab" aria-controls="tab-sammelalben" aria-selected="false" onclick="switchMainTab('sammelalben')">📚 Sammelalben</button>
         <button class="main-tab" id="tabBtnBadges" role="tab" aria-controls="tab-badges" aria-selected="false" onclick="switchMainTab('badges')">🏅 Badges</button>
         <button class="main-tab" id="tabBtnRarity" role="tab" aria-controls="tab-rarity" aria-selected="false" onclick="switchMainTab('rarity')">⭐ Seltenheit</button>
         <button class="main-tab" id="tabBtnNearby" role="tab" aria-controls="tab-nearby" aria-selected="false" onclick="switchMainTab('nearby')">📍 In meiner Nähe</button>
@@ -3501,6 +3502,128 @@
     .stampc-detail .sd-row b{white-space:normal;min-width:0;text-align:right}
     @media(prefers-reduced-motion:reduce){.sbk-spread{transition:none}.sbk-iconbtn{transition:none}}
     </style>
+
+    <style>
+      /* ===== SAMMELALBEN-Reiter ===== */
+      #tab-sammelalben{--lea:#3a2817;--lea-hi:#6d4e2c;--lea-lo:#22150a;--lea-edge:#4a3420;--gbook:#c9a24a;--gbook-hi:#eccd7f;
+        --paper:#f4ecd6;--paper2:#ece0c4;--paper-edge:#d7c69e;--pink:#3a3327;--pink-soft:#655843;--pink-mute:#8d7d5f;--pline:rgba(96,72,38,.40);
+        --pserif:'Playfair Display',Georgia,serif;--pscript:'Snell Roundhand','Apple Chancery','Brush Script MT',cursive;--pmono:ui-monospace,'SF Mono',Menlo,monospace}
+      #tab-sammelalben .sa-lede{max-width:64ch;color:var(--text-secondary);margin:4px 0 6px}
+      /* Bücherschrank */
+      #tab-sammelalben .sa-case{margin:18px 0 8px;border-radius:10px;padding:12px;background:linear-gradient(180deg,#4a3420,#2e2012);box-shadow:0 22px 50px rgba(0,0,0,.5),inset 0 2px 0 rgba(255,220,170,.16);border:1px solid #1d1109}
+      #tab-sammelalben .sa-case-inner{border-radius:6px;background:linear-gradient(180deg,#201912,#171009);padding:4px 8px;box-shadow:inset 0 0 28px rgba(0,0,0,.6)}
+      #tab-sammelalben .sa-shelf{position:relative;margin:2px 0 12px}
+      #tab-sammelalben .sa-shelf-lbl{display:flex;align-items:baseline;gap:9px;padding:10px 6px 2px;flex-wrap:wrap}
+      #tab-sammelalben .sa-shelf-lbl .e{font-size:1.05rem}
+      #tab-sammelalben .sa-shelf-lbl .t{font-family:var(--pserif);font-weight:700;font-size:1.02rem;color:#eadfc6}
+      #tab-sammelalben .sa-shelf-lbl .n{font-family:var(--pmono);font-size:.66rem;color:#b09a6e;margin-left:auto}
+      #tab-sammelalben .sa-row{position:relative;display:flex;align-items:flex-end;gap:5px;padding:8px 10px 0;overflow-x:auto;min-height:166px;scrollbar-width:thin}
+      #tab-sammelalben .sa-row::-webkit-scrollbar{height:7px}
+      #tab-sammelalben .sa-row::-webkit-scrollbar-thumb{background:rgba(216,180,131,.3);border-radius:4px}
+      #tab-sammelalben .sa-board{height:16px;border-radius:2px;margin:0 2px;background:linear-gradient(180deg,#6b4c2a,#3a2817 55%,#1d1109);box-shadow:0 10px 20px rgba(0,0,0,.5),inset 0 2px 0 rgba(255,222,170,.28),inset 0 -2px 5px rgba(0,0,0,.5)}
+      #tab-sammelalben .sa-sp{position:relative;flex:0 0 auto;height:150px;border-radius:3px 3px 1px 1px;display:flex;flex-direction:column;align-items:center;padding:16px 5px 8px;cursor:pointer;overflow:hidden;box-shadow:0 8px 16px rgba(0,0,0,.45);transition:transform .16s}
+      #tab-sammelalben .sa-sp::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(255,255,255,.17),transparent 15%,transparent 85%,rgba(0,0,0,.42));pointer-events:none}
+      #tab-sammelalben .sa-sp::after{content:"";position:absolute;left:0;right:0;top:7px;height:calc(100% - 14px);border-top:1.5px solid rgba(233,200,120,.38);border-bottom:1.5px solid rgba(233,200,120,.38);opacity:.5;pointer-events:none}
+      #tab-sammelalben .sa-sp:hover{transform:translateY(-10px)}
+      #tab-sammelalben .sa-sp.full{box-shadow:0 8px 16px rgba(0,0,0,.45),0 0 0 1.5px var(--goldh,#f0cf63)}
+      #tab-sammelalben .sa-sp .med{width:30px;height:30px;border-radius:50%;object-fit:cover;border:2px solid rgba(255,255,255,.8);box-shadow:0 2px 5px rgba(0,0,0,.4);margin-bottom:5px;position:relative;z-index:1}
+      #tab-sammelalben .sa-sp .e{font-size:17px;margin-bottom:5px;position:relative;z-index:1;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}
+      #tab-sammelalben .sa-sp .ttl{writing-mode:vertical-rl;transform:rotate(180deg);font-family:var(--pserif);font-weight:800;font-size:.82rem;letter-spacing:.3px;flex:1;display:flex;align-items:center;justify-content:center;line-height:1;position:relative;z-index:1;text-shadow:0 1px 2px rgba(0,0,0,.4);max-height:110px;overflow:hidden}
+      #tab-sammelalben .sa-sp .ct{font-family:var(--pmono);font-size:7px;opacity:.9;margin-top:5px;position:relative;z-index:1;white-space:nowrap}
+      #tab-sammelalben .sa-sp .star{position:absolute;top:3px;left:50%;transform:translateX(-50%);font-size:11px;z-index:3;cursor:pointer;color:rgba(255,255,255,.4)}
+      #tab-sammelalben .sa-sp .star.on{color:#f0cf63}
+      #tab-sammelalben .sa-cat{display:none;margin-top:14px}
+      #tab-sammelalben .sa-cat.on{display:block}
+      #tab-sammelalben .sa-note{display:flex;align-items:center;gap:10px;margin:4px 0 16px;padding:11px 15px;border-radius:11px;background:rgba(216,180,131,.08);border:1px solid rgba(216,180,131,.25);color:var(--text-secondary);font-size:.9rem}
+      #tab-sammelalben .sa-countries{display:flex;gap:9px;flex-wrap:wrap;margin:10px 0}
+      #tab-sammelalben .sa-cc{display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;cursor:pointer;font-size:.9rem;font-weight:600;background:var(--bg-card);border:1px solid var(--border);color:var(--text-secondary)}
+      #tab-sammelalben .sa-cc .n{font-size:.78em;color:var(--text-muted)}
+      #tab-sammelalben .sa-cc.on{border-color:var(--accent);background:rgba(155,204,95,.12);color:var(--text)}
+      #tab-sammelalben .sa-toolbar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:12px 0;padding:12px 14px;border-radius:12px;background:var(--bg-card);border:1px solid var(--border)}
+      #tab-sammelalben .sa-tl{font-size:.66rem;letter-spacing:.1em;text-transform:uppercase;color:var(--text-muted);font-weight:700}
+      #tab-sammelalben .sa-chip{font-size:.82rem;font-weight:600;color:var(--text-secondary);background:rgba(0,0,0,.18);border:1px solid var(--border);border-radius:999px;padding:6px 12px;cursor:pointer}
+      #tab-sammelalben .sa-chip.on{background:rgba(155,204,95,.14);border-color:var(--accent);color:var(--text)}
+      #tab-sammelalben select.sa-sort{-webkit-appearance:none;appearance:none;font-family:inherit;font-size:.85rem;font-weight:600;color:var(--text);background-color:rgba(0,0,0,.25);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%2383a889'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;border:1px solid var(--border-strong);border-radius:9px;padding:7px 28px 7px 12px;cursor:pointer}
+      #tab-sammelalben select.sa-sort:hover{border-color:var(--accent)}
+      #tab-sammelalben select.sa-place{font-size:.95rem;font-weight:700;min-width:210px;padding:9px 32px 9px 14px;margin:10px 0 2px}
+      #tab-sammelalben .sa-scope{display:inline-flex;gap:4px;background:rgba(0,0,0,.28);border:1px solid var(--border);border-radius:12px;padding:5px;margin:8px 0 2px}
+      #tab-sammelalben .sa-scope button{-webkit-appearance:none;appearance:none;font-family:inherit;font-weight:700;font-size:.9rem;color:var(--text-secondary);background:transparent;border:none;cursor:pointer;padding:8px 15px;border-radius:9px;display:inline-flex;align-items:center;gap:7px;transition:background .15s,color .15s}
+      #tab-sammelalben .sa-scope button:hover{color:var(--text)}
+      #tab-sammelalben .sa-scope button.on{background:linear-gradient(135deg,var(--accent),#4a7c42);color:#10231a;box-shadow:0 2px 10px rgba(155,204,95,.3)}
+      #tab-sammelalben .sa-star{position:absolute;top:7px;left:21px;z-index:4;width:30px;height:30px;border-radius:50%;border:none;cursor:pointer;background:rgba(0,0,0,.35);color:#fff;font-size:15px;line-height:1;display:grid;place-items:center;transition:background .15s,color .15s}
+      #tab-sammelalben .sa-star:hover{background:rgba(0,0,0,.6)}
+      #tab-sammelalben .sa-star.on{color:#f0cf63}
+      #tab-sammelalben .sa-pol{position:absolute;top:10px;right:10px;z-index:3;background:#fff;padding:3px 3px 9px;border-radius:3px;box-shadow:0 6px 16px rgba(0,0,0,.5);transform:rotate(5deg)}
+      #tab-sammelalben .sa-pol img{width:46px;height:46px;object-fit:cover;display:block}
+      #tab-sammelalben .sa-search{-webkit-appearance:none;appearance:none;font:inherit;font-size:.85rem;color:var(--text);background:rgba(0,0,0,.25);border:1px solid var(--border-strong);border-radius:9px;padding:7px 12px;min-width:180px}
+      #tab-sammelalben .sa-search::placeholder{color:var(--text-muted)}
+      #tab-sammelalben .sa-fav-actions{margin:4px 0 14px}
+      #tab-sammelalben .sa-newlist{-webkit-appearance:none;appearance:none;font:inherit;font-weight:700;font-size:.9rem;color:#10231a;background:linear-gradient(135deg,var(--accent),#4a7c42);border:none;border-radius:11px;padding:10px 16px;cursor:pointer}
+      #tab-sammelalben .sa-cnt{margin-left:auto;font-size:.82rem;color:var(--text-muted)}
+      #tab-sammelalben .sa-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:20px}
+      #tab-sammelalben .sa-album{position:relative;cursor:pointer;border-radius:5px 12px 12px 5px;padding:17px 15px 14px 23px;aspect-ratio:3/4;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 14px 34px rgba(0,0,0,.5);transition:transform .17s,box-shadow .2s}
+      #tab-sammelalben .sa-album::before{content:"";position:absolute;left:0;top:0;bottom:0;width:15px;background:linear-gradient(90deg,rgba(0,0,0,.45),transparent);box-shadow:inset -4px 0 7px rgba(0,0,0,.4)}
+      #tab-sammelalben .sa-album:hover{transform:translateY(-4px) rotate(-.25deg);box-shadow:0 20px 44px rgba(0,0,0,.6)}
+      #tab-sammelalben .sa-album .wm{position:absolute;right:-18px;bottom:-24px;font-size:128px;opacity:.16;pointer-events:none}
+      #tab-sammelalben .sa-album .eb{position:relative;z-index:1;font-family:var(--pmono);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.72)}
+      #tab-sammelalben .sa-album .emb{position:relative;z-index:1;font-size:32px;margin:6px 0 auto;filter:drop-shadow(0 3px 6px rgba(0,0,0,.4))}
+      #tab-sammelalben .sa-album h3{position:relative;z-index:1;font-family:var(--pserif);font-size:1.2rem;margin:0 0 10px;color:#fff;line-height:1.05;overflow-wrap:anywhere;word-break:break-word;hyphens:auto;text-shadow:0 2px 5px rgba(0,0,0,.4)}
+      #tab-sammelalben .sa-album .meter{position:relative;z-index:1;display:flex;align-items:center;gap:9px}
+      #tab-sammelalben .sa-album .meter .pb{flex:1;height:7px;border-radius:5px;background:rgba(0,0,0,.28);overflow:hidden}
+      #tab-sammelalben .sa-album .meter .pb i{display:block;height:100%;border-radius:5px;background:rgba(255,255,255,.9)}
+      #tab-sammelalben .sa-album .meter b{font-size:.82rem;color:#fff;font-variant-numeric:tabular-nums}
+      #tab-sammelalben .sa-album.done .meter .pb i{background:linear-gradient(90deg,#f0cf63,#fff)}
+      #tab-sammelalben .sa-seal{position:absolute;top:-8px;right:-6px;z-index:4;width:50px;height:50px;border-radius:50%;display:grid;place-items:center;text-align:center;line-height:1;
+        font-family:var(--pserif);font-weight:800;font-size:.48rem;color:#2a2008;transform:rotate(-13deg);border:2px solid #f6de86;background:radial-gradient(circle at 35% 30%,#f0cf63,#b8902f);box-shadow:0 5px 14px rgba(0,0,0,.5)}
+      #tab-sammelalben .sa-seal b{display:block;font-size:1.5em}
+      #tab-sammelalben .sa-empty{border-radius:16px;padding:28px;background:var(--bg-card);border:1px dashed var(--border-strong);text-align:center;color:var(--text-secondary);grid-column:1/-1}
+      /* Reise-Cover + Feldbuch (Kat. 1+2 Vorschau) */
+      #tab-sammelalben .sa-rshelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:18px}
+      #tab-sammelalben .sa-rcover{position:relative;cursor:pointer;aspect-ratio:3/4;border-radius:4px 10px 10px 4px;padding:18px 16px 16px 26px;color:var(--paper);
+        background:radial-gradient(130% 120% at 25% 8%,var(--lea-hi),var(--lea) 48%,var(--lea-lo));box-shadow:0 14px 34px rgba(0,0,0,.5);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center}
+      #tab-sammelalben .sa-rcover .med{width:36%;aspect-ratio:1;border-radius:14px;background:linear-gradient(160deg,var(--lea-edge),var(--lea-lo));display:grid;place-items:center;font-size:28px;box-shadow:0 6px 14px rgba(0,0,0,.4)}
+      #tab-sammelalben .sa-rcover .eb{font-family:var(--pmono);font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--gbook-hi)}
+      #tab-sammelalben .sa-rcover .tn{font-family:var(--pscript);font-size:1.8rem;color:var(--paper)}
+      #tab-sammelalben .sa-rcover .cn{font-family:var(--pserif);font-size:12px;color:var(--gbook-hi);border-top:1px solid rgba(233,200,120,.25);padding-top:7px}
+    </style>
+    <div id="tab-sammelalben" class="tab-panel" role="tabpanel" aria-labelledby="tabBtnSammelalben">
+      <h2 style="font-family:'Playfair Display',serif;color:var(--accent);margin:18px 0 6px">📚 Sammelalben</h2>
+      <p class="sa-lede">Ein Zuhause für alle Alben – deine <b>Reisen</b>, deine <b>Monate</b> und neu die <b>Länder-Sammelhefte</b> nach Familien. Aufklappen &amp; durchblättern.</p>
+      <div class="sa-case"><div class="sa-case-inner">
+        <div class="sa-shelf">
+          <div class="sa-shelf-lbl"><span class="e">🧳</span><span class="t">Reise-Sammelalben</span><span class="n" id="saReiseN"></span></div>
+          <div class="sa-row" id="saReiseRow"></div><div class="sa-board"></div>
+        </div>
+        <div class="sa-shelf">
+          <div class="sa-shelf-lbl"><span class="e">📅</span><span class="t">Monats-Sammelalben</span><span class="n" id="saMonatN"></span></div>
+          <div class="sa-row" id="saMonatRow"></div><div class="sa-board"></div>
+        </div>
+        <div class="sa-shelf">
+          <div class="sa-shelf-lbl"><span class="e">🗺️</span><span class="t">Länder-Sammelhefte</span><span class="n" id="saLandN"></span></div>
+          <div class="sa-scope" id="saScopeBar">
+            <button data-scope="land" class="on" onclick="saSetScope('land')">🗺️ Land</button>
+            <button data-scope="kontinent" onclick="saSetScope('kontinent')">🌍 Kontinent</button>
+            <button data-scope="welt" onclick="saSetScope('welt')">🪐 Weltweit</button>
+            <button data-scope="favoriten" onclick="saSetScope('favoriten')">⭐ Favoriten</button>
+          </div>
+          <div class="sa-countries" id="saCountries"></div>
+          <div class="sa-toolbar" id="saToolbar">
+            <input class="sa-search" id="saSearchInput" placeholder="🔎 Familie/Art suchen…" oninput="saSetSearch(this.value)">
+            <span class="sa-tl">Sortieren</span>
+            <select class="sa-sort" id="saSort" onchange="saSetSort(this.value)">
+              <option value="fill">Füllstand ↓</option><option value="near">Fast voll zuerst</option>
+              <option value="size">Größe ↓</option><option value="az">A–Z</option></select>
+            <span class="sa-tl">Gruppe</span>
+            <select class="sa-sort" id="saGroupSel" onchange="saSetGroup(this.value)"><option>Alle</option></select>
+            <span class="sa-tl">Status</span>
+            <select class="sa-sort" id="saStatusSel" onchange="saSetStatus(this.value)"><option value="Alle">Alle</option><option value="Offen">Offen</option><option value="Komplett">Komplett</option></select>
+            <span class="sa-cnt" id="saCount"></span>
+          </div>
+          <div class="sa-fav-actions" id="saFavActions" style="display:none"><button class="sa-newlist" onclick="saNewList()">➕ Neue Liste</button></div>
+          <div class="sa-row" id="saLandRow"></div><div class="sa-board"></div>
+        </div>
+      </div></div>
+    </div>
 
     <div id="tab-badges" class="tab-panel" role="tabpanel" aria-labelledby="tabBtnBadges">
         <div class="section">
@@ -9683,6 +9806,514 @@
         }
 
         // Reiter (Übersicht / Badges / Seltenheit / Freunde) umschalten
+        // =====================================================================
+        // ===== SAMMELALBEN-Reiter (Reise · Monat · Länder-Sammelhefte) ========
+        // =====================================================================
+        let saCat = 'land';                 // reise | monat | land
+        let saScope = 'land';               // land | kontinent | welt
+        let saCountry = null, saCountryId = null, saContinent = null;
+        let saSort = 'fill', saStatus = 'Alle', saFGroup = 'Alle';
+        let saAlbumsCache = {};              // key -> [albums]
+        let saBook = null, saBookPage = 0;
+        const SA_CHK_KEY = 'inat_sa_chk_v1';
+        const SA_CHK_TTL = 1000 * 60 * 60 * 24 * 30;
+        const SA_CONT_PID = { 'Nordamerika':97394, 'Südamerika':97389, 'Europa':97391, 'Afrika':97392, 'Asien':97395, 'Ozeanien':97393 };
+
+        function saGemoji(groupKey){ return (typeof taxaConfig !== 'undefined' && taxaConfig[groupKey] && taxaConfig[groupKey].icon) || '🔖'; }
+        function saNowTs(){ try { return Date.now(); } catch(e){ return 0; } }
+        function saChkLoad(){ try { return JSON.parse(localStorage.getItem(SA_CHK_KEY)) || {}; } catch(e){ return {}; } }
+        function saChkGet(pid, fam){ const c = saChkLoad()[pid + '_' + fam]; if(!c || (saNowTs()-c.ts) > SA_CHK_TTL) return null; return c.rows; }
+        function saChkPut(pid, fam, rows){ try { const m = saChkLoad(); m[pid+'_'+fam] = { ts: saNowTs(), rows }; const ks = Object.keys(m); if(ks.length > 400){ ks.sort((a,b)=>(m[a].ts||0)-(m[b].ts||0)); ks.slice(0, ks.length-400).forEach(k=>delete m[k]); } localStorage.setItem(SA_CHK_KEY, JSON.stringify(m)); } catch(e){} }
+
+        // Scope-Helfer
+        function saContinentOf(o){ return (typeof COUNTRY_META !== 'undefined' && COUNTRY_META[o.country] && COUNTRY_META[o.country][1]) || null; }
+        function saActivePid(){ return saScope==='land' ? saCountryId : saScope==='kontinent' ? (SA_CONT_PID[saContinent]||null) : null; }
+        function saActiveName(){ return saScope==='land' ? (saCountry||'') : saScope==='kontinent' ? (saContinent||'') : 'Weltweit'; }
+        function saActiveKey(){ return saScope + ':' + saActiveName(); }
+        function saMatch(o){ if (saScope==='land') return o.country===saCountry; if (saScope==='kontinent') return saContinentOf(o)===saContinent; return true; }
+        function saIsTrophy(){ return saScope==='welt'; }
+
+        let saOwnedGlobalCache = null;
+        function saOwnedGlobal(){ if (saOwnedGlobalCache) return saOwnedGlobalCache; const s = new Set(); (allObservations||[]).forEach(o => { if (o.quality==='research' && o.taxonId) s.add(o.taxonId); }); saOwnedGlobalCache = s; return s; }
+        function saSpeciesCountIn(country){ const s = new Set(); (allObservations||[]).forEach(o => { if (o.quality==='research' && o.taxonId && o.country===country) s.add(o.taxonId); }); return s.size; }
+        // ALLE besuchten Länder (kein Cap), place_id aus Cache – sonst bei Auswahl nachlösen
+        function saMyCountries(){
+            const nameToId = {};
+            if (typeof loadPlacesCache === 'function'){ const pc = loadPlacesCache(); for (const [id,v] of Object.entries(pc)){ if (v && v.lvl===0 && v.country) nameToId[v.country] = +id; } }
+            const counts = {};
+            for (const o of (allObservations||[])){ if (o.quality==='research' && o.taxonId && o.country){ (counts[o.country] || (counts[o.country] = new Set())).add(o.taxonId); } }
+            return Object.keys(counts).sort((a,b)=>counts[b].size-counts[a].size).map(name => ({ name, id: nameToId[name] || null, n: counts[name].size }));
+        }
+        async function saResolvePlaceId(deName){
+            let en = deName;
+            if (typeof LC_COUNTRIES !== 'undefined'){ const hit = LC_COUNTRIES.find(c => c.de === deName); if (hit) en = hit.en; }
+            try { const r = await inatFetch(`${API_BASE}/places/autocomplete?q=${encodeURIComponent(en)}`); const d = await r.json();
+                const p = (d.results||[]).find(x => x.admin_level === 0) || (d.results||[])[0]; return p ? p.id : null; } catch(e){ return null; }
+        }
+
+        // Owned-Arten nach Familie gruppieren (nach aktivem Scope gefiltert)
+        function saBuildAlbums(){
+            if (typeof nerdLineage === 'undefined') return [];
+            const fams = new Map();
+            for (const o of (allObservations || [])){
+                if (o.quality !== 'research' || !o.taxonId) continue;
+                if (!saMatch(o)) continue;
+                const lin = nerdLineage[o.taxonId];
+                if (!lin || !lin.length) continue;
+                let fam = lin.find(s => s.rank === 'family') || lin.find(s => s.rank === 'order');
+                if (!fam) continue;
+                let e = fams.get(fam.id);
+                if (!e){ e = { famId: fam.id, famName: fam.de || fam.name, group: o.taxon, species: new Map(), counts: {} }; fams.set(fam.id, e); }
+                e.counts[o.taxonId] = (e.counts[o.taxonId]||0) + 1;
+                const prev = e.species.get(o.taxonId);
+                if (!prev || (!prev.image && o.image)) e.species.set(o.taxonId, o);
+            }
+            const trophy = saIsTrophy();
+            return [...fams.values()].map(f => {
+                const got = [...f.species.values()];
+                const top = Object.keys(f.counts).sort((a,b)=>f.counts[b]-f.counts[a]);
+                let topImg = '';
+                for (const tid of top){ const o = f.species.get(+tid); if (o && o.image){ topImg = o.image; break; } }
+                const cover = topImg || (got.find(o => o.image) || {}).image || '';
+                return { famId: f.famId, famName: f.famName, group: f.group, got, cover, topImg: topImg||cover, Y: null, have: got.length, trophy };
+            }).sort((a,b) => b.have - a.have);
+        }
+
+        async function saFetchChecklist(pid, famId){
+            const cached = saChkGet(pid, famId);
+            if (cached) return cached;
+            try {
+                const r = await inatFetch(`${API_BASE}/observations/species_counts?place_id=${pid}&taxon_id=${famId}&quality_grade=research&per_page=200&locale=de`);
+                const d = await r.json();
+                const rows = (d.results || [])
+                    .filter(x => x.taxon && x.taxon.rank === 'species')
+                    .map(x => ({ id: x.taxon.id, c: x.count || 0,
+                        name: x.taxon.preferred_common_name || x.taxon.name,
+                        sci: x.taxon.name,
+                        img: (x.taxon.default_photo || {}).square_url || '' }));
+                saChkPut(pid, famId, rows);
+                return rows;
+            } catch(e){ return null; }
+        }
+
+        function saSetSort(v){ saSort = v; saRenderGrid(); }
+        function saSetStatus(v){ saStatus = v; saRenderGrid(); }
+        function saGroupName(a){ return (typeof taxaConfig!=='undefined' && taxaConfig[a.group] && taxaConfig[a.group].name) || a.group || '—'; }
+        function saRenderGroupChips(){
+            const el = document.getElementById('saGroupSel'); if(!el) return;
+            const groups = ['Alle']; saAlbumsFor().forEach(a => { const n = saGroupName(a); if(n && !groups.includes(n)) groups.push(n); });
+            if (!groups.includes(saFGroup)) saFGroup = 'Alle';
+            el.innerHTML = groups.map(g => `<option value="${escapeHtml(g)}" ${g===saFGroup?'selected':''}>${escapeHtml(g)}</option>`).join('');
+        }
+        function saSetGroup(g){ saFGroup = g; saRenderGrid(); }
+
+        function saContinentList(){
+            const counts = {};
+            for (const o of (allObservations || [])){
+                if (o.quality !== 'research' || !o.taxonId) continue;
+                const c = saContinentOf(o); if (!c || !SA_CONT_PID[c]) continue;
+                (counts[c] || (counts[c] = new Set())).add(o.taxonId);
+            }
+            return Object.keys(counts).sort((a,b)=>counts[b].size-counts[a].size).map(name => ({ name, n: counts[name].size, id: SA_CONT_PID[name] }));
+        }
+
+        async function renderSammelalben(){
+            saOwnedGlobalCache = null;
+            saRenderReiseShelf(); saRenderMonatShelf();
+            saRenderScopeBar(); saApplyScopeUI();
+            if (saScope === 'favoriten'){ saRenderFav(); return; }
+            const mine = saMyCountries();
+            if (saScope === 'land' && !saCountry && mine.length){ saCountry = mine[0].name; saCountryId = mine[0].id; }
+            if (saScope === 'kontinent' && !saContinent){ const cs = saContinentList(); if (cs.length) saContinent = cs[0].name; }
+            saRenderChips(mine); saRenderGroupChips(); saRenderGrid();
+            if (saScope === 'land' && saCountry && saCountryId == null){ saResolvePlaceId(saCountry).then(id => { if (id){ saCountryId = id; saAlbumsCache = {}; if (saScope === 'land') saRenderGrid(); } }); }
+            if (typeof cladeEnsure === 'function'){
+                try { cladeEnsure(); } catch(e){}
+                const need = (allObservations||[]).map(o=>o.taxonId).filter(id => id && typeof nerdLineage !== 'undefined' && !nerdLineage[id]);
+                if (need.length && typeof nerdResolveLineages === 'function'){
+                    try { await nerdResolveLineages([...new Set(need)]); saAlbumsCache = {}; saRenderGroupChips(); saRenderGrid(); } catch(e){}
+                }
+            }
+        }
+
+        function saRenderHub(){
+            const el = document.getElementById('saHub'); if(!el) return;
+            const mine = saMyCountries();
+            const nFam = (() => { const s = new Set(); (allObservations||[]).forEach(o=>{ if(o.quality==='research'&&o.taxonId&&typeof nerdLineage!=='undefined'&&nerdLineage[o.taxonId]){ const f=nerdLineage[o.taxonId].find(x=>x.rank==='family'); if(f) s.add(f.id);} }); return s.size; })();
+            el.innerHTML = `
+              <div class="sa-spine ${saCat==='reise'?'on':''}" style="height:216px;background:linear-gradient(90deg,#7a5230,#8a5a2e 42%,#4e3115);color:#f3e6c6" onclick="saSwitchCat('reise')">
+                <div class="emb">🧳</div><div class="ttl">Reisen</div><div class="sub">Reise-Alben</div></div>
+              <div class="sa-spine ${saCat==='monat'?'on':''}" style="height:238px;background:linear-gradient(90deg,#c3b07a,#ddc98e 42%,#a8945e);color:#3a2f12" onclick="saSwitchCat('monat')">
+                <div class="emb">📅</div><div class="ttl">Monate</div><div class="sub">Feldbuch</div></div>
+              <div class="sa-spine ${saCat==='land'?'on':''}" style="height:226px;background:linear-gradient(90deg,#2f6a52,#3f8160 42%,#1f4536);color:#eaf6ec" onclick="saSwitchCat('land')">
+                <span class="hbadge">neu</span><div class="emb">🗺️</div><div class="ttl">Länder</div><div class="sub">${mine.length} Länder</div></div>`;
+        }
+
+        function saSwitchCat(c){
+            if (c === 'monat'){ if (typeof openSammelbuch === 'function') openSammelbuch(); return; }
+            saCat = c;
+            ['reise','monat','land'].forEach(k => { const el = document.getElementById('sa-cat-'+k); if(el) el.classList.toggle('on', k===c); });
+            saRenderHub();
+            if (c === 'reise') saRenderReiseShelf();
+            if (c === 'land') renderSammelalben();
+        }
+
+        function saRenderReiseShelf(){
+            const row = document.getElementById('saReiseRow'); if(!row) return;
+            const trips = (typeof loadTrips === 'function') ? loadTrips() : [];
+            const nEl = document.getElementById('saReiseN'); if(nEl) nEl.textContent = trips.length + ' Reisen';
+            if (!trips.length){ row.innerHTML = `<div class="sa-empty">Noch keine Reisen. <button class="sa-newlist" style="margin-left:8px" onclick="switchMainTab('reisen')">Zu „Reisen" ›</button></div>`; return; }
+            const sorted = trips.slice().sort((a,b) => (a.from < b.from ? 1 : -1));
+            row.innerHTML = sorted.map(t => { const yr = (t.from||'').slice(0,4);
+                return `<div class="sa-sp" style="width:50px;background:linear-gradient(90deg,#7a5230,#4e3115 45%,#7a5230);color:#f3e6c6" title="${escapeHtml(t.name||'Reise')}" onclick="saOpenTrip('${t.id}')"><div class="e">🧭</div><div class="ttl">${escapeHtml(t.name||'Reise')}</div><div class="ct">${yr}</div></div>`;
+            }).join('');
+        }
+        function saRenderMonatShelf(){
+            const row = document.getElementById('saMonatRow'); if(!row) return;
+            const set = new Set();
+            for (const o of (allObservations||[])){ if (o.quality==='research' && o.date && o.date.length>=7) set.add(o.date.slice(0,7)); }
+            const months = [...set].sort().reverse();
+            const nEl = document.getElementById('saMonatN'); if(nEl) nEl.textContent = months.length + ' Monate';
+            const abbr = (typeof SB_MONTH_ABBR!=='undefined') ? SB_MONTH_ABBR : ['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'];
+            row.innerHTML = months.map(ym => { const p = ym.split('-'); const lbl = abbr[(+p[1])-1] + ' ' + p[0].slice(2);
+                return `<div class="sa-sp" style="width:38px;background:linear-gradient(90deg,#c3b07a,#a8945e 45%,#c3b07a);color:#3a2f12" title="${lbl}" onclick="(typeof openSammelbuch==='function')&&openSammelbuch('${ym}')"><div class="e">📅</div><div class="ttl">${lbl}</div></div>`;
+            }).join('') || `<div class="sa-empty">Noch keine Monate.</div>`;
+        }
+        function saOpenTrip(id){ if (typeof switchMainTab === 'function') switchMainTab('reisen'); setTimeout(() => { if (typeof openTrip === 'function') openTrip(id); }, 140); }
+
+        function saRenderScopeBar(){
+            const el = document.getElementById('saScopeBar'); if(!el) return;
+            [...el.querySelectorAll('button')].forEach(b => b.classList.toggle('on', b.dataset.scope === saScope));
+        }
+        function saApplyScopeUI(){
+            const fav = saScope === 'favoriten';
+            const tb = document.getElementById('saToolbar'); if(tb) tb.style.display = fav ? 'none' : '';
+            const fa = document.getElementById('saFavActions'); if(fa) fa.style.display = fav ? '' : 'none';
+            const pc = document.getElementById('saCountries'); if(pc) pc.style.display = fav ? 'none' : '';
+        }
+        function saSetScope(s){ saScope = s; saFGroup = 'Alle'; saRenderScopeBar(); renderSammelalben(); }
+
+        function saRenderChips(mine){
+            const el = document.getElementById('saCountries'); if(!el) return;
+            if (saScope === 'favoriten'){ el.innerHTML = ''; return; }
+            if (saScope === 'welt'){
+                el.innerHTML = `<div style="color:var(--text-secondary);font-size:.9rem;margin:8px 0">🪐 <b>Weltweit</b> · alle deine Arten nach Familie – Trophäenregale (nur Gesehenes).</div>`;
+                return;
+            }
+            if (saScope === 'kontinent'){
+                const cs = saContinentList();
+                if (!saContinent && cs.length) saContinent = cs[0].name;
+                el.innerHTML = cs.length ? `<select class="sa-sort sa-place" onchange="saPickContinent(this.value)">` + cs.map(c =>
+                    `<option value="${escapeHtml(c.name)}" ${c.name===saContinent?'selected':''}>${escapeHtml(c.name)} · ${c.n} Arten</option>`).join('') + `</select>` : `<div style="color:var(--text-muted)">Keine Kontinente erkannt.</div>`;
+                return;
+            }
+            mine = mine || saMyCountries();
+            el.innerHTML = mine.length ? `<select class="sa-sort sa-place" onchange="saPickCountryByName(this.value)">` + mine.map(c =>
+                `<option value="${escapeHtml(c.name)}" ${c.name===saCountry?'selected':''}>${escapeHtml(c.name)} · ${saSpeciesCountIn(c.name)} Arten</option>`).join('') + `</select>` : `<div style="color:var(--text-muted)">Keine Länder mit erkannten Orten gefunden.</div>`;
+        }
+        async function saPickCountryByName(name){ const c = saMyCountries().find(x=>x.name===name); if(!c) return; saCountry=c.name; saFGroup='Alle'; saCountryId = c.id || await saResolvePlaceId(name); saRenderGroupChips(); saRenderGrid(); }
+
+        function saPickCountry(id, name){ saCountry = name; saCountryId = id; saFGroup = 'Alle'; saRenderChips(); saRenderGroupChips(); saRenderGrid(); }
+        function saPickContinent(name){ saContinent = name; saFGroup = 'Alle'; saRenderChips(); saRenderGroupChips(); saRenderGrid(); }
+
+        function saAlbumsFor(){ const k = saActiveKey(); if (!saAlbumsCache[k]) saAlbumsCache[k] = saBuildAlbums(); return saAlbumsCache[k]; }
+
+        function saRenderGrid(){
+            const row = document.getElementById('saLandRow'), nEl = document.getElementById('saLandN'), note = document.getElementById('saCount'); if(!row) return;
+            if (saScope === 'favoriten'){ saRenderFav(); return; }
+            if (saScope !== 'welt' && !saActiveName()){ row.innerHTML = `<div class="sa-empty">Wähle oben ${saScope==='kontinent'?'einen Kontinent':'ein Land'}.</div>`; if(nEl) nEl.textContent=''; if(note) note.textContent=''; return; }
+            let albums = saAlbumsFor().slice();
+            if (saFGroup !== 'Alle') albums = albums.filter(a => saGroupName(a) === saFGroup);
+            if (saSearch) albums = albums.filter(a => String(a.famName).toLowerCase().includes(saSearch) || (a.got||[]).some(o => String(o.name||'').toLowerCase().includes(saSearch)));
+            if (saStatus === 'Komplett') albums = albums.filter(a => a.Y != null && a.Y > 0 && a.have >= a.Y);
+            if (saStatus === 'Offen') albums = albums.filter(a => !(a.Y != null && a.Y > 0 && a.have >= a.Y));
+            const pct = a => a.Y ? a.have/a.Y : 0.5;
+            if (saSort === 'fill') albums.sort((a,b)=>pct(b)-pct(a));
+            else if (saSort === 'near') albums.sort((a,b)=>{ const la=a.Y?a.Y-a.have:999, lb=b.Y?b.Y-b.have:999; const da=a.Y&&a.have>=a.Y, db=b.Y&&b.have>=b.Y; if(da!==db) return da?1:-1; return la-lb; });
+            else if (saSort === 'size') albums.sort((a,b)=>(b.Y||b.have)-(a.Y||a.have));
+            else if (saSort === 'az') albums.sort((a,b)=>String(a.famName).localeCompare(String(b.famName),'de'));
+            row.innerHTML = albums.map(a => saAlbumCard(a)).join('') || `<div class="sa-empty">Für ${escapeHtml(saActiveName())} noch keine Familien erkannt – Abstammung lädt evtl. noch. Öffne einmal den „Nerd"-Reiter, dann hier erneut.</div>`;
+            if (nEl) nEl.textContent = `${escapeHtml(saActiveName())} · ${albums.length} Alben`;
+            if (note) note.textContent = albums.length + ' Alben';
+            saPrefetchY(albums);
+        }
+
+        function saDarken(hex, amt){ hex=String(hex||'#4a7c42').replace('#',''); if(hex.length===3) hex=hex.split('').map(x=>x+x).join(''); const n=parseInt(hex,16); let r=(n>>16)&255,g=(n>>8)&255,b=n&255; r=Math.round(r*(1-amt)); g=Math.round(g*(1-amt)); b=Math.round(b*(1-amt)); return '#'+((1<<24)|(r<<16)|(g<<8)|b).toString(16).slice(1); }
+        function saAlbumCard(a){
+            const emo = saGemoji(a.group);
+            const col = ((typeof taxaConfig!=='undefined' && taxaConfig[a.group]||{}).color) || '#4a7c42';
+            const c2 = saDarken(col, 0.5);
+            const done = a.Y != null && a.Y > 0 && a.have >= a.Y;
+            const ct = (a.trophy || a.Y == null) ? `${a.have}` : `${a.have}/${a.Y}`;
+            const med = a.topImg ? `<img class="med" src="${a.topImg}" alt="">` : `<div class="e">${emo}</div>`;
+            const fav = saIsFavAlbum(a.famId);
+            const w = String(a.famName).length > 12 ? 52 : 46;
+            return `<div class="sa-sp ${done?'full':''}" style="width:${w}px;background:linear-gradient(90deg,${col},${c2} 45%,${col})" title="${escapeHtml(a.famName)}" onclick="saOpenBook(${a.famId})">
+                <span class="star ${fav?'on':''}" title="Favorit" onclick="event.stopPropagation();saToggleFavAlbum(${a.famId})">★</span>
+                ${med}<div class="ttl">${escapeHtml(a.famName)}</div><div class="ct">${ct}</div></div>`;
+        }
+
+        let saPrefetchRun = false;
+        async function saPrefetchY(albums){
+            const pid = saActivePid();
+            if (saPrefetchRun || !pid) return;
+            const todo = albums.filter(a => a.Y == null);
+            if (!todo.length) return;
+            saPrefetchRun = true;
+            const owned = saOwnedGlobal();
+            const pool = 3; let i = 0, doneCount = 0;
+            async function worker(){
+                while (i < todo.length){
+                    const a = todo[i++];
+                    let rows = await saFetchChecklist(pid, a.famId);
+                    if (!rows){ await new Promise(r => setTimeout(r, 450)); rows = await saFetchChecklist(pid, a.famId); }
+                    if (rows){
+                        const chk = rows.filter(t => t.c >= 8 || owned.has(t.id));
+                        a.Y = chk.length ? chk.length : null;
+                        if (chk.length) a.have = chk.filter(t => owned.has(t.id)).length;
+                    } else { a.Y = null; }
+                    if (++doneCount % 6 === 0 && saScope !== 'favoriten' && document.getElementById('tab-sammelalben').classList.contains('active')) saRenderGrid();
+                }
+            }
+            try { await Promise.all(Array.from({length:pool}, worker)); } catch(e){}
+            saPrefetchRun = false;
+            if (saCat === 'land' && document.getElementById('tab-sammelalben').classList.contains('active')) saRenderGrid();
+        }
+
+        function saEnsureBookOverlay(){
+            let ov = document.getElementById('saBookOv');
+            if (ov) return ov;
+            ov = document.createElement('div'); ov.id = 'saBookOv';
+            ov.style.cssText = 'position:fixed;inset:0;z-index:12000;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(5,9,7,.76);backdrop-filter:blur(5px)';
+            ov.innerHTML = `<div id="saBookInner" style="width:min(740px,97vw);max-height:93vh;display:flex;flex-direction:column;border-radius:12px;padding:12px;background:radial-gradient(130% 120% at 25% 8%,#6d4e2c,#3a2817 48%,#22150a);box-shadow:0 30px 80px rgba(0,0,0,.65)"></div>`;
+            ov.addEventListener('click', e => { if (e.target === ov) saCloseBook(); });
+            document.body.appendChild(ov);
+            document.addEventListener('keydown', e => { if (document.getElementById('saBookOv')?.style.display !== 'flex') return; if (e.key==='Escape') saCloseBook(); if (e.key==='ArrowLeft') saFlip(-1); if (e.key==='ArrowRight') saFlip(1); });
+            return ov;
+        }
+
+        function saOpenBook(famId){ const a = saAlbumsFor().find(x => x.famId === famId); if(!a) return; saOpenBookForRef(saActivePid(), saActiveName(), a.famId, a.famName, a.group); }
+        function saCloseBook(){ const ov = document.getElementById('saBookOv'); if(ov) ov.style.display='none'; saBook=null; }
+
+        function saBookPages(){
+            const b = saBook; if(!b) return { pages:[[]], total:1 };
+            const gotCards = b.got.map(t => ({ id:t.id, name:t.name, sci:t.sci, img:t.img || '', miss:false }));
+            const missCards = b.miss.map(t => ({ id:t.id, name:t.name, sci:t.sci, img:t.img || '', miss:true }));
+            const all = [...gotCards, ...missCards];
+            const PER = 8, pages = [];
+            for (let i=0;i<all.length;i+=PER) pages.push(all.slice(i,i+PER));
+            if (!pages.length) pages.push([]);
+            return { pages, total: pages.length };
+        }
+
+        function saRenderBook(){
+            const inner = document.getElementById('saBookInner'); if(!inner || !saBook) return;
+            const a = saBook.album, emo = saGemoji(a.group);
+            const { pages, total } = saBookPages();
+            if (saBookPage >= total) saBookPage = total-1;
+            const done = a.Y != null && a.Y > 0 && a.have >= a.Y;
+            const sub = saBook.loading ? 'lädt Checkliste …' : (a.Y!=null ? (done ? `${a.have}/${a.Y} · komplett ★` : `${a.have}/${a.Y} · noch ${a.Y-a.have}`) : `${a.have} Arten`);
+            const pg = pages[saBookPage] || [];
+            const cards = pg.map(c => {
+                const img = c.img ? `<div class="ph" style="position:relative;aspect-ratio:1/1;background:#1a1e26;overflow:hidden"><img src="${c.img}" alt="" style="width:100%;height:100%;object-fit:cover;${c.miss?'filter:grayscale(1)':''}"></div>`
+                                  : `<div class="ph" style="aspect-ratio:1/1;background:#1a1e26;display:grid;place-items:center;font-size:30px">${emo}</div>`;
+                const click = c.miss ? '' : `onclick="(typeof openSpeciesCard==='function')&&openSpeciesCard(${c.id})"`;
+                return `<div ${click} style="position:relative;border-radius:10px;overflow:hidden;background:#12151b;border:1px solid #2a3340;display:flex;flex-direction:column;cursor:${c.miss?'default':'pointer'};${c.miss?'opacity:.5':''}">
+                    ${img}<span style="position:absolute;top:5px;right:5px;width:20px;height:20px;border-radius:50%;background:${c.miss?'#2c333d':'#4a9d43'};color:#fff;font-size:11px;display:grid;place-items:center;border:1.5px solid rgba(255,255,255,.5)">${c.miss?emo:'✓'}</span>
+                    <div style="padding:5px 7px 7px;background:#12151b"><div style="font-size:11px;font-weight:700;color:${c.miss?'#aeb6c2':'#e7ebf2'};line-height:1.14;overflow:hidden">${escapeHtml(c.name)}</div><div style="font-size:9px;font-style:italic;color:#93a0b4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(c.sci)}</div></div></div>`;
+            }).join('');
+            const dots = pages.map((_,i)=>`<i style="width:7px;height:7px;border-radius:50%;background:${i===saBookPage?'#c9a24a':'#d7c69e'}"></i>`).join('');
+            inner.innerHTML = `
+              <div style="position:relative;flex:1;display:flex;flex-direction:column;min-height:0;border-radius:4px;padding:16px 18px 14px;color:#3a3327;box-shadow:0 4px 14px rgba(0,0,0,.45);background:radial-gradient(70% 55% at 20% 12%,rgba(150,118,66,.07),transparent 55%),linear-gradient(#f4ecd6,#ece0c4)">
+                <button onclick="saCloseBook()" style="position:absolute;top:-12px;right:-10px;z-index:5;width:40px;height:40px;border-radius:50%;border:1px solid #4a3420;background:linear-gradient(160deg,#6d4e2c,#22150a);color:#eccd7f;font-size:1.1rem;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.5)">✕</button>
+                <div style="display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 10px;border-bottom:2px solid rgba(96,72,38,.4);padding-bottom:9px;margin-bottom:13px">
+                  <div style="font-family:'Playfair Display',serif;font-size:1.25rem;color:#3a3327;display:flex;align-items:center;gap:9px"><span>${emo}</span>${escapeHtml(a.famName)}</div>
+                  <div style="font-family:ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:.09em;color:#8d7d5f;text-transform:uppercase">${escapeHtml(saBook.place||saActiveName())} · ${sub}</div></div>
+                <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;overflow:auto;align-content:start">${cards || '<div style="grid-column:1/-1;text-align:center;color:#8d7d5f;font-style:italic;padding:16px">lädt …</div>'}</div>
+                <div style="display:flex;align-items:center;gap:14px;justify-content:center;padding:11px 4px 3px;margin-top:10px;border-top:1px solid rgba(96,72,38,.4)">
+                  <button onclick="saFlip(-1)" ${saBookPage===0?'disabled':''} style="width:40px;height:40px;border-radius:50%;border:1px solid #4a3420;background:linear-gradient(160deg,#6d4e2c,#22150a);color:#eccd7f;font-size:1.1rem;cursor:pointer;${saBookPage===0?'opacity:.3':''}">‹</button>
+                  <div style="display:flex;gap:6px">${dots}</div>
+                  <span style="font-family:ui-monospace,Menlo,monospace;font-size:10px;color:#8d7d5f">Seite ${saBookPage+1}/${total}</span>
+                  <button onclick="saFlip(1)" ${saBookPage>=total-1?'disabled':''} style="width:40px;height:40px;border-radius:50%;border:1px solid #4a3420;background:linear-gradient(160deg,#6d4e2c,#22150a);color:#eccd7f;font-size:1.1rem;cursor:pointer;${saBookPage>=total-1?'opacity:.3':''}">›</button></div>
+              </div>`;
+        }
+        function saFlip(d){ const { total } = saBookPages(); saBookPage = Math.max(0, Math.min(total-1, saBookPage+d)); saRenderBook(); }
+
+        // =====================================================================
+        // ===== SAMMELALBEN: Suche · Favoriten · eigene Listen ================
+        // =====================================================================
+        let saSearch = '';
+        const SA_FAV_KEY = 'inat_sa_favs_v1', SA_LIST_KEY = 'inat_sa_lists_v1';
+        function saLoad(k, def){ try { const v = JSON.parse(localStorage.getItem(k)); return v || def; } catch(e){ return def; } }
+        function saSave(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
+        let saFavs = saLoad(SA_FAV_KEY, []);     // [{type:'album', scope, place, placeId, famId, famName, group, cover}]
+        let saLists = saLoad(SA_LIST_KEY, []);   // [{id, name, emoji, species:[{id,name,sci,img}]}]
+        let saListSearchT = null;
+
+        function saSetSearch(q){ saSearch = (q||'').trim().toLowerCase(); saRenderGrid(); }
+
+        // ---- Favoriten (Alben) ----
+        function saFavKeyAlbum(scope, place, famId){ return 'A|'+scope+'|'+place+'|'+famId; }
+        function saIsFavAlbum(famId){ const k = saFavKeyAlbum(saScope, saActiveName(), famId); return saFavs.some(r => r.type==='album' && saFavKeyAlbum(r.scope,r.place,r.famId)===k); }
+        function saToggleFavAlbum(famId){
+            const a = saAlbumsFor().find(x => x.famId === famId); if(!a) return;
+            const k = saFavKeyAlbum(saScope, saActiveName(), famId);
+            const i = saFavs.findIndex(r => r.type==='album' && saFavKeyAlbum(r.scope,r.place,r.famId)===k);
+            if(i>=0) saFavs.splice(i,1);
+            else saFavs.push({ type:'album', scope:saScope, place:saActiveName(), placeId:saActivePid(), famId:a.famId, famName:a.famName, group:a.group, cover:a.cover||'' });
+            saSave(SA_FAV_KEY, saFavs); saRenderGrid();
+            if (document.getElementById('sa-cat-fav')?.classList.contains('on')) saRenderFav();
+        }
+        function saRemoveFavAlbum(key){ const i = saFavs.findIndex(r => r.type==='album' && saFavKeyAlbum(r.scope,r.place,r.famId)===key); if(i>=0){ saFavs.splice(i,1); saSave(SA_FAV_KEY, saFavs); saRenderFav(); } }
+
+        // ---- Favoriten-Ansicht ----
+        function saRenderFav(){
+            const row = document.getElementById('saLandRow'), nEl = document.getElementById('saLandN'); if(!row) return;
+            const parts = [];
+            saLists.forEach(l => parts.push(saListCardHTML(l)));
+            saFavs.filter(r => r.type==='album').forEach(r => parts.push(saFavAlbumCardHTML(r)));
+            row.innerHTML = parts.join('') || `<div class="sa-empty">Noch keine Favoriten. Markiere ein Album mit ★ – oder leg oben eine eigene Liste an.</div>`;
+            if (nEl) nEl.textContent = `${saLists.length} Listen · ${saFavs.filter(r=>r.type==='album').length} Favoriten`;
+        }
+        function saFavAlbumCardHTML(r){
+            const emo = saGemoji(r.group);
+            const col = ((typeof taxaConfig!=='undefined' && taxaConfig[r.group]||{}).color) || '#4a7c42';
+            const c2 = saDarken(col, 0.5);
+            const key = saFavKeyAlbum(r.scope, r.place, r.famId);
+            const med = r.cover ? `<img class="med" src="${r.cover}" alt="">` : `<div class="e">${emo}</div>`;
+            const q = x => JSON.stringify(x).replace(/"/g,'&quot;');
+            return `<div class="sa-sp" style="width:50px;background:linear-gradient(90deg,${col},${c2} 45%,${col})" title="${escapeHtml(r.famName)} · ${escapeHtml(r.place)}" onclick="saOpenBookForRef(${r.placeId==null?'null':r.placeId}, ${q(r.place)}, ${r.famId}, ${q(r.famName)}, ${q(r.group)})">
+                <span class="star on" title="Aus Favoriten entfernen" onclick="event.stopPropagation();saRemoveFavAlbum('${key}')">★</span>
+                ${med}<div class="ttl">${escapeHtml(r.famName)}</div><div class="ct">${escapeHtml(r.place)}</div></div>`;
+        }
+        function saListCardHTML(l){
+            const emo = l.emoji || '📋';
+            return `<div class="sa-sp" style="width:50px;background:linear-gradient(90deg,#6a66d6,#2a2750 45%,#6a66d6);color:#eceaff" title="${escapeHtml(l.name)}" onclick="saOpenList('${l.id}')">
+                <span class="star on" title="Liste bearbeiten" onclick="event.stopPropagation();saEditList('${l.id}')">✎</span>
+                <div class="e">${emo}</div><div class="ttl">${escapeHtml(l.name)}</div><div class="ct">${l.species.length}</div></div>`;
+        }
+
+        // ---- Buch ortsunabhängig öffnen (für Favoriten/Scope/Listen) ----
+        async function saOpenBookForRef(placeId, placeName, famId, famName, group){
+            const album = { famId, famName, group, Y:null, have:0, got:[], trophy: placeId==null };
+            const ov = saEnsureBookOverlay(); ov.style.display = 'flex';
+            saBook = { album, place: placeName, got: [], miss: [], loading: true }; saBookPage = 0; saRenderBook();
+            const owned = saOwnedGlobal();
+            const rows = (placeId!=null) ? await saFetchChecklist(placeId, famId) : null;
+            if (rows && rows.length){
+                const chk = rows.filter(t => t.c >= 8 || owned.has(t.id));
+                const got = chk.filter(t => owned.has(t.id));
+                const miss = chk.filter(t => !owned.has(t.id)).sort((a,b)=>b.c-a.c);
+                album.Y = chk.length || null; album.have = got.length;
+                saBook = { album, place: placeName, got, miss, loading: false };
+            } else {
+                // Fallback: eigene Arten dieser Familie an diesem Ort
+                const got = [];
+                for (const o of (allObservations||[])){
+                    if (o.quality!=='research' || !o.taxonId) continue;
+                    if (placeName && o.country !== placeName && saScope==='land') continue;
+                    const lin = (typeof nerdLineage!=='undefined') ? nerdLineage[o.taxonId] : null; if(!lin) continue;
+                    const f = lin.find(s=>s.rank==='family') || lin.find(s=>s.rank==='order'); if(!f || f.id!==famId) continue;
+                    if (!got.some(g=>g.id===o.taxonId)) got.push({ id:o.taxonId, name:o.name, sci:o.scientific, img:o.image });
+                }
+                album.Y = null; album.have = got.length;
+                saBook = { album, place: placeName, got, miss: [], loading: false };
+            }
+            saRenderBook();
+        }
+
+        // ---- Eigene Listen ----
+        function saNewList(){
+            const name = (prompt('Name der neuen Liste:', '') || '').trim();
+            if (!name) return;
+            const id = 'L' + (saNowTs() || Math.floor(Math.random()*1e9)) + Math.floor(Math.random()*1000);
+            saLists.unshift({ id, name, emoji:'📋', species: [] });
+            saSave(SA_LIST_KEY, saLists); saRenderFav(); saEditList(id);
+        }
+        function saDeleteList(id){
+            if (!confirm('Liste wirklich löschen?')) return;
+            saLists = saLists.filter(l => l.id !== id); saSave(SA_LIST_KEY, saLists);
+            const ov = document.getElementById('saListOv'); if(ov) ov.style.display='none';
+            saRenderFav();
+        }
+        function saOpenList(id){
+            const l = saLists.find(x => x.id === id); if(!l) return;
+            const ov = saEnsureBookOverlay(); ov.style.display = 'flex';
+            saBook = { album:{ famName:l.name, group:null, Y:null, have:l.species.length, got:l.species, trophy:true }, place:'Eigene Liste', listId:id,
+                got: l.species.map(s => ({ id:s.id, name:s.name, sci:s.sci, img:s.img })), miss: [], loading:false };
+            saBookPage = 0; saRenderBook();
+        }
+
+        // ---- Listen-Editor (Arten suchen & hinzufügen) ----
+        function saEnsureListOverlay(){
+            let ov = document.getElementById('saListOv');
+            if (ov) return ov;
+            ov = document.createElement('div'); ov.id='saListOv';
+            ov.style.cssText = 'position:fixed;inset:0;z-index:12500;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(5,9,7,.78);backdrop-filter:blur(5px)';
+            ov.innerHTML = '<div id="saListInner" style="width:min(560px,96vw);max-height:90vh;display:flex;flex-direction:column;border-radius:16px;overflow:hidden;background:var(--bg-medium,#17251a);border:1px solid var(--border-strong,rgba(155,204,95,.3));box-shadow:0 30px 80px rgba(0,0,0,.6)"></div>';
+            ov.addEventListener('click', e => { if(e.target===ov){ ov.style.display='none'; } });
+            document.body.appendChild(ov); return ov;
+        }
+        function saEditList(id){
+            const l = saLists.find(x => x.id === id); if(!l) return;
+            if (typeof cladeEnsure === 'function'){ try { cladeEnsure(); } catch(e){} }
+            saEditListId = id;
+            const ov = saEnsureListOverlay(); ov.style.display='flex';
+            saRenderListEditor();
+        }
+        let saEditListId = null, saListResults = [], saCladeResults = [];
+        const SA_RANK_DE = {kingdom:'Reich',phylum:'Stamm',subphylum:'Unterstamm',class:'Klasse',subclass:'Unterklasse',infraclass:'Teilklasse',superorder:'Überordnung',order:'Ordnung',suborder:'Unterordnung',infraorder:'Teilordnung',superfamily:'Überfamilie',epifamily:'Epifamilie',family:'Familie',subfamily:'Unterfamilie',tribe:'Tribus',subtribe:'Untertribus',genus:'Gattung'};
+        function saRenderListEditor(){
+            const l = saLists.find(x => x.id === saEditListId); if(!l) return;
+            const inner = document.getElementById('saListInner'); if(!inner) return;
+            const chips = l.species.map(s => `<div style="display:flex;align-items:center;gap:7px;background:rgba(0,0,0,.25);border:1px solid var(--border);border-radius:999px;padding:4px 6px 4px 10px;font-size:.82rem">${s.img?`<img src="${s.img}" style="width:20px;height:20px;border-radius:50%;object-fit:cover">`:''}<span>${escapeHtml(s.name)}</span><button onclick="saListRemove(${s.id})" style="border:none;background:none;color:#e0654f;cursor:pointer;font-size:1rem;line-height:1">✕</button></div>`).join('') || '<span style="color:var(--text-muted);font-size:.85rem">Noch keine Arten. Unten suchen und hinzufügen.</span>';
+            const cladeRes = saCladeResults.map(c => `<div onclick="saListAddClade(${c.id})" style="display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:9px;cursor:pointer;background:rgba(155,204,95,.12);border:1px solid var(--border-strong)"><span style="width:26px;text-align:center;font-size:1.15em">${c.emoji||'🌿'}</span><div style="flex:1;min-width:0"><div style="font-size:.85rem;color:var(--text);font-weight:700">${escapeHtml(c.label)}</div><div style="font-size:.72rem;color:var(--text-muted)">${(SA_RANK_DE[c.rank]||c.rank||'Gruppe')} · ${c.n} deiner Arten</div></div><span style="color:var(--accent);font-weight:800;white-space:nowrap">＋ Alle ${c.n}</span></div>`).join('');
+            const res = saListResults.map(s => `<div onclick="saListAdd(${s.id})" style="display:flex;align-items:center;gap:9px;padding:7px 10px;border-radius:9px;cursor:pointer;background:rgba(0,0,0,.2)">${s.img?`<img src="${s.img}" style="width:26px;height:26px;border-radius:50%;object-fit:cover">`:'<span style="width:26px;text-align:center">🔖</span>'}<div style="flex:1;min-width:0"><div style="font-size:.85rem;color:var(--text)">${escapeHtml(s.name)}</div><div style="font-size:.72rem;font-style:italic;color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(s.sci)}</div></div><span style="color:var(--accent);font-weight:800">＋</span></div>`).join('');
+            inner.innerHTML = `
+              <div style="display:flex;align-items:center;gap:10px;padding:16px 18px;border-bottom:1px solid var(--border)">
+                <span style="font-size:1.4rem">${l.emoji||'📋'}</span>
+                <input id="saListName" value="${escapeHtml(l.name)}" onchange="saListRename(this.value)" style="flex:1;font-family:'Playfair Display',serif;font-size:1.15rem;font-weight:700;color:var(--text);background:transparent;border:none;border-bottom:1px solid var(--border);padding:4px 2px">
+                <button onclick="saDeleteList('${l.id}')" title="Liste löschen" style="border:none;background:rgba(200,60,60,.2);color:#e0897a;border-radius:8px;padding:6px 10px;cursor:pointer">🗑</button>
+                <button onclick="document.getElementById('saListOv').style.display='none';saRenderFav()" style="border:none;background:rgba(0,0,0,.3);color:var(--text);border-radius:8px;padding:6px 11px;cursor:pointer">Fertig</button>
+              </div>
+              <div style="padding:14px 18px;overflow:auto">
+                <div style="font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--text-muted);font-weight:700;margin-bottom:8px">In der Liste (${l.species.length})</div>
+                <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px">${chips}</div>
+                <div style="font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--text-muted);font-weight:700;margin-bottom:8px">Art oder Gruppe hinzufügen</div>
+                <input id="saListSearch" placeholder="Art oder Gruppe suchen (z. B. Nacktkiemer)…" oninput="saListSearchInput(this.value)" style="width:100%;font:inherit;font-size:.9rem;color:var(--text);background:rgba(0,0,0,.25);border:1px solid var(--border-strong);border-radius:9px;padding:9px 12px;margin-bottom:10px">
+                <div style="display:flex;flex-direction:column;gap:6px">${cladeRes}${res}${(!cladeRes && !res) ? '<span style="color:var(--text-muted);font-size:.82rem">Tippe mind. 2 Buchstaben …</span>' : ''}</div>
+              </div>`;
+        }
+        function saListRename(v){ const l = saLists.find(x=>x.id===saEditListId); if(l){ l.name=(v||'').trim()||l.name; saSave(SA_LIST_KEY,saLists); } }
+        function saListRemove(taxonId){ const l = saLists.find(x=>x.id===saEditListId); if(!l) return; l.species = l.species.filter(s=>s.id!==taxonId); saSave(SA_LIST_KEY,saLists); saRenderListEditor(); }
+        function saListAdd(taxonId){ const l = saLists.find(x=>x.id===saEditListId); if(!l) return; if(l.species.some(s=>s.id===taxonId)) return; const hit = saListResults.find(s=>s.id===taxonId); if(hit){ l.species.push(hit); saSave(SA_LIST_KEY,saLists); saRenderListEditor(); } }
+        function saSpeciesInfo(tid){ let best = null; for (const o of (allObservations||[])){ if (o.quality==='research' && o.taxonId===tid){ if (!best) best = o; if (o.image){ best = o; break; } } } return best ? { id:tid, name:best.name, sci:best.scientific, img:best.image } : null; }
+        function saListAddClade(cladeId){ if (typeof cladeIndex==='undefined') return; const c = cladeIndex.find(x=>x.id===cladeId); const l = saLists.find(x=>x.id===saEditListId); if(!c||!l) return; let added=0; for (const tid of c.species){ if (l.species.some(s=>s.id===tid)) continue; const info = saSpeciesInfo(tid); if (info){ l.species.push(info); added++; } } if (added) saSave(SA_LIST_KEY,saLists); saRenderListEditor(); }
+        function saListSearchInput(q){
+            clearTimeout(saListSearchT);
+            saListSearchT = setTimeout(() => {
+                const s = (q||'').trim().toLowerCase();
+                if (s.length < 2){ saListResults = []; saRenderListEditor(); return; }
+                const seen = new Set(), out = [];
+                for (const o of (allObservations||[])){
+                    if (o.quality!=='research' || !o.taxonId || seen.has(o.taxonId)) continue;
+                    if (String(o.name||'').toLowerCase().includes(s) || String(o.scientific||'').toLowerCase().includes(s)){
+                        seen.add(o.taxonId); out.push({ id:o.taxonId, name:o.name, sci:o.scientific, img:o.image });
+                        if (out.length >= 24) break;
+                    }
+                }
+                let clades = [];
+                if (typeof cladeIndex !== 'undefined'){
+                    clades = cladeIndex.filter(c => c.species && c.species.size >= 1 && (String(c.de||'').toLowerCase().includes(s) || String(c.name||'').toLowerCase().includes(s)))
+                        .sort((a,b)=>b.species.size-a.species.size).slice(0,8)
+                        .map(c => ({ id:c.id, label:c.de||c.name, name:c.name, rank:c.rank, n:c.species.size, emoji:c.emoji }));
+                }
+                saCladeResults = clades; saListResults = out; saRenderListEditor();
+                const inp = document.getElementById('saListSearch'); if(inp){ inp.focus(); inp.value = q; }
+            }, 180);
+        }
+
+
         function switchMainTab(name) {
             const targetId = 'tab-' + name;
             document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === targetId));
@@ -9702,6 +10333,7 @@
             if (name === 'nerd') renderNerdTab();
             if (name === 'kosmos') renderKosmosTab();
             if (name === 'research') renderResearchTab();
+            if (name === 'sammelalben') renderSammelalben();
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
