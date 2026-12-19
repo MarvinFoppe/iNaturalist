@@ -3566,6 +3566,7 @@
       #tab-sammelalben .sa-star.on{color:#f0cf63}
       #tab-sammelalben .sa-pol{position:absolute;top:10px;right:10px;z-index:3;background:#fff;padding:3px 3px 9px;border-radius:3px;box-shadow:0 6px 16px rgba(0,0,0,.5);transform:rotate(5deg)}
       #tab-sammelalben .sa-pol img{width:46px;height:46px;object-fit:cover;display:block}
+      #tab-sammelalben .sa-album.done .sa-pol{top:64px}
       #tab-sammelalben .sa-search{-webkit-appearance:none;appearance:none;font:inherit;font-size:.85rem;color:var(--text);background:rgba(0,0,0,.25);border:1px solid var(--border-strong);border-radius:9px;padding:7px 12px;min-width:180px}
       #tab-sammelalben .sa-search::placeholder{color:var(--text-muted)}
       #tab-sammelalben .sa-fav-actions{margin:4px 0 14px}
@@ -10114,7 +10115,7 @@
                 else if (a.total) cnt = `${a.have} von ~${a.total} Arten`;
                 else cnt = `${a.have} Arten`;
                 const seal = done ? `<div class="sa-seal">VOLL<b>★</b></div>` : '';
-                const pol = (!done && a.topImg) ? `<div class="sa-pol"><img src="${a.topImg}" alt=""></div>` : '';
+                const pol = a.topImg ? `<div class="sa-pol"><img src="${a.topImg}" alt=""></div>` : '';
                 return `<div class="sa-album ${done?'done':''}" style="background:linear-gradient(165deg,${col},${c2})" onclick="saOpenBook(${a.famId})">${seal}${pol}
                     <button class="sa-star ${fav?'on':''}" title="Favorit" onclick="event.stopPropagation();saToggleFavAlbum(${a.famId})">★</button>
                     <span class="wm">${emo}</span>
