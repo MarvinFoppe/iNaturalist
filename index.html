@@ -10905,19 +10905,23 @@
         async function nerdResolveLineages(ids, onProgress){
             for(let i=0; i<ids.length; i+=30){
                 const chunk = ids.slice(i, i+30);
-                try {
-                    const res = await inatFetch(`${API_BASE}/taxa/${chunk.join(',')}?locale=de`);
-                    const data = await res.json();
-                    (data.results || []).forEach(t => {
-                        const lin = [];
-                        (t.ancestors || []).forEach(a => {
-                            if(a.rank === 'stateofmatter') return;   // iNat-Wurzel „Life“ – wir setzen eigene
-                            lin.push({ id:a.id, name:a.name, de:a.preferred_common_name || a.name, rank:a.rank });
+                let okBatch = false;
+                for (let att = 0; att < 3 && !okBatch; att++){
+                    try {
+                        const res = await inatFetch(`${API_BASE}/taxa/${chunk.join(',')}?locale=de`);
+                        const data = await res.json();
+                        (data.results || []).forEach(t => {
+                            const lin = [];
+                            (t.ancestors || []).forEach(a => {
+                                if(a.rank === 'stateofmatter') return;   // iNat-Wurzel „Life“ – wir setzen eigene
+                                lin.push({ id:a.id, name:a.name, de:a.preferred_common_name || a.name, rank:a.rank });
+                            });
+                            lin.push({ id:t.id, name:t.name, de:t.preferred_common_name || t.name, rank:t.rank });
+                            nerdLineage[t.id] = lin;
                         });
-                        lin.push({ id:t.id, name:t.name, de:t.preferred_common_name || t.name, rank:t.rank });
-                        nerdLineage[t.id] = lin;
-                    });
-                } catch(e){ /* Batch überspringen, Rest läuft weiter */ }
+                        okBatch = true;
+                    } catch(e){ await new Promise(r => setTimeout(r, 500 + att*500)); }
+                }
                 if(onProgress) onProgress(Math.min(ids.length, i + chunk.length), ids.length);
                 nerdSaveLineage();
             }
