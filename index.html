@@ -10061,7 +10061,20 @@
                 return `<div class="sa-sp" style="width:38px;background:linear-gradient(90deg,#c3b07a,#a8945e 45%,#c3b07a);color:#3a2f12" title="${lbl}" onclick="(typeof openSammelbuch==='function')&&openSammelbuch('${ym}')"><div class="e">📅</div><div class="ttl">${lbl}</div></div>`;
             }).join('') || `<div class="sa-empty">Noch keine Monate.</div>`;
         }
-        function saOpenTrip(id){ if (typeof switchMainTab === 'function') switchMainTab('reisen'); setTimeout(() => { if (typeof openTrip === 'function') openTrip(id); setTimeout(() => { if (typeof trsaOpenBook === 'function') trsaOpenBook(); }, 80); }, 120); }
+        function saOpenTrip(id){
+            const trip = (typeof resolveTrip === 'function') ? resolveTrip(id) : null;
+            if (!trip){ if (typeof switchMainTab === 'function') switchMainTab('reisen'); return; }
+            const obs = (typeof tripObservations === 'function') ? tripObservations(trip) : [];
+            const map = new Map();
+            for (const o of obs){ if (!o.taxonId) continue; const cur = map.get(o.taxonId); if (!cur || (!cur.img && o.image)) map.set(o.taxonId, { id:o.taxonId, name:o.name, sci:o.scientific, img:o.image }); }
+            const got = [...map.values()];
+            const fmt = (typeof fmtTripDate === 'function') ? fmtTripDate : (x => x || '');
+            const range = [trip.from, trip.to].filter(Boolean).map(fmt).join(' – ');
+            const album = { famName: trip.name || 'Reise', group: null, emo: '🧳', Y: null, total: null, fillable: false, have: got.length, got, trophy: true };
+            saEnsureBookOverlay().style.display = 'flex';
+            saBook = { album, place: range ? ('Reise · ' + range) : 'Reise', got, miss: [], loading: false };
+            saBookPage = 0; saRenderBook();
+        }
 
         function saRenderScopeBar(){
             const el = document.getElementById('saScopeBar'); if(!el) return;
@@ -10324,7 +10337,7 @@
 
         function saRenderBook(){
             const inner = document.getElementById('saBookInner'); if(!inner || !saBook) return;
-            const a = saBook.album, emo = saGemoji(a.group);
+            const a = saBook.album, emo = a.emo || saGemoji(a.group);
             const { pages, total } = saBookPages();
             if (saBookPage >= total) saBookPage = total-1;
             const done = a.fillable && a.have >= a.Y;
