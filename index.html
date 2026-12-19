@@ -9968,6 +9968,7 @@
 
         async function renderSammelalben(){
             saOwnedGlobalCache = null; saOwnImgCache = null;
+            if (!saSynced && typeof BACKEND_READY !== 'undefined' && BACKEND_READY){ saSynced = true; saSyncOnLoad(); }
             saRenderReiseShelf(); saRenderMonatShelf();
             saRenderScopeBar(); saApplyScopeUI();
             if (saScope === 'favoriten'){ saRenderFav(); return; }
@@ -10349,7 +10350,35 @@
         let saSearch = '';
         const SA_FAV_KEY = 'inat_sa_favs_v1', SA_LIST_KEY = 'inat_sa_lists_v1';
         function saLoad(k, def){ try { const v = JSON.parse(localStorage.getItem(k)); return v || def; } catch(e){ return def; } }
-        function saSave(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
+        function saSaveRaw(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
+        function saSave(k, v){ saSaveRaw(k, v); if (k === SA_FAV_KEY || k === SA_LIST_KEY) saSchedulePush(); }
+        const SA_TS_KEY = 'inat_sa_sync_ts';
+        let saSynced = false, saPushT = null;
+        function saLocalTs(){ return +(localStorage.getItem(SA_TS_KEY) || 0); }
+        function saSchedulePush(){ clearTimeout(saPushT); saPushT = setTimeout(saPushServer, 900); }
+        async function saFetchServer(){
+            if (typeof BACKEND_READY === 'undefined' || !BACKEND_READY) return null;
+            try { const r = await fetch('api/sammelalben?user=' + encodeURIComponent(String(USER_ID).toLowerCase())); if (!r.ok) return null; return await r.json(); } catch(e){ return null; }
+        }
+        async function saPushServer(){
+            if (typeof BACKEND_READY === 'undefined' || !BACKEND_READY) return;
+            const token = localStorage.getItem('inat_owner_token'); if (!token) return;
+            let ts = 0; try { ts = Date.now(); } catch(e){ ts = saLocalTs() + 1; }
+            try { localStorage.setItem(SA_TS_KEY, String(ts)); } catch(e){}
+            try { await fetch('api/sammelalben?user=' + encodeURIComponent(String(USER_ID).toLowerCase()), { method:'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer '+token}, body: JSON.stringify({ favs: saFavs, lists: saLists, ts }) }); } catch(e){}
+        }
+        async function saSyncOnLoad(){
+            const srv = await saFetchServer();
+            if (!srv || !Array.isArray(srv.favs)) return;
+            if ((srv.ts||0) > saLocalTs()){
+                saFavs = srv.favs; saLists = Array.isArray(srv.lists) ? srv.lists : [];
+                saSaveRaw(SA_FAV_KEY, saFavs); saSaveRaw(SA_LIST_KEY, saLists);
+                try { localStorage.setItem(SA_TS_KEY, String(srv.ts||0)); } catch(e){}
+                if (document.getElementById('tab-sammelalben') && document.getElementById('tab-sammelalben').classList.contains('active')) { try { renderSammelalben(); } catch(e){} }
+            } else if ((srv.ts||0) < saLocalTs() && localStorage.getItem('inat_owner_token')){
+                saPushServer();
+            }
+        }
         let saFavs = saLoad(SA_FAV_KEY, []);     // [{type:'album', scope, place, placeId, famId, famName, group, cover}]
         let saLists = saLoad(SA_LIST_KEY, []);   // [{id, name, emoji, species:[{id,name,sci,img}]}]
         let saListSearchT = null;
