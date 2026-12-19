@@ -10369,14 +10369,14 @@
         function saSchedulePush(){ clearTimeout(saPushT); saPushT = setTimeout(saPushServer, 900); }
         async function saFetchServer(){
             if (typeof BACKEND_READY === 'undefined' || !BACKEND_READY) return null;
-            try { const r = await fetch('api/sammelalben?user=' + encodeURIComponent(String(USER_ID).toLowerCase())); if (!r.ok) return null; return await r.json(); } catch(e){ return null; }
+            try { const r = await fetch('api/badgelevels?user=' + encodeURIComponent(String(USER_ID).toLowerCase()) + '&kind=sammelalben'); if (!r.ok) return null; return await r.json(); } catch(e){ return null; }
         }
         async function saPushServer(){
             if (typeof BACKEND_READY === 'undefined' || !BACKEND_READY) return;
             const token = localStorage.getItem('inat_owner_token'); if (!token) return;
             let ts = 0; try { ts = Date.now(); } catch(e){ ts = saLocalTs() + 1; }
             try { localStorage.setItem(SA_TS_KEY, String(ts)); } catch(e){}
-            try { await fetch('api/sammelalben?user=' + encodeURIComponent(String(USER_ID).toLowerCase()), { method:'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer '+token}, body: JSON.stringify({ favs: saFavs, lists: saLists, ts }) }); } catch(e){}
+            try { await fetch('api/badgelevels?user=' + encodeURIComponent(String(USER_ID).toLowerCase()) + '&kind=sammelalben', { method:'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer '+token}, body: JSON.stringify({ favs: saFavs, lists: saLists, ts }) }); } catch(e){}
         }
         async function saSyncOnLoad(){
             const srv = await saFetchServer();
