@@ -9824,9 +9824,10 @@
         let saSort = 'fill', saStatus = 'Alle', saFGroup = 'Alle', saLandView = 'spine';
         let saAlbumsCache = {};              // key -> [albums]
         let saBook = null, saBookPage = 0;
-        const SA_CHK_KEY = 'inat_sa_chk_v1';
+        const SA_CHK_KEY = 'inat_sa_chk_v2';
         const SA_CHK_TTL = 1000 * 60 * 60 * 24 * 30;
         const SA_CONT_PID = { 'Nordamerika':97394, 'Südamerika':97389, 'Europa':97391, 'Afrika':97392, 'Asien':97395, 'Ozeanien':97393 };
+        const SA_MIN = 4, SA_MAX = 80, SA_MAX_WORLD = 60;
 
         function saGemoji(groupKey){ return (typeof taxaConfig !== 'undefined' && taxaConfig[groupKey] && taxaConfig[groupKey].icon) || '🔖'; }
         function saNowTs(){ try { return Date.now(); } catch(e){ return 0; } }
@@ -9836,7 +9837,7 @@
 
         // Scope-Helfer
         function saContinentOf(o){ return (typeof COUNTRY_META !== 'undefined' && COUNTRY_META[o.country] && COUNTRY_META[o.country][1]) || null; }
-        function saActivePid(){ return saScope==='land' ? saCountryId : saScope==='kontinent' ? (SA_CONT_PID[saContinent]||null) : null; }
+        function saActivePid(){ return saScope==='land' ? saCountryId : saScope==='kontinent' ? (SA_CONT_PID[saContinent]||null) : (saScope==='welt' ? 'world' : null); }
         function saActiveName(){ return saScope==='land' ? (saCountry||'') : saScope==='kontinent' ? (saContinent||'') : 'Weltweit'; }
         function saActiveKey(){ return saScope + ':' + saActiveName(); }
         function saMatch(o){ if (saScope==='land') return o.country===saCountry; if (saScope==='kontinent') return saContinentOf(o)===saContinent; return true; }
@@ -9863,8 +9864,8 @@
         // Owned-Arten nach Familie gruppieren (nach aktivem Scope gefiltert)
         function saBuildAlbums(){
             if (typeof nerdLineage === 'undefined') return [];
-            // Pass 1: Arten je Familie zählen (für Roll-up der Mini-Familien)
-            const famSpecies = {}; const rows = [];
+            // Pass 1: Arten je Familie zählen
+            const famSpecies = {}; const recs = [];
             for (const o of (allObservations || [])){
                 if (o.quality !== 'research' || !o.taxonId) continue;
                 if (!saMatch(o)) continue;
@@ -9874,15 +9875,17 @@
                 const ord = lin.find(s => s.rank === 'order');
                 if (!fam && !ord) continue;
                 if (fam){ (famSpecies[fam.id] || (famSpecies[fam.id] = new Set())).add(o.taxonId); }
-                rows.push({ o, fam, ord });
+                recs.push({ o, lin, fam, ord });
             }
-            // Pass 2: gruppieren; Familien mit nur 1 Art -> auf die Ordnung hochrollen
+            // Pass 2: adaptive Ebene – <MIN -> Ordnung, >MAX -> feiner (Unterfamilie/Tribus/Gattung)
             const fams = new Map();
-            for (const { o, fam, ord } of rows){
+            for (const { o, lin, fam, ord } of recs){
                 let g = fam || ord;
-                if (fam && ord && famSpecies[fam.id] && famSpecies[fam.id].size <= 1) g = ord;
+                const fc = (fam && famSpecies[fam.id]) ? famSpecies[fam.id].size : 0;
+                if (fam && ord && fc < SA_MIN) g = ord;
+                else if (fam && fc > SA_MAX){ const finer = lin.find(s=>s.rank==='subfamily') || lin.find(s=>s.rank==='tribe') || lin.find(s=>s.rank==='genus'); if (finer) g = finer; }
                 let e = fams.get(g.id);
-                if (!e){ e = { famId: g.id, famName: g.de || g.name, group: o.taxon, species: new Map(), counts: {} }; fams.set(g.id, e); }
+                if (!e){ e = { famId: g.id, famName: g.de || g.name, group: o.taxon, rank: g.rank, species: new Map(), counts: {} }; fams.set(g.id, e); }
                 e.counts[o.taxonId] = (e.counts[o.taxonId]||0) + 1;
                 const prev = e.species.get(o.taxonId);
                 if (!prev || (!prev.image && o.image)) e.species.set(o.taxonId, o);
@@ -9894,7 +9897,7 @@
                 let topImg = '';
                 for (const tid of top){ const o = f.species.get(+tid); if (o && o.image){ topImg = o.image; break; } }
                 const cover = topImg || (got.find(o => o.image) || {}).image || '';
-                return { famId: f.famId, famName: f.famName, group: f.group, got, cover, topImg: topImg||cover, Y: null, have: got.length, trophy };
+                return { famId: f.famId, famName: f.famName, group: f.group, got, cover, topImg: topImg||cover, Y: null, total: null, fillable: false, hidden: false, have: got.length, trophy };
             }).sort((a,b) => b.have - a.have);
         }
 
@@ -9902,7 +9905,8 @@
             const cached = saChkGet(pid, famId);
             if (cached) return cached;
             try {
-                const r = await inatFetch(`${API_BASE}/observations/species_counts?place_id=${pid}&taxon_id=${famId}&quality_grade=research&per_page=200&locale=de`);
+                const place = (pid === 'world' || pid == null) ? '' : `place_id=${pid}&`;
+                const r = await inatFetch(`${API_BASE}/observations/species_counts?${place}taxon_id=${famId}&quality_grade=research&per_page=200&locale=de`);
                 const d = await r.json();
                 const rows = (d.results || [])
                     .filter(x => x.taxon && x.taxon.rank === 'species')
@@ -9910,8 +9914,9 @@
                         name: x.taxon.preferred_common_name || x.taxon.name,
                         sci: x.taxon.name,
                         img: (x.taxon.default_photo || {}).square_url || '' }));
-                saChkPut(pid, famId, rows);
-                return rows;
+                const out = { total: (typeof d.total_results === 'number' ? d.total_results : rows.length), rows };
+                saChkPut(pid, famId, out);
+                return out;
             } catch(e){ return null; }
         }
 
@@ -10062,8 +10067,9 @@
             let albums = saAlbumsFor().slice();
             if (saFGroup !== 'Alle') albums = albums.filter(a => saGroupName(a) === saFGroup);
             if (saSearch) albums = albums.filter(a => String(a.famName).toLowerCase().includes(saSearch) || (a.got||[]).some(o => String(o.name||'').toLowerCase().includes(saSearch)));
-            if (saStatus === 'Komplett') albums = albums.filter(a => a.Y != null && a.Y > 0 && a.have >= a.Y);
-            if (saStatus === 'Offen') albums = albums.filter(a => !(a.Y != null && a.Y > 0 && a.have >= a.Y));
+            albums = albums.filter(a => !a.hidden);
+            if (saStatus === 'Komplett') albums = albums.filter(a => a.fillable && a.have >= a.Y);
+            if (saStatus === 'Offen') albums = albums.filter(a => !(a.fillable && a.have >= a.Y));
             const pct = a => a.Y ? a.have/a.Y : 0.5;
             if (saSort === 'fill') albums.sort((a,b)=>pct(b)-pct(a));
             else if (saSort === 'near') albums.sort((a,b)=>{ const la=a.Y?a.Y-a.have:999, lb=b.Y?b.Y-b.have:999; const da=a.Y&&a.have>=a.Y, db=b.Y&&b.have>=b.Y; if(da!==db) return da?1:-1; return la-lb; });
@@ -10079,17 +10085,17 @@
         function saAlbumCard(a){
             const emo = saGemoji(a.group);
             const col = ((typeof taxaConfig!=='undefined' && taxaConfig[a.group]||{}).color) || '#4a7c42';
-            const done = a.Y != null && a.Y > 0 && a.have >= a.Y;
+            const done = a.fillable && a.have >= a.Y;
             const fav = saIsFavAlbum(a.famId);
             if (saLandView === 'cover'){
                 const c2 = saDarken(col, 0.58);
-                const frac = a.Y ? a.have/a.Y : Math.min(a.have/12, .5);
-                const left = a.Y != null ? a.Y - a.have : null;
+                const frac = a.fillable ? a.have/a.Y : Math.min(a.have/12, .5);
+                const left = a.fillable ? a.Y - a.have : null;
                 const grpName = a.group==null ? '' : ((taxaConfig[a.group]||{}).name||a.group);
                 let cnt;
-                if (a.trophy || a.Y == null) cnt = `${a.have} Arten`;
-                else if (done) cnt = `${a.have}/${a.Y} Arten ★`;
-                else cnt = `${a.have}/${a.Y} Arten${left<=3?' · noch '+left:''}`;
+                if (a.fillable) cnt = done ? `${a.have}/${a.Y} Arten ★` : `${a.have}/${a.Y} Arten${left<=3?' · noch '+left:''}`;
+                else if (a.total) cnt = `${a.have} von ~${a.total} Arten`;
+                else cnt = `${a.have} Arten`;
                 const seal = done ? `<div class="sa-seal">VOLL<b>★</b></div>` : '';
                 const pol = (!done && a.topImg) ? `<div class="sa-pol"><img src="${a.topImg}" alt=""></div>` : '';
                 return `<div class="sa-album ${done?'done':''}" style="background:linear-gradient(165deg,${col},${c2})" onclick="saOpenBook(${a.famId})">${seal}${pol}
@@ -10101,7 +10107,7 @@
                     <div class="meter"><div class="pb"><i style="width:${Math.max(frac*100,4)}%"></i></div><b>${cnt}</b></div></div>`;
             }
             const c2 = saDarken(col, 0.5);
-            const ct = (a.trophy || a.Y == null) ? `${a.have}` : `${a.have}/${a.Y}`;
+            const ct = a.fillable ? `${a.have}/${a.Y}` : `${a.have}`;
             const med = a.topImg ? `<img class="med" src="${a.topImg}" alt="">` : `<div class="e">${emo}</div>`;
             const w = String(a.famName).length > 12 ? 52 : 46;
             return `<div class="sa-sp ${done?'full':''}" style="width:${w}px;background:linear-gradient(90deg,${col},${c2} 45%,${col})" title="${escapeHtml(a.famName)}" onclick="saOpenBook(${a.famId})">
@@ -10113,21 +10119,24 @@
         async function saPrefetchY(albums){
             const pid = saActivePid();
             if (saPrefetchRun || !pid) return;
-            const todo = albums.filter(a => a.Y == null);
+            let todo = albums.filter(a => a.total == null);
+            if (saScope === 'welt' && todo.length > 50) todo = todo.slice(0, 50);
             if (!todo.length) return;
             saPrefetchRun = true;
             const owned = saOwnedGlobal();
+            const limit = (saScope==='welt') ? SA_MAX_WORLD : SA_MAX;
             const pool = 3; let i = 0, doneCount = 0;
             async function worker(){
                 while (i < todo.length){
                     const a = todo[i++];
-                    let rows = await saFetchChecklist(pid, a.famId);
-                    if (!rows){ await new Promise(r => setTimeout(r, 450)); rows = await saFetchChecklist(pid, a.famId); }
-                    if (rows){
-                        const chk = rows.filter(t => t.c >= 8 || owned.has(t.id));
-                        a.Y = chk.length ? chk.length : null;
-                        if (chk.length) a.have = chk.filter(t => owned.has(t.id)).length;
-                    } else { a.Y = null; }
+                    let res = await saFetchChecklist(pid, a.famId);
+                    if (!res){ await new Promise(r => setTimeout(r, 450)); res = await saFetchChecklist(pid, a.famId); }
+                    if (res){
+                        a.total = res.total;
+                        a.fillable = res.total > 0 && res.total <= limit;
+                        a.hidden = (saScope==='welt') && res.total > limit;
+                        if (a.fillable){ const chk = res.rows.filter(t => t.c >= 8 || owned.has(t.id)); a.Y = chk.length; a.have = chk.filter(t => owned.has(t.id)).length; }
+                    } else { a.total = null; }
                     if (++doneCount % 6 === 0 && saScope !== 'favoriten' && document.getElementById('tab-sammelalben').classList.contains('active')) saRenderGrid();
                 }
             }
@@ -10148,7 +10157,7 @@
             return ov;
         }
 
-        function saOpenBook(famId){ const a = saAlbumsFor().find(x => x.famId === famId); if(!a) return; saOpenBookForRef(saActivePid(), saActiveName(), a.famId, a.famName, a.group); }
+        function saOpenBook(famId){ const a = saAlbumsFor().find(x => x.famId === famId); if(!a) return; saOpenBookForRef(saActivePid(), saActiveName(), a.famId, a.famName, a.group, a.got); }
         function saCloseBook(){ const ov = document.getElementById('saBookOv'); if(ov) ov.style.display='none'; saBook=null; }
 
         function saBookPages(){
@@ -10167,8 +10176,8 @@
             const a = saBook.album, emo = saGemoji(a.group);
             const { pages, total } = saBookPages();
             if (saBookPage >= total) saBookPage = total-1;
-            const done = a.Y != null && a.Y > 0 && a.have >= a.Y;
-            const sub = saBook.loading ? 'lädt Checkliste …' : (a.Y!=null ? (done ? `${a.have}/${a.Y} · komplett ★` : `${a.have}/${a.Y} · noch ${a.Y-a.have}`) : `${a.have} Arten`);
+            const done = a.fillable && a.have >= a.Y;
+            const sub = saBook.loading ? 'lädt Checkliste …' : (a.fillable ? (done ? `${a.have}/${a.Y} · komplett ★` : `${a.have}/${a.Y} · noch ${a.Y-a.have}`) : (a.total ? `${a.have} von ~${a.total}` : `${a.have} Arten`));
             const pg = pages[saBookPage] || [];
             const cards = pg.map(c => {
                 const img = c.img ? `<div class="ph" style="position:relative;aspect-ratio:1/1;background:#1a1e26;overflow:hidden"><img src="${c.img}" alt="" style="width:100%;height:100%;object-fit:cover;${c.miss?'filter:grayscale(1)':''}"></div>`
@@ -10239,7 +10248,7 @@
             const key = saFavKeyAlbum(r.scope, r.place, r.famId);
             const med = r.cover ? `<img class="med" src="${r.cover}" alt="">` : `<div class="e">${emo}</div>`;
             const q = x => JSON.stringify(x).replace(/"/g,'&quot;');
-            return `<div class="sa-sp" style="width:50px;background:linear-gradient(90deg,${col},${c2} 45%,${col})" title="${escapeHtml(r.famName)} · ${escapeHtml(r.place)}" onclick="saOpenBookForRef(${r.placeId==null?'null':r.placeId}, ${q(r.place)}, ${r.famId}, ${q(r.famName)}, ${q(r.group)})">
+            return `<div class="sa-sp" style="width:50px;background:linear-gradient(90deg,${col},${c2} 45%,${col})" title="${escapeHtml(r.famName)} · ${escapeHtml(r.place)}" onclick="saOpenBookForRef(${r.placeId==null?'null':q(r.placeId)}, ${q(r.place)}, ${r.famId}, ${q(r.famName)}, ${q(r.group)})">
                 <span class="star on" title="Aus Favoriten entfernen" onclick="event.stopPropagation();saRemoveFavAlbum('${key}')">★</span>
                 ${med}<div class="ttl">${escapeHtml(r.famName)}</div><div class="ct">${escapeHtml(r.place)}</div></div>`;
         }
@@ -10251,29 +10260,44 @@
         }
 
         // ---- Buch ortsunabhängig öffnen (für Favoriten/Scope/Listen) ----
-        async function saOpenBookForRef(placeId, placeName, famId, famName, group){
-            const album = { famId, famName, group, Y:null, have:0, got:[], trophy: placeId==null };
+        function saLocalGot(famId, placeName){
+            const got = [];
+            for (const o of (allObservations||[])){
+                if (o.quality!=='research' || !o.taxonId) continue;
+                if (placeName && placeName!=='Weltweit' && o.country !== placeName) continue;
+                const lin = (typeof nerdLineage!=='undefined') ? nerdLineage[o.taxonId] : null; if(!lin) continue;
+                if (!lin.some(st => st.id === famId)) continue;
+                if (!got.some(g=>g.id===o.taxonId)) got.push({ id:o.taxonId, name:o.name, sci:o.scientific, img:o.image });
+            }
+            return got;
+        }
+        async function saOpenBookForRef(placeId, placeName, famId, famName, group, ownGot){
+            const album = { famId, famName, group, Y:null, total:null, fillable:false, have:0, got:[], trophy:true };
             const ov = saEnsureBookOverlay(); ov.style.display = 'flex';
             saBook = { album, place: placeName, got: [], miss: [], loading: true }; saBookPage = 0; saRenderBook();
             const owned = saOwnedGlobal();
-            const rows = (placeId!=null) ? await saFetchChecklist(placeId, famId) : null;
-            if (rows && rows.length){
-                const chk = rows.filter(t => t.c >= 8 || owned.has(t.id));
-                const got = chk.filter(t => owned.has(t.id));
-                const miss = chk.filter(t => !owned.has(t.id)).sort((a,b)=>b.c-a.c);
-                album.Y = chk.length || null; album.have = got.length;
-                saBook = { album, place: placeName, got, miss, loading: false };
-            } else {
-                // Fallback: eigene Arten dieser Familie an diesem Ort
-                const got = [];
-                for (const o of (allObservations||[])){
-                    if (o.quality!=='research' || !o.taxonId) continue;
-                    if (placeName && o.country !== placeName && saScope==='land') continue;
-                    const lin = (typeof nerdLineage!=='undefined') ? nerdLineage[o.taxonId] : null; if(!lin) continue;
-                    const f = lin.find(s=>s.rank==='family') || lin.find(s=>s.rank==='order'); if(!f || f.id!==famId) continue;
-                    if (!got.some(g=>g.id===o.taxonId)) got.push({ id:o.taxonId, name:o.name, sci:o.scientific, img:o.image });
+            const res = (placeId!=null) ? await saFetchChecklist(placeId, famId) : null;
+            if (res){
+                const total = res.total;
+                const limit = (placeId === 'world') ? SA_MAX_WORLD : SA_MAX;
+                album.total = total;
+                album.fillable = total > 0 && total <= limit;
+                if (album.fillable){
+                    const chk = res.rows.filter(t => t.c >= 8 || owned.has(t.id));
+                    const got = chk.filter(t => owned.has(t.id));
+                    const miss = chk.filter(t => !owned.has(t.id)).sort((a,b)=>b.c-a.c);
+                    album.Y = chk.length; album.have = got.length;
+                    saBook = { album, place: placeName, got, miss, loading: false };
+                } else {
+                    // zu groß -> Trophäe: nur eigene Arten (keine Lücken)
+                    let got = (ownGot||[]).map(o => ({ id:o.taxonId||o.id, name:o.name||o.common, sci:o.scientific||o.sci, img:o.image||o.img }));
+                    if (!got.length) got = saLocalGot(famId, placeName);
+                    album.have = got.length;
+                    saBook = { album, place: placeName, got, miss: [], loading: false };
                 }
-                album.Y = null; album.have = got.length;
+            } else {
+                const got = saLocalGot(famId, placeName);
+                album.have = got.length;
                 saBook = { album, place: placeName, got, miss: [], loading: false };
             }
             saRenderBook();
