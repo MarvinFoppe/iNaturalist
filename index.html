@@ -10385,12 +10385,28 @@
             const ov = document.getElementById('saListOv'); if(ov) ov.style.display='none';
             saRenderFav();
         }
-        function saOpenList(id){
+        async function saOpenList(id){
             const l = saLists.find(x => x.id === id); if(!l) return;
             const ov = saEnsureBookOverlay(); ov.style.display = 'flex';
-            saBook = { album:{ famName:l.name, group:null, Y:null, have:l.species.length, got:l.species, trophy:true }, place:'Eigene Liste', listId:id,
-                got: l.species.map(s => ({ id:s.id, name:s.name, sci:s.sci, img:s.img })), miss: [], loading:false };
+            const album = { famName:l.name, group:null, Y:null, total:null, fillable:false, have:l.species.length, got:l.species, trophy:true };
+            const hasClade = !!(l.clades && l.clades.length);
+            saBook = { album, place:'Eigene Liste', listId:id, got: l.species.map(s => ({ id:s.id, name:s.name, sci:s.sci, img:s.img })), miss: [], loading: hasClade };
             saBookPage = 0; saRenderBook();
+            if (!hasClade) return;
+            const owned = saOwnedGlobal();
+            const seen = new Set(); const rows = []; let total = 0;
+            for (const cid of l.clades){
+                const res = await saFetchChecklist('world', cid);
+                if (res){ total += (res.total || res.rows.length); for (const t of res.rows){ if (!seen.has(t.id)){ seen.add(t.id); rows.push(t); } } }
+            }
+            const inList = new Set(l.species.map(s => s.id));
+            if (rows.length){
+                const got = rows.filter(t => owned.has(t.id) || inList.has(t.id));
+                const miss = rows.filter(t => !owned.has(t.id) && !inList.has(t.id)).sort((a,b)=>b.c-a.c);
+                album.fillable = true; album.Y = rows.length; album.total = total; album.have = got.length;
+                saBook = { album, place:'Eigene Liste', listId:id, got: got.map(t=>({ id:t.id, name:t.name, sci:t.sci, img:t.img })), miss, loading:false };
+            } else { saBook.loading = false; }
+            saRenderBook();
         }
 
         // ---- Listen-Editor (Arten suchen & hinzufügen) ----
@@ -10437,7 +10453,7 @@
         function saListRemove(taxonId){ const l = saLists.find(x=>x.id===saEditListId); if(!l) return; l.species = l.species.filter(s=>s.id!==taxonId); saSave(SA_LIST_KEY,saLists); saRenderListEditor(); }
         function saListAdd(taxonId){ const l = saLists.find(x=>x.id===saEditListId); if(!l) return; if(l.species.some(s=>s.id===taxonId)) return; const hit = saListResults.find(s=>s.id===taxonId); if(hit){ l.species.push(hit); saSave(SA_LIST_KEY,saLists); saRenderListEditor(); } }
         function saSpeciesInfo(tid){ let best = null; for (const o of (allObservations||[])){ if (o.quality==='research' && o.taxonId===tid){ if (!best) best = o; if (o.image){ best = o; break; } } } return best ? { id:tid, name:best.name, sci:best.scientific, img:best.image } : null; }
-        function saListAddClade(cladeId){ if (typeof cladeIndex==='undefined') return; const c = cladeIndex.find(x=>x.id===cladeId); const l = saLists.find(x=>x.id===saEditListId); if(!c||!l) return; let added=0; for (const tid of c.species){ if (l.species.some(s=>s.id===tid)) continue; const info = saSpeciesInfo(tid); if (info){ l.species.push(info); added++; } } if (added) saSave(SA_LIST_KEY,saLists); saRenderListEditor(); }
+        function saListAddClade(cladeId){ if (typeof cladeIndex==='undefined') return; const c = cladeIndex.find(x=>x.id===cladeId); const l = saLists.find(x=>x.id===saEditListId); if(!c||!l) return; for (const tid of c.species){ if (l.species.some(s=>s.id===tid)) continue; const info = saSpeciesInfo(tid); if (info) l.species.push(info); } l.clades = l.clades || []; if (!l.clades.includes(cladeId)) l.clades.push(cladeId); saSave(SA_LIST_KEY, saLists); saRenderListEditor(); }
         function saListSearchInput(q){
             clearTimeout(saListSearchT);
             saListSearchT = setTimeout(() => {
