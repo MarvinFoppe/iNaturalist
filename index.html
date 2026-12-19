@@ -3567,6 +3567,8 @@
       #tab-sammelalben .sa-pol{position:absolute;top:10px;right:10px;z-index:3;background:#fff;padding:3px 3px 9px;border-radius:3px;box-shadow:0 6px 16px rgba(0,0,0,.5);transform:rotate(5deg)}
       #tab-sammelalben .sa-pol img{width:46px;height:46px;object-fit:cover;display:block}
       #tab-sammelalben .sa-album.done .sa-pol{top:64px}
+      #tab-sammelalben .sa-album .sa-polc{position:relative;z-index:2;align-self:center;background:#fff;padding:5px 5px 14px;border-radius:4px;box-shadow:0 8px 20px rgba(0,0,0,.55);transform:rotate(4deg);margin:10px 0 auto}
+      #tab-sammelalben .sa-album .sa-polc img{width:84px;height:84px;object-fit:cover;display:block}
       #tab-sammelalben .sa-album.troph .meter .pb i{background:linear-gradient(90deg,#b8902f,#e9c65a)!important}
       #tab-sammelalben .sa-sp .trophm{position:absolute;top:3px;right:4px;font-size:10px;z-index:3;filter:drop-shadow(0 1px 1px rgba(0,0,0,.5))}
       #tab-sammelalben .sa-search{-webkit-appearance:none;appearance:none;font:inherit;font-size:.85rem;color:var(--text);background:rgba(0,0,0,.25);border:1px solid var(--border-strong);border-radius:9px;padding:7px 12px;min-width:180px}
@@ -10037,11 +10039,14 @@
             if (saReiseYear) list = list.filter(t => (t.from||'').slice(0,4) === saReiseYear);
             if (nEl) nEl.textContent = list.length + (list.length===1 ? ' Reise' : ' Reisen');
             const sorted = list.sort((a,b) => (a.from < b.from ? 1 : -1));
+            const saFlagRe = /\u{1F3F4}[\u{E0000}-\u{E007F}]+|(?:[\u{1F1E6}-\u{1F1FF}]){2}/gu;
             row.innerHTML = sorted.map(t => { const yr = (t.from||'').slice(0,4);
                 const raw = t.name || 'Reise';
-                const flags = (raw.match(/(?:[\u{1F1E6}-\u{1F1FF}]){2}/gu) || []).join(' ');
-                const nm = raw.replace(/[\u{1F1E6}-\u{1F1FF}]/gu, '').replace(/\s+/g, ' ').trim() || 'Reise';
-                return `<div class="sa-sp" style="width:50px;background:linear-gradient(90deg,#7a5230,#4e3115 45%,#7a5230);color:#f3e6c6" title="${escapeHtml(raw)}" onclick="saOpenTrip('${t.id}')"><div class="e">${flags || '🧭'}</div><div class="ttl">${escapeHtml(nm)}</div><div class="ct">${yr}</div></div>`;
+                const flags = (raw.match(saFlagRe) || []).join(' ');
+                const nm = raw.replace(saFlagRe, '').replace(/\s+/g, ' ').replace(/^[\s·\-]+|[\s·\-]+$/g, '').trim() || 'Reise';
+                const fs = nm.length > 16 ? '.6rem' : nm.length > 13 ? '.68rem' : nm.length > 10 ? '.75rem' : '.82rem';
+                const wsp = nm.length > 14 ? 58 : 50;
+                return `<div class="sa-sp" style="width:${wsp}px;background:linear-gradient(90deg,#7a5230,#4e3115 45%,#7a5230);color:#f3e6c6" title="${escapeHtml(raw)}" onclick="saOpenTrip('${t.id}')"><div class="e">${flags || '🧭'}</div><div class="ttl" style="font-size:${fs}">${escapeHtml(nm)}</div><div class="ct">${yr}</div></div>`;
             }).join('') || `<div class="sa-empty">Keine Reise für diesen Filter.</div>`;
         }
         function saRenderMonatShelf(){
@@ -10138,12 +10143,12 @@
                 else if (a.total) cnt = `🏆 ${a.have} von ~${a.total} Arten`;
                 else cnt = `${a.have} Arten`;
                 const seal = done ? `<div class="sa-seal">VOLL<b>★</b></div>` : '';
-                const pol = a.topImg ? `<div class="sa-pol"><img src="${a.topImg}" alt=""></div>` : '';
+                const pol = '';
                 return `<div class="sa-album ${done?'done':''} ${(!a.fillable&&a.total)?'troph':''}" style="background:linear-gradient(165deg,${col},${c2})" onclick="saOpenBook(${a.famId})">${seal}${pol}
                     <button class="sa-star ${fav?'on':''}" title="Favorit" onclick="event.stopPropagation();saToggleFavAlbum(${a.famId})">★</button>
                     <span class="wm">${emo}</span>
                     <div class="eb">${escapeHtml(grpName)} · ${escapeHtml(saActiveName())}</div>
-                    <div class="emb">${emo}</div>
+                    ${a.topImg ? `<div class="sa-polc"><img src="${a.topImg}" alt=""></div>` : `<div class="emb">${emo}</div>`}
                     <h3>${escapeHtml(a.famName)}</h3>
                     <div class="meter"><div class="pb"><i style="width:${Math.max(frac*100,4)}%"></i></div><b>${cnt}</b></div></div>`;
             }
