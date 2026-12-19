@@ -9968,7 +9968,7 @@
 
         async function renderSammelalben(){
             saOwnedGlobalCache = null; saOwnImgCache = null;
-            if (!saSynced && typeof BACKEND_READY !== 'undefined' && BACKEND_READY){ saSynced = true; saSyncOnLoad(); }
+            if (!saSynced && typeof BACKEND_READY !== 'undefined' && BACKEND_READY) saSyncOnLoad();
             saRenderReiseShelf(); saRenderMonatShelf();
             saRenderScopeBar(); saApplyScopeUI();
             if (saScope === 'favoriten'){ saRenderFav(); return; }
@@ -9981,8 +9981,14 @@
                 try { cladeEnsure(); } catch(e){}
                 const need = (allObservations||[]).map(o=>o.taxonId).filter(id => id && typeof nerdLineage !== 'undefined' && !nerdLineage[id]);
                 if (need.length && typeof nerdResolveLineages === 'function'){
-                    const ld0 = document.getElementById('saLandLoad'); if (ld0) ld0.textContent = ' · Taxonomie lädt …';
-                    try { await nerdResolveLineages([...new Set(need)]); saAlbumsCache = {}; saRenderGroupChips(); saRenderGrid(); } catch(e){}
+                    const need2 = [...new Set(need)];
+                    try {
+                        await nerdResolveLineages(need2, (d, tot) => {
+                            const ld = document.getElementById('saLandLoad'); if (ld) ld.textContent = ' · Taxonomie ' + d + '/' + tot;
+                            if (d % 120 === 0){ saAlbumsCache = {}; if (document.getElementById('tab-sammelalben').classList.contains('active')) saRenderGrid(); }
+                        });
+                        saAlbumsCache = {}; saRenderGroupChips(); saRenderGrid();
+                    } catch(e){}
                     const ld1 = document.getElementById('saLandLoad'); if (ld1) ld1.textContent = '';
                 }
             }
@@ -10224,7 +10230,7 @@
             // Taxonomie sicherstellen
             try { if (typeof cladeEnsure==='function') cladeEnsure();
                 const need = (allObservations||[]).map(o=>o.taxonId).filter(id => id && typeof nerdLineage!=='undefined' && !nerdLineage[id]);
-                if (need.length && typeof nerdResolveLineages==='function'){ if(btn) btn.textContent='⏳ Taxonomie …'; await nerdResolveLineages([...new Set(need)]); }
+                if (need.length && typeof nerdResolveLineages==='function'){ await nerdResolveLineages([...new Set(need)], (d,tot)=>{ if(btn) btn.textContent='⏳ Taxonomie '+d+'/'+tot; }); }
             } catch(e){}
             const jobs = []; const seen = new Set();
             const add = (pid, famId) => { const k = pid+'_'+famId; if(!seen.has(k)){ seen.add(k); jobs.push({pid, famId}); } };
@@ -10370,6 +10376,7 @@
         async function saSyncOnLoad(){
             const srv = await saFetchServer();
             if (!srv || !Array.isArray(srv.favs)) return;
+            saSynced = true;
             if ((srv.ts||0) > saLocalTs()){
                 saFavs = srv.favs; saLists = Array.isArray(srv.lists) ? srv.lists : [];
                 saSaveRaw(SA_FAV_KEY, saFavs); saSaveRaw(SA_LIST_KEY, saLists);
