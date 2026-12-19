@@ -3517,6 +3517,8 @@
       #tab-sammelalben .sa-shelf-lbl .e{font-size:1.05rem}
       #tab-sammelalben .sa-shelf-lbl .t{font-family:var(--pserif);font-weight:700;font-size:1.02rem;color:#eadfc6}
       #tab-sammelalben .sa-shelf-lbl .n{font-family:var(--pmono);font-size:.66rem;color:#b09a6e;margin-left:auto}
+      #tab-sammelalben .sa-reise-filters{display:flex;gap:8px;flex-wrap:wrap;padding:2px 8px 0}
+      #tab-sammelalben .sa-reise-filters .sa-rf{font-size:.8rem;padding:6px 26px 6px 10px}
       #tab-sammelalben .sa-row{position:relative;display:flex;align-items:flex-end;gap:5px;padding:8px 10px 0;overflow-x:auto;min-height:166px;scrollbar-width:thin}
       #tab-sammelalben .sa-row::-webkit-scrollbar{height:7px}
       #tab-sammelalben .sa-row::-webkit-scrollbar-thumb{background:rgba(216,180,131,.3);border-radius:4px}
@@ -3592,6 +3594,10 @@
       <div class="sa-case"><div class="sa-case-inner">
         <div class="sa-shelf">
           <div class="sa-shelf-lbl"><span class="e">🧳</span><span class="t">Reise-Sammelalben</span><span class="n" id="saReiseN"></span></div>
+          <div class="sa-reise-filters">
+            <select class="sa-sort sa-rf" id="saReiseCountrySel" onchange="saSetReiseCountry(this.value)"><option value="">Alle Länder</option></select>
+            <select class="sa-sort sa-rf" id="saReiseYearSel" onchange="saSetReiseYear(this.value)"><option value="">Alle Jahre</option></select>
+          </div>
           <div class="sa-row" id="saReiseRow"></div><div class="sa-board"></div>
         </div>
         <div class="sa-shelf">
@@ -9968,15 +9974,30 @@
             if (c === 'land') renderSammelalben();
         }
 
+        let saReiseCountry = '', saReiseYear = '';
+        function saSetReiseCountry(v){ saReiseCountry = v || ''; saRenderReiseShelf(); }
+        function saSetReiseYear(v){ saReiseYear = v || ''; saRenderReiseShelf(); }
         function saRenderReiseShelf(){
             const row = document.getElementById('saReiseRow'); if(!row) return;
             const trips = (typeof loadTrips === 'function') ? loadTrips() : [];
-            const nEl = document.getElementById('saReiseN'); if(nEl) nEl.textContent = trips.length + ' Reisen';
-            if (!trips.length){ row.innerHTML = `<div class="sa-empty">Noch keine Reisen. <button class="sa-newlist" style="margin-left:8px" onclick="switchMainTab('reisen')">Zu „Reisen" ›</button></div>`; return; }
-            const sorted = trips.slice().sort((a,b) => (a.from < b.from ? 1 : -1));
+            const nEl = document.getElementById('saReiseN');
+            if (!trips.length){ if(nEl) nEl.textContent = '0 Reisen'; row.innerHTML = `<div class="sa-empty">Noch keine Reisen. <button class="sa-newlist" style="margin-left:8px" onclick="switchMainTab('reisen')">Zu „Reisen" ›</button></div>`; return; }
+            // Filter-Optionen
+            const countries = new Set(), years = new Set();
+            trips.forEach(t => { if (typeof tripCountries === 'function') tripCountries(t).forEach(c => c && countries.add(c)); const y = (t.from||'').slice(0,4); if (y) years.add(y); });
+            const cSel = document.getElementById('saReiseCountrySel');
+            if (cSel){ if (saReiseCountry && !countries.has(saReiseCountry)) saReiseCountry=''; cSel.innerHTML = '<option value="">Alle Länder</option>' + [...countries].sort((a,b)=>a.localeCompare(b,'de')).map(c=>`<option value="${escapeHtml(c)}" ${c===saReiseCountry?'selected':''}>${escapeHtml(c)}</option>`).join(''); }
+            const ySel = document.getElementById('saReiseYearSel');
+            if (ySel){ if (saReiseYear && !years.has(saReiseYear)) saReiseYear=''; ySel.innerHTML = '<option value="">Alle Jahre</option>' + [...years].sort().reverse().map(y=>`<option value="${y}" ${y===saReiseYear?'selected':''}>${y}</option>`).join(''); }
+            // Filtern
+            let list = trips.slice();
+            if (saReiseCountry && typeof tripCountries === 'function') list = list.filter(t => tripCountries(t).has(saReiseCountry));
+            if (saReiseYear) list = list.filter(t => (t.from||'').slice(0,4) === saReiseYear);
+            if (nEl) nEl.textContent = list.length + (list.length===1 ? ' Reise' : ' Reisen');
+            const sorted = list.sort((a,b) => (a.from < b.from ? 1 : -1));
             row.innerHTML = sorted.map(t => { const yr = (t.from||'').slice(0,4);
                 return `<div class="sa-sp" style="width:50px;background:linear-gradient(90deg,#7a5230,#4e3115 45%,#7a5230);color:#f3e6c6" title="${escapeHtml(t.name||'Reise')}" onclick="saOpenTrip('${t.id}')"><div class="e">🧭</div><div class="ttl">${escapeHtml(t.name||'Reise')}</div><div class="ct">${yr}</div></div>`;
-            }).join('');
+            }).join('') || `<div class="sa-empty">Keine Reise für diesen Filter.</div>`;
         }
         function saRenderMonatShelf(){
             const row = document.getElementById('saMonatRow'); if(!row) return;
