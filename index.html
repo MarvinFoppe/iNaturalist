@@ -10193,7 +10193,7 @@
                     if (res){
                         a.total = res.total;
                         a.fillable = res.total > 0 && res.total <= limit;
-                        a.hidden = (saScope==='welt') && res.total > limit;
+                        a.hidden = !a.fillable && (saScope==='welt' || a.have < SA_MIN);
                         if (a.fillable){ const chk = res.rows.filter(t => t.c >= 8 || owned.has(t.id)); a.Y = chk.length; a.have = chk.filter(t => owned.has(t.id)).length; }
                     } else { a.total = null; }
                     if (a.fillable) saCheckComplete(a);
