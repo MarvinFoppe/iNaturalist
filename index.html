@@ -10061,7 +10061,7 @@
                 return `<div class="sa-sp" style="width:38px;background:linear-gradient(90deg,#c3b07a,#a8945e 45%,#c3b07a);color:#3a2f12" title="${lbl}" onclick="(typeof openSammelbuch==='function')&&openSammelbuch('${ym}')"><div class="e">📅</div><div class="ttl">${lbl}</div></div>`;
             }).join('') || `<div class="sa-empty">Noch keine Monate.</div>`;
         }
-        function saOpenTrip(id){ if (typeof switchMainTab === 'function') switchMainTab('reisen'); setTimeout(() => { if (typeof openTrip === 'function') openTrip(id); }, 140); }
+        function saOpenTrip(id){ if (typeof switchMainTab === 'function') switchMainTab('reisen'); setTimeout(() => { if (typeof openTrip === 'function') openTrip(id); setTimeout(() => { if (typeof trsaOpenBook === 'function') trsaOpenBook(); }, 80); }, 120); }
 
         function saRenderScopeBar(){
             const el = document.getElementById('saScopeBar'); if(!el) return;
