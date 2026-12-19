@@ -9861,6 +9861,9 @@
 
         let saOwnedGlobalCache = null;
         function saOwnedGlobal(){ if (saOwnedGlobalCache) return saOwnedGlobalCache; const s = new Set(); (allObservations||[]).forEach(o => { if (o.quality==='research' && o.taxonId) s.add(o.taxonId); }); saOwnedGlobalCache = s; return s; }
+        let saOwnImgCache = null;
+        function saOwnImgMap(){ if (saOwnImgCache) return saOwnImgCache; const m = {}; for (const o of (allObservations||[])){ if (o.quality!=='research' || !o.taxonId) continue; if (!m[o.taxonId] || (!m[o.taxonId] && o.image)) { m[o.taxonId] = o.image || ''; } if (m[o.taxonId]==='' && o.image) m[o.taxonId] = o.image; } saOwnImgCache = m; return m; }
+        function saOwnImg(tid){ const v = saOwnImgMap()[tid]; return v || ''; }
         function saSpeciesCountIn(country){ const s = new Set(); (allObservations||[]).forEach(o => { if (o.quality==='research' && o.taxonId && o.country===country) s.add(o.taxonId); }); return s.size; }
         // ALLE besuchten Länder (kein Cap), place_id aus Cache – sonst bei Auswahl nachlösen
         function saMyCountries(){
@@ -9959,7 +9962,7 @@
         }
 
         async function renderSammelalben(){
-            saOwnedGlobalCache = null;
+            saOwnedGlobalCache = null; saOwnImgCache = null;
             saRenderReiseShelf(); saRenderMonatShelf();
             saRenderScopeBar(); saApplyScopeUI();
             if (saScope === 'favoriten'){ saRenderFav(); return; }
@@ -10355,7 +10358,7 @@
                 album.total = res.total;
                 album.fillable = Y > 0 && Y <= limit;
                 if (album.fillable){
-                    const got = chk.filter(t => owned.has(t.id));
+                    const got = chk.filter(t => owned.has(t.id)).map(t => ({ id:t.id, name:t.name, sci:t.sci, img: saOwnImg(t.id) || t.img }));
                     const miss = chk.filter(t => !owned.has(t.id)).sort((a,b)=>b.c-a.c);
                     album.Y = Y; album.have = got.length;
                     saBook = { album, place: placeName, got, miss, loading: false };
@@ -10407,7 +10410,7 @@
                 const got = rows.filter(t => owned.has(t.id) || inList.has(t.id));
                 const miss = rows.filter(t => !owned.has(t.id) && !inList.has(t.id)).sort((a,b)=>b.c-a.c);
                 album.fillable = true; album.Y = rows.length; album.total = total; album.have = got.length;
-                saBook = { album, place:'Eigene Liste', listId:id, got: got.map(t=>({ id:t.id, name:t.name, sci:t.sci, img:t.img })), miss, loading:false };
+                saBook = { album, place:'Eigene Liste', listId:id, got: got.map(t=>({ id:t.id, name:t.name, sci:t.sci, img: saOwnImg(t.id) || t.img })), miss, loading:false };
             } else { saBook.loading = false; }
             saRenderBook();
         }
