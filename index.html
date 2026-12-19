@@ -3085,7 +3085,7 @@
 
     <div class="main-tabs" role="tablist" aria-label="Ansicht wählen">
         <button class="main-tab active" id="tabBtnOverview" role="tab" aria-controls="tab-overview" aria-selected="true" onclick="switchMainTab('overview')">🌍 Übersicht</button>
-        <button class="main-tab" id="tabBtnSammelalben" role="tab" aria-controls="tab-sammelalben" aria-selected="false" onclick="switchMainTab('sammelalben')">📚 Sammelalben</button>
+        <button class="main-tab" id="tabBtnSammelalben" role="tab" aria-controls="tab-sammelalben" aria-selected="false" onclick="switchMainTab('sammelalben')" style="display:none">📚 Sammelalben</button>
         <button class="main-tab" id="tabBtnBadges" role="tab" aria-controls="tab-badges" aria-selected="false" onclick="switchMainTab('badges')">🏅 Badges</button>
         <button class="main-tab" id="tabBtnRarity" role="tab" aria-controls="tab-rarity" aria-selected="false" onclick="switchMainTab('rarity')">⭐ Seltenheit</button>
         <button class="main-tab" id="tabBtnNearby" role="tab" aria-controls="tab-nearby" aria-selected="false" onclick="switchMainTab('nearby')">📍 In meiner Nähe</button>
@@ -9854,16 +9854,26 @@
         // Owned-Arten nach Familie gruppieren (nach aktivem Scope gefiltert)
         function saBuildAlbums(){
             if (typeof nerdLineage === 'undefined') return [];
-            const fams = new Map();
+            // Pass 1: Arten je Familie zählen (für Roll-up der Mini-Familien)
+            const famSpecies = {}; const rows = [];
             for (const o of (allObservations || [])){
                 if (o.quality !== 'research' || !o.taxonId) continue;
                 if (!saMatch(o)) continue;
                 const lin = nerdLineage[o.taxonId];
                 if (!lin || !lin.length) continue;
-                let fam = lin.find(s => s.rank === 'family') || lin.find(s => s.rank === 'order');
-                if (!fam) continue;
-                let e = fams.get(fam.id);
-                if (!e){ e = { famId: fam.id, famName: fam.de || fam.name, group: o.taxon, species: new Map(), counts: {} }; fams.set(fam.id, e); }
+                const fam = lin.find(s => s.rank === 'family');
+                const ord = lin.find(s => s.rank === 'order');
+                if (!fam && !ord) continue;
+                if (fam){ (famSpecies[fam.id] || (famSpecies[fam.id] = new Set())).add(o.taxonId); }
+                rows.push({ o, fam, ord });
+            }
+            // Pass 2: gruppieren; Familien mit nur 1 Art -> auf die Ordnung hochrollen
+            const fams = new Map();
+            for (const { o, fam, ord } of rows){
+                let g = fam || ord;
+                if (fam && ord && famSpecies[fam.id] && famSpecies[fam.id].size <= 1) g = ord;
+                let e = fams.get(g.id);
+                if (!e){ e = { famId: g.id, famName: g.de || g.name, group: o.taxon, species: new Map(), counts: {} }; fams.set(g.id, e); }
                 e.counts[o.taxonId] = (e.counts[o.taxonId]||0) + 1;
                 const prev = e.species.get(o.taxonId);
                 if (!prev || (!prev.image && o.image)) e.species.set(o.taxonId, o);
@@ -10849,6 +10859,8 @@
             if(rsh) rsh.style.display = isOwnerDevice() ? '' : 'none';
             const kos = document.getElementById('tabBtnKosmos');    // Kosmos-Reiter nur auf Owner-Geräten
             if(kos) kos.style.display = isOwnerDevice() ? '' : 'none';
+            const sam = document.getElementById('tabBtnSammelalben'); // Sammelalben nur auf Owner-Geräten
+            if(sam) sam.style.display = isOwnerDevice() ? '' : 'none';
         }
 
         // ============================================================
