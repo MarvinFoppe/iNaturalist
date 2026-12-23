@@ -4070,7 +4070,7 @@
         <div id="galStage"><div class="gal-empty">Lade deine Fotos …</div></div>
     </div><!-- /tab-galerie -->
 
-    <div id="tab-reisen" class="tab-panel" role="tabpanel" aria-labelledby="tabBtnReisen">
+    <div id="tab-reisen" class="tab-panel trsa-host" role="tabpanel" aria-labelledby="tabBtnReisen">
         <style>
             #tab-reisen .tr-intro{color:var(--text-secondary);margin-bottom:16px;max-width:820px}
             #tab-reisen .tr-form{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:20px}
@@ -4114,9 +4114,9 @@
             #tab-reisen .tr-detail-meta .tr-statrow{margin-top:8px}
             #tab-reisen .tr-note{color:var(--text-muted);padding:20px;text-align:center}
             /* Beobachtungs-Galerie: Seltenheitskarten-Look + Auswahl/Link */
-            #tab-reisen .rarity-rare-card.tr-selected{outline:2px solid var(--accent);outline-offset:1px}
-            #tab-reisen .rarity-rare-card .rr-link{position:absolute;bottom:8px;right:8px;z-index:12;width:22px;height:22px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;display:flex;align-items:center;justify-content:center;text-decoration:none;font-size:.78em}
-            #tab-reisen .rarity-rare-card .rr-link:hover{background:var(--accent);color:var(--on-accent)}
+            .trsa-host .rarity-rare-card.tr-selected{outline:2px solid var(--accent);outline-offset:1px}
+            .trsa-host .rarity-rare-card .rr-link{position:absolute;bottom:8px;right:8px;z-index:12;width:22px;height:22px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;display:flex;align-items:center;justify-content:center;text-decoration:none;font-size:.78em}
+            .trsa-host .rarity-rare-card .rr-link:hover{background:var(--accent);color:var(--on-accent)}
             #tab-reisen .tr-profile-note{background:var(--bg-card);border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:10px;padding:10px 14px;margin-bottom:16px;color:var(--text-secondary);font-size:.9em}
             #tab-reisen .tr-yearbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:16px}
             #tab-reisen .tr-year-label{color:var(--text-secondary);font-size:.85em;margin-right:2px}
@@ -4128,17 +4128,17 @@
             #tab-reisen .tr-search:focus{outline:none;border-color:var(--accent)}
             #tab-reisen .tr-country{background:var(--bg-light);border:1px solid var(--border);color:var(--text-primary);border-radius:10px;padding:9px 14px;font-family:inherit;font-size:.9em;cursor:pointer;max-width:60%}
             #tab-reisen .tr-country:focus{outline:none;border-color:var(--accent)}
-            #tab-reisen .rarity-rare-card .tr-count-badge{position:absolute;top:8px;left:8px;z-index:12;background:var(--accent);color:var(--on-accent);font-size:.74em;font-weight:800;padding:3px 8px;border-radius:999px;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+            .trsa-host .rarity-rare-card .tr-count-badge{position:absolute;top:8px;left:8px;z-index:12;background:var(--accent);color:var(--on-accent);font-size:.74em;font-weight:800;padding:3px 8px;border-radius:999px;box-shadow:0 2px 6px rgba(0,0,0,.4)}
             #tab-reisen .tr-drill-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
             #tab-reisen .tr-drill-title{font-weight:600;color:var(--accent)}
             #tab-reisen .tr-drill-head .tr-back{margin-bottom:0}
-            #tab-reisen .rarity-rare-card .tr-obs-tools{position:absolute;top:8px;left:8px;z-index:13;display:flex;gap:5px}
-            #tab-reisen .rarity-rare-card .tr-tool{width:22px;height:22px;border-radius:50%;border:none;cursor:pointer;font-size:.78em;display:flex;align-items:center;justify-content:center;line-height:1;padding:0;color:#fff}
-            #tab-reisen .rarity-rare-card .tr-remove{background:rgba(200,60,60,.85)}
-            #tab-reisen .rarity-rare-card .tr-remove:hover{background:#e0654f}
-            #tab-reisen .rarity-rare-card .tr-cover-btn{background:rgba(0,0,0,.55)}
-            #tab-reisen .rarity-rare-card .tr-cover-btn:hover{background:var(--accent);color:var(--on-accent)}
-            #tab-reisen .rarity-rare-card .tr-cover-btn.is-cover{background:var(--accent);color:var(--on-accent)}
+            .trsa-host .rarity-rare-card .tr-obs-tools{position:absolute;top:8px;left:8px;z-index:13;display:flex;gap:5px}
+            .trsa-host .rarity-rare-card .tr-tool{width:22px;height:22px;border-radius:50%;border:none;cursor:pointer;font-size:.78em;display:flex;align-items:center;justify-content:center;line-height:1;padding:0;color:#fff}
+            .trsa-host .rarity-rare-card .tr-remove{background:rgba(200,60,60,.85)}
+            .trsa-host .rarity-rare-card .tr-remove:hover{background:#e0654f}
+            .trsa-host .rarity-rare-card .tr-cover-btn{background:rgba(0,0,0,.55)}
+            .trsa-host .rarity-rare-card .tr-cover-btn:hover{background:var(--accent);color:var(--on-accent)}
+            .trsa-host .rarity-rare-card .tr-cover-btn.is-cover{background:var(--accent);color:var(--on-accent)}
             #tab-reisen .tr-hidden-bar{background:var(--bg-card);border:1px solid var(--border);border-radius:10px;padding:8px 14px;margin-bottom:12px;color:var(--text-secondary);font-size:.85em}
             #tab-reisen .tr-linkbtn{background:none;border:none;color:var(--accent);cursor:pointer;font-family:inherit;font-size:1em;text-decoration:underline;padding:0}
             #tab-reisen .tr-mapnav{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);z-index:1000;display:flex;align-items:center;gap:10px;background:rgba(20,30,20,.92);border:1px solid var(--border);border-radius:999px;padding:5px 8px;box-shadow:0 4px 16px rgba(0,0,0,.45)}
@@ -4175,69 +4175,69 @@
             #tab-reisen .trday-empty-label{font-size:10px;color:var(--text-muted)}
 
             /* ===== Reise-Sammelalbum (Leder/Gold/Papier wie das Sammelbuch) ===== */
-            #tab-reisen .trsa{--lea:#3a2817;--lea-hi:#6d4e2c;--lea-lo:#22150a;--lea-edge:#4a3420;
+            .trsa-host .trsa{--lea:#3a2817;--lea-hi:#6d4e2c;--lea-lo:#22150a;--lea-edge:#4a3420;
                 --gold:#c9a24a;--gold-hi:#eccd7f;--paper:#f4ecd6;--paper2:#ece0c4;--paper-edge:#d7c69e;
                 --ink:#3a3327;--ink-soft:#655843;--ink-mute:#8d7d5f;--pline2:rgba(96,72,38,.40);
                 --pserif:'Playfair Display',Georgia,serif;--pscript:'Snell Roundhand','Apple Chancery','Brush Script MT',cursive;--pmono:ui-monospace,'SF Mono',Menlo,monospace}
-            #tab-reisen .trsa{overflow-x:clip}
-            #tab-reisen .trsa-titlebar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:26px 0 12px}
-            #tab-reisen .trsa-titlebar .trsa-title{margin:0}
-            #tab-reisen .trsa-pdfbtn{flex:0 0 auto;cursor:pointer;font:inherit;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:6px;
+            .trsa-host .trsa{overflow-x:clip}
+            .trsa-host .trsa-titlebar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:26px 0 12px}
+            .trsa-host .trsa-titlebar .trsa-title{margin:0}
+            .trsa-host .trsa-pdfbtn{flex:0 0 auto;cursor:pointer;font:inherit;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:6px;
                 border:1px solid rgba(233,200,120,.4);background:rgba(40,26,14,.55);color:var(--gold-strong);border-radius:999px;padding:8px 15px;transition:.15s}
-            #tab-reisen .trsa-pdfbtn:hover:not(:disabled){background:rgba(60,40,18,.8);border-color:var(--gold-strong)}
-            #tab-reisen .trsa-pdfbtn:disabled{opacity:.55;cursor:progress}
-            #tab-reisen .trsa-title{font-family:var(--pserif,serif);margin:26px 0 12px;color:var(--text-primary)}
-            #tab-reisen .trsa-cover{position:relative;cursor:pointer;width:min(100%,680px);height:min(74svh,720px);margin:6px auto 0;border-radius:5px 10px 10px 5px;transition:transform .15s,box-shadow .2s;
+            .trsa-host .trsa-pdfbtn:hover:not(:disabled){background:rgba(60,40,18,.8);border-color:var(--gold-strong)}
+            .trsa-host .trsa-pdfbtn:disabled{opacity:.55;cursor:progress}
+            .trsa-host .trsa-title{font-family:var(--pserif,serif);margin:26px 0 12px;color:var(--text-primary)}
+            .trsa-host .trsa-cover{position:relative;cursor:pointer;width:min(100%,680px);height:min(74svh,720px);margin:6px auto 0;border-radius:5px 10px 10px 5px;transition:transform .15s,box-shadow .2s;
                 background:repeating-linear-gradient(93deg,rgba(255,240,210,.045) 0 2px,transparent 2px 6px),radial-gradient(135% 120% at 32% 10%,var(--lea-hi),var(--lea) 46%,var(--lea-lo));
                 box-shadow:3px 0 0 #f1e8d2,5px 0 0 #eae0c8,7px 1px 0 #e2d6ba,9px 1px 0 #d9cba9,11px 2px 0 #cfbf96,13px 2px 0 #c4b184,15px 3px 0 #b8a475,18px 10px 30px rgba(0,0,0,.6)}
-            #tab-reisen .trsa-cover:hover{transform:translateY(-3px)}
-            #tab-reisen .trsa-cover::before{content:"";position:absolute;left:0;top:0;bottom:0;width:20px;border-radius:5px 0 0 5px;background:linear-gradient(90deg,var(--lea-lo),rgba(0,0,0,.12) 62%,transparent);box-shadow:inset -6px 0 9px rgba(0,0,0,.45)}
-            #tab-reisen .trsa-cover::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:inset 0 0 55px rgba(0,0,0,.5),inset 0 2px 3px rgba(255,230,190,.15)}
-            #tab-reisen .trsa-cface{position:relative;z-index:1;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:22px 20px 22px 34px;text-align:center}
-            #tab-reisen .trsa-cface .med{width:33%;aspect-ratio:1;border-radius:18px;padding:9px;background:linear-gradient(160deg,var(--lea-edge),var(--lea-lo));box-shadow:inset 0 2px 4px rgba(255,230,190,.22),inset 0 -5px 10px rgba(0,0,0,.55),0 8px 18px rgba(0,0,0,.45)}
-            #tab-reisen .trsa-cface .med img{width:100%;height:100%;border-radius:11px;display:block;filter:grayscale(1) sepia(1) saturate(2.7) hue-rotate(-6deg) brightness(1.08) contrast(1.06)}
-            #tab-reisen .trsa-cface .eyebrow{font-family:var(--pserif);font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--gold-hi);opacity:.85}
-            #tab-reisen .trsa-cface .tn{font-family:var(--pscript);font-size:clamp(30px,4.6vw,46px);line-height:1.05;color:var(--paper);text-shadow:0 1px 2px rgba(0,0,0,.6);max-width:100%;overflow-wrap:anywhere}
-            #tab-reisen .trsa-cface .rng{font-family:var(--pmono);font-size:10.5px;letter-spacing:.08em;color:var(--gold-hi);opacity:.78;max-width:100%;overflow-wrap:anywhere}
-            #tab-reisen .trsa-cface .cnt{font-family:var(--pserif);font-size:13px;color:var(--gold-hi);border-top:1px solid rgba(233,200,120,.25);padding-top:9px;margin-top:2px}
-            #tab-reisen .trsa-cface .open{font-family:var(--pmono);font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--gold-hi);opacity:.6;margin-top:2px}
-            #tab-reisen .trsa-frame{max-width:680px;margin:0 auto;border-radius:12px;padding:13px;box-shadow:0 24px 60px rgba(0,0,0,.6);background:radial-gradient(130% 120% at 25% 8%,var(--lea-hi),var(--lea) 48%,var(--lea-lo))}
-            #tab-reisen .trsa-page{position:relative;border-radius:4px;padding:18px 20px 24px;color:var(--ink);box-shadow:0 4px 14px rgba(0,0,0,.45);
+            .trsa-host .trsa-cover:hover{transform:translateY(-3px)}
+            .trsa-host .trsa-cover::before{content:"";position:absolute;left:0;top:0;bottom:0;width:20px;border-radius:5px 0 0 5px;background:linear-gradient(90deg,var(--lea-lo),rgba(0,0,0,.12) 62%,transparent);box-shadow:inset -6px 0 9px rgba(0,0,0,.45)}
+            .trsa-host .trsa-cover::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:inset 0 0 55px rgba(0,0,0,.5),inset 0 2px 3px rgba(255,230,190,.15)}
+            .trsa-host .trsa-cface{position:relative;z-index:1;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:22px 20px 22px 34px;text-align:center}
+            .trsa-host .trsa-cface .med{width:33%;aspect-ratio:1;border-radius:18px;padding:9px;background:linear-gradient(160deg,var(--lea-edge),var(--lea-lo));box-shadow:inset 0 2px 4px rgba(255,230,190,.22),inset 0 -5px 10px rgba(0,0,0,.55),0 8px 18px rgba(0,0,0,.45)}
+            .trsa-host .trsa-cface .med img{width:100%;height:100%;border-radius:11px;display:block;filter:grayscale(1) sepia(1) saturate(2.7) hue-rotate(-6deg) brightness(1.08) contrast(1.06)}
+            .trsa-host .trsa-cface .eyebrow{font-family:var(--pserif);font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--gold-hi);opacity:.85}
+            .trsa-host .trsa-cface .tn{font-family:var(--pscript);font-size:clamp(30px,4.6vw,46px);line-height:1.05;color:var(--paper);text-shadow:0 1px 2px rgba(0,0,0,.6);max-width:100%;overflow-wrap:anywhere}
+            .trsa-host .trsa-cface .rng{font-family:var(--pmono);font-size:10.5px;letter-spacing:.08em;color:var(--gold-hi);opacity:.78;max-width:100%;overflow-wrap:anywhere}
+            .trsa-host .trsa-cface .cnt{font-family:var(--pserif);font-size:13px;color:var(--gold-hi);border-top:1px solid rgba(233,200,120,.25);padding-top:9px;margin-top:2px}
+            .trsa-host .trsa-cface .open{font-family:var(--pmono);font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--gold-hi);opacity:.6;margin-top:2px}
+            .trsa-host .trsa-frame{max-width:680px;margin:0 auto;border-radius:12px;padding:13px;box-shadow:0 24px 60px rgba(0,0,0,.6);background:radial-gradient(130% 120% at 25% 8%,var(--lea-hi),var(--lea) 48%,var(--lea-lo))}
+            .trsa-host .trsa-page{position:relative;border-radius:4px;padding:18px 20px 24px;color:var(--ink);box-shadow:0 4px 14px rgba(0,0,0,.45);
                 display:flex;flex-direction:column;height:min(74svh,720px);
                 background:radial-gradient(70% 55% at 20% 12%,rgba(150,118,66,.07),transparent 55%),radial-gradient(60% 50% at 85% 90%,rgba(120,88,46,.09),transparent 55%),linear-gradient(var(--paper),var(--paper2))}
-            #tab-reisen .trsa-pagehead{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 10px;border-bottom:2px solid var(--pline2);padding-bottom:8px;margin-bottom:14px}
-            #tab-reisen .trsa-pagehead .t{font-family:var(--pserif);font-size:17px;color:var(--ink)}
-            #tab-reisen .trsa-pagehead .s{font-family:var(--pmono);font-size:10px;letter-spacing:.1em;color:var(--ink-mute);text-transform:uppercase}
-            #tab-reisen .trsa-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;min-width:0;flex:1 1 auto;min-height:0;overflow:auto;align-content:start}
-            #tab-reisen .trsa-pfoot{text-align:center;font-family:var(--pmono);font-size:10px;letter-spacing:.14em;color:var(--ink-mute);margin-top:14px}
-            #tab-reisen .trsa-card{position:relative;min-width:0;border-radius:9px;overflow:hidden;cursor:pointer;--type:#7a7f8a;background:#12151b;border:1px solid var(--type);display:flex;flex-direction:column;transition:transform .14s,box-shadow .18s;box-shadow:0 3px 9px rgba(50,34,14,.4)}
-            #tab-reisen .trsa-card:hover{transform:translateY(-3px) scale(1.02);box-shadow:0 10px 22px rgba(40,26,10,.55);z-index:2}
-            #tab-reisen .trsa-card .ph{position:relative;aspect-ratio:1/1;background:#1a1e26;overflow:hidden}
-            #tab-reisen .trsa-card .ph::before{content:"";position:absolute;inset:0;background-image:var(--img);background-size:cover;background-position:center;filter:blur(16px) brightness(.5) saturate(1.1);transform:scale(1.2);z-index:0}
-            #tab-reisen .trsa-card .ph img{position:relative;z-index:1;width:100%;height:100%;object-fit:contain;display:block}
-            #tab-reisen .trsa-card .noimg{position:relative;z-index:1;width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:34px}
-            #tab-reisen .trsa-card .no,#tab-reisen .trsa-card .type,#tab-reisen .trsa-card .multi,#tab-reisen .trsa-card .newbadge{z-index:2}
-            #tab-reisen .trsa-card .type{position:absolute;top:5px;right:5px;width:21px;height:21px;border-radius:50%;color:#fff;font-size:12px;display:flex;align-items:center;justify-content:center;border:1.5px solid rgba(255,255,255,.55);box-shadow:0 2px 5px rgba(0,0,0,.5)}
-            #tab-reisen .trsa-card .no{position:absolute;top:5px;left:5px;font-size:9.5px;font-weight:800;padding:1px 6px;border-radius:8px;background:rgba(0,0,0,.6);color:#fff;font-variant-numeric:tabular-nums}
-            #tab-reisen .trsa-card .multi{position:absolute;bottom:5px;right:5px;font-size:10px;font-weight:800;padding:1px 6px;border-radius:999px;background:var(--gold);color:#3a2c00;box-shadow:0 2px 6px rgba(0,0,0,.4)}
-            #tab-reisen .trsa-card .meta{padding:5px 7px 7px;background:#12151b}
-            #tab-reisen .trsa-card .nm{font-size:11px;font-weight:700;color:#e7ebf2;line-height:1.12;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:25px;overflow-wrap:anywhere;hyphens:auto}
-            #tab-reisen .trsa-card .sci{font-size:9px;font-style:italic;color:#93a0b4;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-            #tab-reisen .trsa-card .dt{font-size:9px;color:#6b7686;margin-top:2px}
-            #tab-reisen .trsa-card.shiny{border-color:var(--gold-hi);box-shadow:0 3px 9px rgba(50,34,14,.4),0 0 14px rgba(240,207,99,.5)}
-            #tab-reisen .trsa-card.shiny::after{content:"";position:absolute;inset:0;pointer-events:none;mix-blend-mode:overlay;opacity:.5;background:linear-gradient(130deg,transparent 30%,rgba(255,255,255,.5) 45%,transparent 60%)}
-            #tab-reisen .trsa-card .newbadge{position:absolute;bottom:5px;left:5px;font-size:8.5px;font-weight:800;padding:1px 6px;border-radius:999px;background:var(--gold-hi);color:#3a2c00;box-shadow:0 2px 6px rgba(0,0,0,.4)}
-            #tab-reisen .trsa-nav{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:14px;flex-wrap:wrap}
-            #tab-reisen .trsa-nav button{cursor:pointer;font:inherit;font-size:13px;border:1px solid rgba(233,200,120,.35);background:rgba(40,26,14,.6);color:var(--gold-hi);border-radius:999px;padding:8px 15px}
-            #tab-reisen .trsa-nav button:hover:not(:disabled){background:rgba(60,40,18,.8)}
-            #tab-reisen .trsa-nav button:disabled{opacity:.4;cursor:default}
-            #tab-reisen .trsa-nav .pg{font-family:var(--pmono);font-size:11.5px;color:var(--paper);min-width:120px;text-align:center;opacity:.85}
-            #tab-reisen .trsa-close{display:block;margin:12px auto 0;cursor:pointer;font:inherit;font-size:12.5px;color:var(--text-secondary);background:transparent;border:1px solid var(--border);border-radius:999px;padding:6px 15px}
-            #tab-reisen .trsa-close:hover{color:var(--text-primary);border-color:var(--gold)}
-            #tab-reisen .trsa-dots{display:flex;gap:6px;justify-content:center;margin-top:10px;flex-wrap:wrap}
-            #tab-reisen .trsa-dot{width:8px;height:8px;border-radius:50%;background:rgba(233,200,120,.3);cursor:pointer;transition:.12s}
-            #tab-reisen .trsa-dot.on{background:var(--gold-hi);transform:scale(1.3)}
-            #tab-reisen .trsa-empty{text-align:center;color:var(--ink-soft);padding:40px 20px;font-family:var(--pserif)}
+            .trsa-host .trsa-pagehead{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 10px;border-bottom:2px solid var(--pline2);padding-bottom:8px;margin-bottom:14px}
+            .trsa-host .trsa-pagehead .t{font-family:var(--pserif);font-size:17px;color:var(--ink)}
+            .trsa-host .trsa-pagehead .s{font-family:var(--pmono);font-size:10px;letter-spacing:.1em;color:var(--ink-mute);text-transform:uppercase}
+            .trsa-host .trsa-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;min-width:0;flex:1 1 auto;min-height:0;overflow:auto;align-content:start}
+            .trsa-host .trsa-pfoot{text-align:center;font-family:var(--pmono);font-size:10px;letter-spacing:.14em;color:var(--ink-mute);margin-top:14px}
+            .trsa-host .trsa-card{position:relative;min-width:0;border-radius:9px;overflow:hidden;cursor:pointer;--type:#7a7f8a;background:#12151b;border:1px solid var(--type);display:flex;flex-direction:column;transition:transform .14s,box-shadow .18s;box-shadow:0 3px 9px rgba(50,34,14,.4)}
+            .trsa-host .trsa-card:hover{transform:translateY(-3px) scale(1.02);box-shadow:0 10px 22px rgba(40,26,10,.55);z-index:2}
+            .trsa-host .trsa-card .ph{position:relative;aspect-ratio:1/1;background:#1a1e26;overflow:hidden}
+            .trsa-host .trsa-card .ph::before{content:"";position:absolute;inset:0;background-image:var(--img);background-size:cover;background-position:center;filter:blur(16px) brightness(.5) saturate(1.1);transform:scale(1.2);z-index:0}
+            .trsa-host .trsa-card .ph img{position:relative;z-index:1;width:100%;height:100%;object-fit:contain;display:block}
+            .trsa-host .trsa-card .noimg{position:relative;z-index:1;width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:34px}
+            .trsa-host .trsa-card .no,.trsa-host .trsa-card .type,.trsa-host .trsa-card .multi,.trsa-host .trsa-card .newbadge{z-index:2}
+            .trsa-host .trsa-card .type{position:absolute;top:5px;right:5px;width:21px;height:21px;border-radius:50%;color:#fff;font-size:12px;display:flex;align-items:center;justify-content:center;border:1.5px solid rgba(255,255,255,.55);box-shadow:0 2px 5px rgba(0,0,0,.5)}
+            .trsa-host .trsa-card .no{position:absolute;top:5px;left:5px;font-size:9.5px;font-weight:800;padding:1px 6px;border-radius:8px;background:rgba(0,0,0,.6);color:#fff;font-variant-numeric:tabular-nums}
+            .trsa-host .trsa-card .multi{position:absolute;bottom:5px;right:5px;font-size:10px;font-weight:800;padding:1px 6px;border-radius:999px;background:var(--gold);color:#3a2c00;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+            .trsa-host .trsa-card .meta{padding:5px 7px 7px;background:#12151b}
+            .trsa-host .trsa-card .nm{font-size:11px;font-weight:700;color:#e7ebf2;line-height:1.12;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:25px;overflow-wrap:anywhere;hyphens:auto}
+            .trsa-host .trsa-card .sci{font-size:9px;font-style:italic;color:#93a0b4;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+            .trsa-host .trsa-card .dt{font-size:9px;color:#6b7686;margin-top:2px}
+            .trsa-host .trsa-card.shiny{border-color:var(--gold-hi);box-shadow:0 3px 9px rgba(50,34,14,.4),0 0 14px rgba(240,207,99,.5)}
+            .trsa-host .trsa-card.shiny::after{content:"";position:absolute;inset:0;pointer-events:none;mix-blend-mode:overlay;opacity:.5;background:linear-gradient(130deg,transparent 30%,rgba(255,255,255,.5) 45%,transparent 60%)}
+            .trsa-host .trsa-card .newbadge{position:absolute;bottom:5px;left:5px;font-size:8.5px;font-weight:800;padding:1px 6px;border-radius:999px;background:var(--gold-hi);color:#3a2c00;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+            .trsa-host .trsa-nav{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:14px;flex-wrap:wrap}
+            .trsa-host .trsa-nav button{cursor:pointer;font:inherit;font-size:13px;border:1px solid rgba(233,200,120,.35);background:rgba(40,26,14,.6);color:var(--gold-hi);border-radius:999px;padding:8px 15px}
+            .trsa-host .trsa-nav button:hover:not(:disabled){background:rgba(60,40,18,.8)}
+            .trsa-host .trsa-nav button:disabled{opacity:.4;cursor:default}
+            .trsa-host .trsa-nav .pg{font-family:var(--pmono);font-size:11.5px;color:var(--paper);min-width:120px;text-align:center;opacity:.85}
+            .trsa-host .trsa-close{display:block;margin:12px auto 0;cursor:pointer;font:inherit;font-size:12.5px;color:var(--text-secondary);background:transparent;border:1px solid var(--border);border-radius:999px;padding:6px 15px}
+            .trsa-host .trsa-close:hover{color:var(--text-primary);border-color:var(--gold)}
+            .trsa-host .trsa-dots{display:flex;gap:6px;justify-content:center;margin-top:10px;flex-wrap:wrap}
+            .trsa-host .trsa-dot{width:8px;height:8px;border-radius:50%;background:rgba(233,200,120,.3);cursor:pointer;transition:.12s}
+            .trsa-host .trsa-dot.on{background:var(--gold-hi);transform:scale(1.3)}
+            .trsa-host .trsa-empty{text-align:center;color:var(--ink-soft);padding:40px 20px;font-family:var(--pserif)}
             /* Kompakte Taxonomie-Gruppen (ganz oben) */
             #tab-reisen .taxa-grid-mini{grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:6px}
             #tab-reisen .taxa-grid-mini .taxa-card{padding:7px 5px;border-radius:9px}
@@ -4248,20 +4248,20 @@
             @media(max-width:620px){
                 #tab-reisen .taxa-grid-mini{grid-template-columns:repeat(auto-fill,minmax(64px,1fr))}
                 /* 3 statt 4 Spalten: Karten groß genug, Namen nicht mehr abgeschnitten */
-                #tab-reisen .trsa-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
-                #tab-reisen .trsa-page{padding:16px 12px 24px}
+                .trsa-host .trsa-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+                .trsa-host .trsa-page{padding:16px 12px 24px}
                 #tab-reisen .trday-grid{grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px}
                 /* Cover-Buchrücken schlanker + Breite begrenzen, damit nichts über den Rand steht */
-                #tab-reisen .trsa-cover{width:calc(100% - 22px);
+                .trsa-host .trsa-cover{width:calc(100% - 22px);
                     box-shadow:2px 0 0 #eae0c8,4px 0 0 #ddcfac,6px 1px 0 #cdbd92,8px 2px 0 #bda87a,10px 6px 20px rgba(0,0,0,.55)}
-                #tab-reisen .trsa-cface{padding:18px 15px 18px 24px;gap:10px}
-                #tab-reisen .trsa-cface .tn{font-size:clamp(24px,8.5vw,42px)}
-                #tab-reisen .trsa-cface .rng{font-size:9.5px;letter-spacing:.03em}
-                #tab-reisen .trsa-card .nm{font-size:11.5px;min-height:28px}
-                #tab-reisen .trsa-card .sci{font-size:9.5px}
+                .trsa-host .trsa-cface{padding:18px 15px 18px 24px;gap:10px}
+                .trsa-host .trsa-cface .tn{font-size:clamp(24px,8.5vw,42px)}
+                .trsa-host .trsa-cface .rng{font-size:9.5px;letter-spacing:.03em}
+                .trsa-host .trsa-card .nm{font-size:11.5px;min-height:28px}
+                .trsa-host .trsa-card .sci{font-size:9.5px}
             }
             @media(max-width:380px){
-                #tab-reisen .trsa-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+                .trsa-host .trsa-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
             }
         </style>
         <div class="section">
@@ -10113,13 +10113,12 @@
         function saEnsureTrsaOverlay(){
             let ov=document.getElementById('saTrsaOv');
             if(ov) return ov;
-            const host=document.getElementById('tab-reisen') || document.body;   // Kind von #tab-reisen -> trsa-CSS greift
-            ov=document.createElement('div'); ov.id='saTrsaOv';
+            ov=document.createElement('div'); ov.id='saTrsaOv'; ov.className='trsa-host';
             ov.style.cssText='position:fixed;inset:0;z-index:12000;display:none;align-items:flex-start;justify-content:center;padding:20px 14px;overflow:auto;background:rgba(5,9,7,.8);backdrop-filter:blur(5px)';
             ov.innerHTML='<button onclick="saCloseTrsa()" style="position:fixed;top:14px;right:16px;z-index:5;width:42px;height:42px;border-radius:50%;border:1px solid #4a3420;background:linear-gradient(160deg,#6d4e2c,#22150a);color:#eccd7f;font-size:1.2rem;cursor:pointer">✕</button>'
               +'<div class="trsa" style="width:min(720px,96vw)"><div id="saTrsaStage2"></div></div>';
             ov.addEventListener('click',e=>{ if(e.target===ov) saCloseTrsa(); });
-            host.appendChild(ov); return ov;
+            document.body.appendChild(ov); return ov;
         }
         function saCloseTrsa(){ const o=document.getElementById('saTrsaOv'); if(o)o.style.display='none'; saTrsaStageId='trsaStage'; }
         document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ const o=document.getElementById('saTrsaOv'); if(o&&o.style.display==='flex') saCloseTrsa(); } });
