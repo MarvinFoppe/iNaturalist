@@ -9071,6 +9071,7 @@
             const cards = rewardPendingCards, ids = rewardPendingIds;
             try{ await runRewardFlow(cards); }
             finally{
+                try{ saRewardSuggest(cards); }catch(e){}
                 if(!demoMode){
                     const finalIds = ids || rgSpeciesIdsFrom(allObservations);
                     saveSeenSpecies(finalIds);
@@ -10109,6 +10110,75 @@
             row.innerHTML = months.map(ym => { const p = ym.split('-'); const lbl = abbr[(+p[1])-1] + ' ' + p[0].slice(2);
                 return `<div class="sa-sp" style="width:38px;background:linear-gradient(90deg,#c3b07a,#a8945e 45%,#c3b07a);color:#3a2f12" title="${lbl}" onclick="(typeof openSammelbuch==='function')&&openSammelbuch('${ym}')"><div class="e">📅</div><div class="ttl">${lbl}</div></div>`;
             }).join('') || `<div class="sa-empty">Noch keine Monate.</div>`;
+        }
+        // ===== Phase B: Album-Vorschlag nach neuer Art =====
+        function saRewardSuggest(cards){
+            if (typeof nerdLineage === 'undefined' || !cards || !cards.length) return;
+            const byFam = {};
+            const myC = (typeof saMyCountries==='function') ? saMyCountries() : [];
+            for (const o of cards){
+                if (!o.taxonId) continue;
+                const lin = nerdLineage[o.taxonId]; if (!lin || !lin.length) continue;
+                const fam = lin.find(s => s.rank==='family') || lin.find(s => s.rank==='order'); if (!fam) continue;
+                const country = o.country || null;
+                const cont = (typeof COUNTRY_META!=='undefined' && country && COUNTRY_META[country]) ? COUNTRY_META[country][1] : null;
+                const targets = [];
+                if (country){ const pid=(myC.find(c=>c.name===country)||{}).id||null; targets.push({scope:'land',place:country,placeId:pid}); }
+                if (cont && SA_CONT_PID[cont]) targets.push({scope:'kontinent',place:cont,placeId:SA_CONT_PID[cont]});
+                targets.push({scope:'welt',place:'Weltweit',placeId:'world'});
+                for (const t of targets){
+                    if (saIsCurated(t.scope,t.place,fam.id) || saIsRejected(t.scope,t.place,fam.id)) continue;
+                    const e = byFam[fam.id] || (byFam[fam.id] = { famId:fam.id, famName:fam.de||fam.name, group:o.taxon, img:o.image||'', targets:[] });
+                    if (!e.targets.some(x=>x.scope===t.scope && x.place===t.place)) e.targets.push(t);
+                    if (!e.img && o.image) e.img = o.image;
+                }
+            }
+            const list = Object.values(byFam);
+            if (!list.length) return;
+            saShowRewardSuggest(list);
+        }
+        function saEnsureRsOverlay(){
+            let ov = document.getElementById('saRsOv');
+            if (ov) return ov;
+            ov = document.createElement('div'); ov.id='saRsOv'; ov.className='sa-mgr-ov';
+            ov.innerHTML = '<div class="sa-mgr" style="max-width:560px"><div class="sa-mgr-head"><span class="i">💡</span><h3>Neue Art – Album eröffnen?</h3><button class="x" onclick="saCloseRs()">✕</button></div><div class="sa-mgr-body" id="saRsBody"></div></div>';
+            ov.addEventListener('click', e=>{ if(e.target===ov) saCloseRs(); });
+            document.body.appendChild(ov); return ov;
+        }
+        function saCloseRs(){ const o=document.getElementById('saRsOv'); if(o) o.classList.remove('on'); }
+        let saRsList = [];
+        function saShowRewardSuggest(list){
+            saRsList = list;
+            saEnsureRsOverlay();
+            saRsRender();
+            document.getElementById('saRsOv').classList.add('on');
+        }
+        function saRsRender(){
+            const body = document.getElementById('saRsBody'); if(!body) return;
+            if (!saRsList.length){ saCloseRs(); return; }
+            const SE={land:'🗺️',kontinent:'🌍',welt:'🪐'};
+            body.innerHTML = '<p style="color:var(--text-secondary);font-size:.9rem;margin:0 0 14px">Für diese Familien hast du noch kein Album. Wo möchtest du sie sammeln?</p>' + saRsList.map((e,i)=>{
+                const emo=saGemoji(e.group), col=((typeof taxaConfig!=='undefined'&&taxaConfig[e.group]||{}).color)||'#4a7c42';
+                const pic=e.img?`<img class="pic" src="${e.img}" alt="">`:`<div class="pic" style="display:grid;place-items:center;font-size:24px;background:${col}">${emo}</div>`;
+                const chips=e.targets.map((t,j)=>`<button class="sc on" data-i="${i}" data-j="${j}" onclick="this.classList.toggle('on')"><span class="chk">✓</span>${SE[t.scope]} ${escapeHtml(t.scope==='welt'?'Welt':t.place)}</button>`).join('');
+                return `<div class="sa-sug" data-i="${i}">${pic}<div class="mid"><div class="fn">${escapeHtml(e.famName)}</div><div class="meta">${(taxaConfig[e.group]||{}).name||e.group||''} · neu entdeckt</div><div class="scopes">${chips}</div></div><div class="acts"><button class="b ok" onclick="saRsCreate(${i})">＋ Anlegen</button><button class="b no" onclick="saRsReject(${i})">Später</button></div></div>`;
+            }).join('');
+        }
+        function saRsCreate(i){
+            const e = saRsList[i]; if(!e) return;
+            const ov = document.getElementById('saRsOv');
+            const chosen = [...ov.querySelectorAll(`.sa-sug[data-i="${i}"] .sc.on`)].map(c=>+c.dataset.j);
+            const names=[];
+            (chosen.length?chosen:e.targets.map((_,j)=>j)).forEach(j=>{ const t=e.targets[j]; if(t && !saIsCurated(t.scope,t.place,e.famId)){ saCurated.push({scope:t.scope,place:t.place,placeId:t.placeId,famId:e.famId,famName:e.famName,group:e.group}); names.push(t.place); } });
+            saSaveCurated(); saAlbumsCache={};
+            if (typeof saMgrToast==='function') saMgrToast('✓ Album angelegt: '+e.famName+' ('+names.join(', ')+')');
+            saRsList.splice(i,1); saRsRender();
+            if (document.getElementById('tab-sammelalben') && document.getElementById('tab-sammelalben').classList.contains('active')) { try{ renderSammelalben(); }catch(err){} }
+        }
+        function saRsReject(i){
+            const e = saRsList[i]; if(!e) return;
+            e.targets.forEach(t=>{ if(!saIsRejected(t.scope,t.place,e.famId)) saRejected.push({scope:t.scope,place:t.place,famId:e.famId}); });
+            saSaveCurated(); saRsList.splice(i,1); saRsRender();
         }
         function saEnsureTrsaOverlay(){
             let ov=document.getElementById('saTrsaOv');
