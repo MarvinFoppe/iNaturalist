@@ -3661,7 +3661,6 @@
             <button data-scope="land" class="on" onclick="saSetScope('land')">🗺️ Land</button>
             <button data-scope="kontinent" onclick="saSetScope('kontinent')">🌍 Kontinent</button>
             <button data-scope="welt" onclick="saSetScope('welt')">🪐 Weltweit</button>
-            <button data-scope="favoriten" onclick="saSetScope('favoriten')">📋 Listen</button>
           </div>
           <div class="sa-countries" id="saCountries"></div>
           <div class="sa-toolbar" id="saToolbar">
@@ -3683,6 +3682,10 @@
           </div>
           <div class="sa-fav-actions" id="saFavActions" style="display:none"><button class="sa-newlist" onclick="saNewList()">➕ Neue Liste</button></div>
           <div class="sa-row" id="saLandRow"></div><div class="sa-board"></div>
+        </div>
+        <div class="sa-shelf">
+          <div class="sa-shelf-lbl"><span class="e">📋</span><span class="t">Eigene Alben</span><span class="n" id="saOwnN"></span></div>
+          <div class="sa-row" id="saOwnRow"></div><div class="sa-board"></div>
         </div>
       </div></div>
     </div>
@@ -10008,7 +10011,7 @@
         async function renderSammelalben(){
             saOwnedGlobalCache = null; saOwnImgCache = null;
             if (!saSynced && typeof BACKEND_READY !== 'undefined' && BACKEND_READY) saSyncOnLoad();
-            saRenderReiseShelf(); saRenderMonatShelf();
+            saRenderReiseShelf(); saRenderMonatShelf(); saRenderOwnShelf();
             saRenderScopeBar(); saApplyScopeUI();
             if (saScope === 'favoriten'){ saRenderFav(); return; }
             const mine = saMyCountries();
@@ -10085,6 +10088,12 @@
                 const wsp = nm.length > 14 ? 58 : 50;
                 return `<div class="sa-sp" style="width:${wsp}px;background:linear-gradient(90deg,#7a5230,#4e3115 45%,#7a5230);color:#f3e6c6" title="${escapeHtml(raw)}" onclick="saOpenTrip('${t.id}')"><div class="e">${flags || '🧭'}</div><div class="ttl" style="font-size:${fs}">${escapeHtml(nm)}</div><div class="ct">${yr}</div></div>`;
             }).join('') || `<div class="sa-empty">Keine Reise für diesen Filter.</div>`;
+        }
+        function saRenderOwnShelf(){
+            const row=document.getElementById('saOwnRow'); if(!row) return;
+            const nEl=document.getElementById('saOwnN'); if(nEl) nEl.textContent=(saLists.length||0)+' Alben';
+            const add='<div class="sa-sp" style="width:52px;background:repeating-linear-gradient(135deg,rgba(155,204,95,.12) 0 6px,transparent 6px 12px),rgba(45,78,52,.4);border:1.5px dashed var(--border-strong);color:var(--accent-light)" title="Frei anlegen" onclick="saNewList()"><div class="e">➕</div><div class="ttl">Frei anlegen</div></div>';
+            row.innerHTML = saLists.map(l=>saListCardHTML(l)).join('') + add;
         }
         function saRenderMonatShelf(){
             const row = document.getElementById('saMonatRow'); if(!row) return;
@@ -10481,7 +10490,7 @@
             ov.innerHTML='<div class="sa-mgr"><div class="sa-mgr-head"><span class="i">💡</span><h3>Alben anlegen</h3><button class="x" onclick="saCloseMgr()">✕</button></div>'
               +'<div class="sa-mgr-scope" id="saMgrScope"></div><div class="sa-mgr-place" id="saMgrPlace"></div>'
               +'<div class="sa-mgr-tabs"><button class="sa-mgr-tab on" id="saMgrTnew" onclick="mgrSetTab(\'neu\')">✨ Vorschläge<span class="cnt" id="saMgrCnew">0</span></button>'
-              +'<button class="sa-mgr-tab" id="saMgrTrej" onclick="mgrSetTab(\'abgelehnt\')">🚫 Abgelehnt<span class="cnt" id="saMgrCrej">0</span></button></div>'
+              +'<button class="sa-mgr-tab" id="saMgrTrej" onclick="mgrSetTab(\'abgelehnt\')">🚫 Abgelehnt<span class="cnt" id="saMgrCrej">0</span></button>'+'<button class="sa-mgr-tab" style="margin-left:auto;color:var(--accent-light)" onclick="saCloseMgr();saNewList()">✏️ Frei anlegen</button></div>'
               +'<input class="sa-mgr-search" id="saMgrSearch" placeholder="🔎 Familie suchen…" oninput="mgrSetSearch(this.value)">'
               +'<div class="sa-mgr-body" id="saMgrBody"></div></div>';
             ov.addEventListener('click',e=>{ if(e.target===ov) saCloseMgr(); });
