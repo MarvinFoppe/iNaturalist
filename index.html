@@ -10666,7 +10666,7 @@
             }).join('') + (list.length>300?`<div class="sa-mgr-empty">… ${list.length-300} weitere (suchen zum Eingrenzen)</div>`:'');
         }
         function saScopeTargetsFor(country, continent){
-            const cont=(continent)||(typeof COUNTRY_META!=='undefined'&&COUNTRY_META[country]?COUNTRY_META[country][1]:null);
+            const cont=((typeof COUNTRY_META!=='undefined'&&COUNTRY_META[country])?COUNTRY_META[country][1]:null)||continent;
             return {
                 land: country?{scope:'land',place:country,placeId:(saMyCountries().find(c=>c.name===country)||{}).id||null}:null,
                 kontinent:(cont&&SA_CONT_PID[cont])?{scope:'kontinent',place:cont,placeId:SA_CONT_PID[cont]}:null,
