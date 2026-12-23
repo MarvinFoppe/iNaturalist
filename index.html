@@ -9986,7 +9986,7 @@
         }
 
         function saSetSort(v){ saSort = v; saRenderGrid(); }
-        function saToggleView(){ saLandView = (saLandView === 'cover') ? 'spine' : 'cover'; const b = document.getElementById('saViewToggle'); if (b){ b.classList.toggle('on', saLandView==='cover'); b.textContent = (saLandView==='cover') ? '📚 Als Buchrücken' : '📖 Sammelalben ausbreiten'; } saRenderGrid(); }
+        function saToggleView(){ saLandView = (saLandView === 'cover') ? 'spine' : 'cover'; const b = document.getElementById('saViewToggle'); if (b){ b.classList.toggle('on', saLandView==='cover'); b.textContent = (saLandView==='cover') ? '📚 Als Buchrücken' : '📖 Sammelalben ausbreiten'; } saRenderGrid(); saRenderOwnShelf(); }
         function saSetStatus(v){ saStatus = v; saRenderGrid(); }
         function saSetType(v){ saType = v; saRenderGrid(); }
         function saGroupName(a){ return (typeof taxaConfig!=='undefined' && taxaConfig[a.group] && taxaConfig[a.group].name) || a.group || '—'; }
@@ -10009,7 +10009,7 @@
         }
 
         async function renderSammelalben(){
-            saOwnedGlobalCache = null; saOwnImgCache = null;
+            saOwnedGlobalCache = null; saOwnImgCache = null; saOwnGroupCache = null;
             if (!saSynced && typeof BACKEND_READY !== 'undefined' && BACKEND_READY) saSyncOnLoad();
             saRenderReiseShelf(); saRenderMonatShelf(); saRenderOwnShelf();
             saRenderScopeBar(); saApplyScopeUI();
@@ -10091,8 +10091,11 @@
         }
         function saRenderOwnShelf(){
             const row=document.getElementById('saOwnRow'); if(!row) return;
+            row.className = (saLandView==='cover') ? 'sa-row sa-spread' : 'sa-row';
             const nEl=document.getElementById('saOwnN'); if(nEl) nEl.textContent=(saLists.length||0)+' Alben';
-            const add='<div class="sa-sp" style="width:52px;background:repeating-linear-gradient(135deg,rgba(155,204,95,.12) 0 6px,transparent 6px 12px),rgba(45,78,52,.4);border:1.5px dashed var(--border-strong);color:var(--accent-light)" title="Frei anlegen" onclick="saNewList()"><div class="e">➕</div><div class="ttl">Frei anlegen</div></div>';
+            const add = (saLandView==='cover')
+                ? '<div class="sa-album" style="display:grid;place-items:center;text-align:center;min-height:150px;background:repeating-linear-gradient(135deg,rgba(155,204,95,.1) 0 6px,transparent 6px 12px),rgba(45,78,52,.3);border:1.5px dashed var(--border-strong);color:var(--accent-light);cursor:pointer" onclick="saNewList()"><div><div style="font-size:1.8rem">➕</div>Frei anlegen</div></div>'
+                : '<div class="sa-sp" style="width:52px;background:repeating-linear-gradient(135deg,rgba(155,204,95,.12) 0 6px,transparent 6px 12px),rgba(45,78,52,.4);border:1.5px dashed var(--border-strong);color:var(--accent-light)" title="Frei anlegen" onclick="saNewList()"><div class="e">➕</div><div class="ttl">Frei anlegen</div></div>';
             row.innerHTML = saLists.map(l=>saListCardHTML(l)).join('') + add;
         }
         function saRenderMonatShelf(){
@@ -10477,6 +10480,9 @@
         function saIsRejected(scope, place, famId){ return saRejected.some(r => r.scope===scope && r.place===place && r.famId===famId); }
         function saSaveCurated(){ saSaveRaw(SA_CUR_KEY, saCurated); saSaveRaw(SA_REJ_KEY, saRejected); saSchedulePush(); }
         function saRemoveCurated(famId){ const scope=saScope, place=saActiveName(); saCurated=saCurated.filter(c=>!(c.scope===scope&&c.place===place&&c.famId===famId)); saSaveCurated(); saRenderGrid(); }
+        let saOwnGroupCache=null;
+        function saOwnGroupMap(){ if(saOwnGroupCache) return saOwnGroupCache; const m={}; for(const o of (allObservations||[])){ if(o.quality==='research'&&o.taxonId&&!m[o.taxonId]) m[o.taxonId]=o.taxon; } saOwnGroupCache=m; return m; }
+        function saListGroup(l){ if(l.group) return l.group; const gm=saOwnGroupMap(); const cnt={}; (l.species||[]).forEach(s=>{ const g=gm[s.id]; if(g) cnt[g]=(cnt[g]||0)+1; }); (l.blocks||[]).forEach(b=>{ if(b.group) cnt[b.group]=(cnt[b.group]||0)+1; }); let best=null,bn=0; for(const g in cnt){ if(cnt[g]>bn){ bn=cnt[g]; best=g; } } return best; }
         // Kontinent/Welt-Ziel für ein Album (zum Mehrfach-Anlegen)
         function saScopeTargets(){
             const cont = (typeof COUNTRY_META!=='undefined' && COUNTRY_META[saCountry]) ? COUNTRY_META[saCountry][1] : null;
@@ -10667,10 +10673,22 @@
                 ${med}<div class="ttl">${escapeHtml(r.famName)}</div><div class="ct">${escapeHtml(r.place)}</div></div>`;
         }
         function saListCardHTML(l){
-            const emo = l.emoji || '📋';
-            return `<div class="sa-sp" style="width:50px;background:linear-gradient(90deg,#6a66d6,#2a2750 45%,#6a66d6);color:#eceaff" title="${escapeHtml(l.name)}" onclick="saOpenList('${l.id}')">
-                <span class="star on" title="Liste bearbeiten" onclick="event.stopPropagation();saEditList('${l.id}')">✎</span>
-                <div class="e">${emo}</div><div class="ttl">${escapeHtml(l.name)}</div><div class="ct">${l.species.length}</div></div>`;
+            const grp = saListGroup(l);
+            const emo = grp ? saGemoji(grp) : (l.emoji || '📋');
+            const col = ((typeof taxaConfig!=='undefined' && taxaConfig[grp]||{}).color) || '#5e5ac9';
+            const cnt = (l.species?l.species.length:0);
+            if (saLandView === 'cover'){
+                const c2 = saDarken(col, 0.58);
+                return `<div class="sa-album" style="background:linear-gradient(165deg,${col},${c2})" onclick="saOpenList('${l.id}')">
+                    <button class="sa-star on" title="Album bearbeiten" onclick="event.stopPropagation();saEditList('${l.id}')">✎</button>
+                    <span class="wm">${emo}</span><div class="eb">Eigenes Album</div>
+                    <div class="emb">${emo}</div><h3>${escapeHtml(l.name)}</h3>
+                    <div class="meter"><div class="pb"><i style="width:40%"></i></div><b>${cnt} Arten</b></div></div>`;
+            }
+            const c2 = saDarken(col, 0.5);
+            return `<div class="sa-sp" style="width:50px;background:linear-gradient(90deg,${col},${c2} 45%,${col})" title="${escapeHtml(l.name)}" onclick="saOpenList('${l.id}')">
+                <span class="star on" title="Album bearbeiten" onclick="event.stopPropagation();saEditList('${l.id}')">✎</span>
+                <div class="e">${emo}</div><div class="ttl">${escapeHtml(l.name)}</div><div class="ct">${cnt}</div></div>`;
         }
 
         // ---- Buch ortsunabhängig öffnen (für Favoriten/Scope/Listen) ----
@@ -10810,6 +10828,7 @@
             const hit=saBlkResults.find(x=>x.id===cladeId); if(!hit)return;
             const targets=await saBlkTargets();
             if(!targets.length){ saMgrToast && saMgrToast('Bitte mind. einen Ort wählen'); return; }
+            if(!l.group && hit.group) l.group=hit.group;
             targets.forEach(t=>{ if(!l.blocks.some(b=>b.cladeId===cladeId && b.place===t.place)) l.blocks.push({cladeId, label:hit.label, group:hit.group, emoji:hit.emoji, scope:saBlkScope, place:t.place, placeId:t.placeId}); });
             saSave(SA_LIST_KEY, saLists); saBlkResults=[]; saRenderListEditor();
         }
