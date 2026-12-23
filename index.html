@@ -10107,10 +10107,32 @@
                 return `<div class="sa-sp" style="width:38px;background:linear-gradient(90deg,#c3b07a,#a8945e 45%,#c3b07a);color:#3a2f12" title="${lbl}" onclick="(typeof openSammelbuch==='function')&&openSammelbuch('${ym}')"><div class="e">📅</div><div class="ttl">${lbl}</div></div>`;
             }).join('') || `<div class="sa-empty">Noch keine Monate.</div>`;
         }
+        function saEnsureTrsaOverlay(){
+            let ov=document.getElementById('saTrsaOv');
+            if(ov) return ov;
+            const host=document.getElementById('tab-reisen') || document.body;   // Kind von #tab-reisen -> trsa-CSS greift
+            ov=document.createElement('div'); ov.id='saTrsaOv';
+            ov.style.cssText='position:fixed;inset:0;z-index:12000;display:none;align-items:flex-start;justify-content:center;padding:20px 14px;overflow:auto;background:rgba(5,9,7,.8);backdrop-filter:blur(5px)';
+            ov.innerHTML='<button onclick="saCloseTrsa()" style="position:fixed;top:14px;right:16px;z-index:5;width:42px;height:42px;border-radius:50%;border:1px solid #4a3420;background:linear-gradient(160deg,#6d4e2c,#22150a);color:#eccd7f;font-size:1.2rem;cursor:pointer">✕</button>'
+              +'<div class="trsa" style="width:min(720px,96vw)"><div id="saTrsaStage2"></div></div>';
+            ov.addEventListener('click',e=>{ if(e.target===ov) saCloseTrsa(); });
+            host.appendChild(ov); return ov;
+        }
+        function saCloseTrsa(){ const o=document.getElementById('saTrsaOv'); if(o)o.style.display='none'; saTrsaStageId='trsaStage'; }
+        document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ const o=document.getElementById('saTrsaOv'); if(o&&o.style.display==='flex') saCloseTrsa(); } });
         function saOpenTrip(id){
-            // Echtes Reise-Sammelbuch im Reisen-Reiter, Cover zugeklappt (Klick öffnet es wie gewohnt)
-            if (typeof switchMainTab === 'function') switchMainTab('reisen');
-            setTimeout(() => { if (typeof openTrip === 'function') openTrip(id); }, 120);
+            const trip = (typeof resolveTrip==='function') ? resolveTrip(id) : null;
+            if(!trip){ return; }
+            saEnsureTrsaOverlay();
+            // trsa-State wie openTrip (ohne Reisereiter-DOM)
+            tripCurrentId = id;
+            try { const st=tripStats(trip); tripCurrentObs = st.obs; } catch(e){ tripCurrentObs=[]; }
+            tripFilterTaxa = new Set(); tripViewMode='observations'; tripSpeciesDrill=null;
+            trsa.page = 0; trsa.bookOpen = false; trsa._curDate = null;
+            try { tripEditable = tripIsOwnProfile() && loadTrips().some(x => x.id === id); } catch(e){ tripEditable=false; }
+            saTrsaStageId = 'saTrsaStage2';
+            document.getElementById('saTrsaOv').style.display='flex';
+            try { trsaRenderAlbum(); } catch(e){}
         }
 
         function saRenderScopeBar(){
@@ -15015,7 +15037,7 @@
             let idx = pages.findIndex(p => p.date === date);
             trsa.page = idx < 0 ? 0 : idx;
             trsaRenderAlbum(); trsaRenderDays();
-            const st = document.getElementById('trsaStage'); if (st) st.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            const st = document.getElementById(saTrsaStageId); if (st && saTrsaStageId==='trsaStage') st.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
         // Tages-Kacheln: aktuelle Buchseite hervorheben
         function trsaMarkDays() {
@@ -15085,8 +15107,9 @@
                 </div>
             </div>`;
         }
+        let saTrsaStageId = 'trsaStage';
         function trsaRenderAlbum() {
-            const stage = document.getElementById('trsaStage'); if (!stage) return;
+            const stage = document.getElementById(saTrsaStageId); if (!stage) return;
             const trip = resolveTrip(tripCurrentId);
             if (!trip) { stage.innerHTML = ''; trsa._curDate = null; return; }
             if (!trsa.bookOpen) { stage.innerHTML = trsaCoverHtml(); trsa._curDate = null; trsaMarkDays(); return; }
@@ -15150,9 +15173,9 @@
                 <div class="meta"><div class="nm">${trEsc(o.name)}</div>${o.scientific ? `<div class="sci">${trEsc(o.scientific)}</div>` : ''}<div class="dt">${fmtTripDate(c.day || o.date)}${o.quality === 'research' ? ' · 🔬 FQ' : ''}</div></div>
             </div>`;
         }
-        function trsaOpenBook() { trsa.bookOpen = true; trsa.page = 0; trsaRenderAlbum(); const st = document.getElementById('trsaStage'); if (st) st.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
-        function trsaCloseBook() { trsa.bookOpen = false; trsaRenderAlbum(); trsaRenderDays(); const st = document.getElementById('trsaStage'); if (st) st.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
-        function trsaGoto(p) { trsa.page = p; trsaRenderAlbum(); const st = document.getElementById('trsaStage'); if (st) st.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+        function trsaOpenBook() { trsa.bookOpen = true; trsa.page = 0; trsaRenderAlbum(); const st = document.getElementById(saTrsaStageId); if (st && saTrsaStageId==='trsaStage') st.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+        function trsaCloseBook() { trsa.bookOpen = false; trsaRenderAlbum(); trsaRenderDays(); const st = document.getElementById(saTrsaStageId); if (st && saTrsaStageId==='trsaStage') st.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+        function trsaGoto(p) { trsa.page = p; trsaRenderAlbum(); const st = document.getElementById(saTrsaStageId); if (st && saTrsaStageId==='trsaStage') st.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
         // Karte angetippt -> Fundort auf der Reisekarte hervorheben (bestehende Logik)
         function trsaOpenCard(id) { travelSelectObs(id); }
 
