@@ -3601,6 +3601,42 @@
       #tab-sammelalben .sa-rcover .eb{font-family:var(--pmono);font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--gbook-hi)}
       #tab-sammelalben .sa-rcover .tn{font-family:var(--pscript);font-size:1.8rem;color:var(--paper)}
       #tab-sammelalben .sa-rcover .cn{font-family:var(--pserif);font-size:12px;color:var(--gbook-hi);border-top:1px solid rgba(233,200,120,.25);padding-top:7px}
+      #tab-sammelalben .mgr-open{display:inline-flex;align-items:center;gap:8px;font:inherit;font-weight:700;font-size:.88rem;color:#10231a;background:linear-gradient(135deg,var(--accent),#4a7c42);border:none;border-radius:11px;padding:10px 16px;cursor:pointer}
+      .sa-mgr-ov{position:fixed;inset:0;z-index:12500;display:none;align-items:center;justify-content:center;padding:14px;background:rgba(5,9,7,.8);backdrop-filter:blur(6px)}
+      .sa-mgr-ov.on{display:flex}
+      .sa-mgr{width:min(640px,97vw);max-height:93vh;display:flex;flex-direction:column;border-radius:18px;overflow:hidden;background:var(--bg-medium);border:1px solid var(--border-strong);box-shadow:0 30px 80px rgba(0,0,0,.6)}
+      .sa-mgr-head{display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid var(--border)}
+      .sa-mgr-head .i{font-size:1.4rem}
+      .sa-mgr-head h3{font-family:var(--pserif);font-size:1.25rem;margin:0;flex:1;color:var(--text)}
+      .sa-mgr-head .x{width:36px;height:36px;border-radius:50%;border:1px solid var(--border);background:rgba(0,0,0,.25);color:var(--text);font-size:1.1rem;cursor:pointer}
+      .sa-mgr-scope{display:flex;gap:4px;margin:14px 20px 0;background:rgba(0,0,0,.28);border:1px solid var(--border);border-radius:11px;padding:5px;width:max-content;max-width:calc(100% - 40px)}
+      .sa-mgr-scope button{font:inherit;font-weight:700;font-size:.84rem;color:var(--text-secondary);background:transparent;border:none;cursor:pointer;padding:7px 13px;border-radius:9px}
+      .sa-mgr-scope button.on{background:linear-gradient(135deg,var(--accent),#4a7c42);color:#10231a}
+      .sa-mgr-place{margin:10px 20px 0}
+      .sa-mgr-place select{font:inherit;font-size:.88rem;font-weight:600;color:var(--text);background:rgba(0,0,0,.25);border:1px solid var(--border-strong);border-radius:9px;padding:8px 12px;cursor:pointer}
+      .sa-mgr-tabs{display:flex;gap:8px;padding:12px 20px 0}
+      .sa-mgr-tab{font:inherit;font-weight:700;font-size:.86rem;color:var(--text-secondary);background:transparent;border:none;border-bottom:2px solid transparent;padding:8px 4px;cursor:pointer}
+      .sa-mgr-tab.on{color:var(--text);border-bottom-color:var(--accent)}
+      .sa-mgr-tab .cnt{font-size:.68rem;background:rgba(155,204,95,.18);color:var(--accent-light);border-radius:999px;padding:1px 7px;margin-left:5px}
+      .sa-mgr-search{margin:12px 20px 0;font:inherit;font-size:.88rem;color:var(--text);background:rgba(0,0,0,.25);border:1px solid var(--border-strong);border-radius:9px;padding:9px 12px}
+      .sa-mgr-body{padding:12px 20px 20px;overflow:auto}
+      .sa-sug{display:flex;gap:12px;align-items:center;padding:12px;border-radius:14px;background:var(--bg-card);border:1px solid var(--border);margin-bottom:10px}
+      .sa-sug .pic{width:58px;height:58px;border-radius:12px;object-fit:cover;flex:0 0 auto;border:1px solid var(--border)}
+      .sa-sug .mid{flex:1;min-width:0}
+      .sa-sug .fn{font-family:var(--pserif);font-weight:700;font-size:1.02rem;color:var(--text)}
+      .sa-sug .meta{font-size:.78rem;color:var(--text-muted);margin-bottom:7px}
+      .sa-sug .scopes{display:flex;gap:6px;flex-wrap:wrap}
+      .sa-sug .sc{font:inherit;font-size:.72rem;font-weight:600;color:var(--text-secondary);background:rgba(0,0,0,.25);border:1px solid var(--border);border-radius:8px;padding:5px 9px;cursor:pointer;display:flex;align-items:center;gap:5px}
+      .sa-sug .sc.on{background:rgba(155,204,95,.16);border-color:var(--accent);color:var(--text)}
+      .sa-sug .sc.exists{opacity:.5;cursor:default;border-style:dashed}
+      .sa-sug .sc .chk{opacity:0;color:var(--accent);font-size:.8em}.sa-sug .sc.on .chk{opacity:1}
+      .sa-sug .acts{display:flex;flex-direction:column;gap:7px;flex:0 0 auto}
+      .sa-sug .acts .b{font:inherit;font-weight:700;font-size:.78rem;border:none;border-radius:9px;padding:9px 12px;cursor:pointer;white-space:nowrap}
+      .sa-sug .acts .b.ok{color:#10231a;background:linear-gradient(135deg,var(--accent),#4a7c42)}
+      .sa-sug .acts .b.no{color:var(--text-secondary);background:rgba(0,0,0,.25);border:1px solid var(--border)}
+      .sa-sug.rej{opacity:.75}.sa-sug.rej .pic{filter:grayscale(.6)}
+      .sa-mgr-empty{text-align:center;color:var(--text-muted);padding:26px;font-style:italic}
+      .sa-mgr-toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:12600;display:none;padding:11px 18px;border-radius:12px;font-weight:700;color:#10231a;background:linear-gradient(135deg,var(--accent),#4a7c42);box-shadow:0 12px 30px rgba(0,0,0,.5)}
     </style>
     <div id="tab-sammelalben" class="tab-panel" role="tabpanel" aria-labelledby="tabBtnSammelalben">
       <h2 style="font-family:'Playfair Display',serif;color:var(--accent);margin:18px 0 6px">📚 Sammelalben</h2>
@@ -3625,7 +3661,7 @@
             <button data-scope="land" class="on" onclick="saSetScope('land')">🗺️ Land</button>
             <button data-scope="kontinent" onclick="saSetScope('kontinent')">🌍 Kontinent</button>
             <button data-scope="welt" onclick="saSetScope('welt')">🪐 Weltweit</button>
-            <button data-scope="favoriten" onclick="saSetScope('favoriten')">⭐ Favoriten</button>
+            <button data-scope="favoriten" onclick="saSetScope('favoriten')">📋 Listen</button>
           </div>
           <div class="sa-countries" id="saCountries"></div>
           <div class="sa-toolbar" id="saToolbar">
@@ -3641,6 +3677,7 @@
             <span class="sa-tl">Art</span>
             <select class="sa-sort" id="saTypeSel" onchange="saSetType(this.value)"><option value="Alle">Alle</option><option value="fill">📖 Vollmachbar</option><option value="trophy">🏆 Trophäe</option></select>
             <button class="sa-chip" id="saViewToggle" onclick="saToggleView()">📖 Sammelalben ausbreiten</button>
+            <button class="sa-chip" onclick="openMgr()">💡 Alben anlegen</button>
             <button class="sa-chip" id="saCacheAllBtn" onclick="saCacheAll(this)">⬇ Alle Alben cachen</button>
             <span class="sa-cnt" id="saCount"></span>
           </div>
@@ -10118,7 +10155,7 @@
             if (saScope === 'favoriten'){ saRenderFav(); return; }
             row.className = (saLandView==='cover') ? 'sa-row sa-spread' : 'sa-row';
             if (saScope !== 'welt' && !saActiveName()){ row.innerHTML = `<div class="sa-empty">Wähle oben ${saScope==='kontinent'?'einen Kontinent':'ein Land'}.</div>`; if(nEl) nEl.textContent=''; if(note) note.textContent=''; return; }
-            let albums = saAlbumsFor().slice();
+            let albums = saAlbumsFor().slice().filter(a => saIsCurated(saScope, saActiveName(), a.famId));
             if (saFGroup !== 'Alle') albums = albums.filter(a => saGroupName(a) === saFGroup);
             if (saSearch) albums = albums.filter(a => String(a.famName).toLowerCase().includes(saSearch) || (a.got||[]).some(o => String(o.name||'').toLowerCase().includes(saSearch)));
             albums = albums.filter(a => !a.hidden);
@@ -10131,7 +10168,7 @@
             else if (saSort === 'near') albums.sort((a,b)=>{ const la=a.Y?a.Y-a.have:999, lb=b.Y?b.Y-b.have:999; const da=a.Y&&a.have>=a.Y, db=b.Y&&b.have>=b.Y; if(da!==db) return da?1:-1; return la-lb; });
             else if (saSort === 'size') albums.sort((a,b)=>(b.Y||b.have)-(a.Y||a.have));
             else if (saSort === 'az') albums.sort((a,b)=>String(a.famName).localeCompare(String(b.famName),'de'));
-            row.innerHTML = albums.map(a => saAlbumCard(a)).join('') || `<div class="sa-empty">Für ${escapeHtml(saActiveName())} noch keine Familien erkannt – Abstammung lädt evtl. noch. Öffne einmal den „Nerd"-Reiter, dann hier erneut.</div>`;
+            row.innerHTML = albums.map(a => saAlbumCard(a)).join('') || `<div class="sa-empty">Noch keine Alben für <b>${escapeHtml(saActiveName())}</b>.<br><button class="mgr-open" style="margin-top:12px" onclick="openMgr()">＋ Alben anlegen</button></div>`;
             if (nEl){ const kc = saKnownComplete.size; nEl.textContent = `${escapeHtml(saActiveName())} · ${albums.length} Alben${kc?' · '+kc+' komplett':''}`; }
             if (note) note.textContent = albums.length + ' Alben';
             albums.forEach(a => { if (a.fillable) saCheckComplete(a); });
@@ -10158,7 +10195,7 @@
                 const seal = done ? `<div class="sa-seal">VOLL<b>★</b></div>` : '';
                 const pol = '';
                 return `<div class="sa-album ${done?'done':''} ${(!a.fillable&&a.total)?'troph':''}" style="background:linear-gradient(165deg,${col},${c2})" onclick="saOpenBook(${a.famId})">${seal}${pol}
-                    <button class="sa-star ${fav?'on':''}" title="Favorit" onclick="event.stopPropagation();saToggleFavAlbum(${a.famId})">★</button>
+                    <button class="sa-star on" title="Album aus Sammlung entfernen" onclick="event.stopPropagation();saRemoveCurated(${a.famId})">✕</button>
                     <span class="wm">${emo}</span>
                     <div class="eb">${escapeHtml(grpName)} · ${escapeHtml(saActiveName())}</div>
                     ${a.topImg ? `<div class="sa-polc"><img src="${a.topImg}" alt=""></div>` : `<div class="emb">${emo}</div>`}
@@ -10213,7 +10250,7 @@
         function saRenderFastFull(){
             const el = document.getElementById('saFastFull'); if (!el) return;
             if (saScope === 'favoriten'){ el.style.display='none'; return; }
-            const cand = saAlbumsFor().filter(a => a.fillable && !a.hidden && a.have < a.Y);
+            const cand = saAlbumsFor().filter(a => saIsCurated(saScope, saActiveName(), a.famId) && a.fillable && !a.hidden && a.have < a.Y);
             if (!cand.length){ el.style.display='none'; return; }
             cand.sort((a,b)=>(a.Y-a.have)-(b.Y-b.have));
             const a = cand[0], left = a.Y - a.have;
@@ -10389,16 +10426,19 @@
             const token = localStorage.getItem('inat_owner_token'); if (!token) return;
             let ts = 0; try { ts = Date.now(); } catch(e){ ts = saLocalTs() + 1; }
             try { localStorage.setItem(SA_TS_KEY, String(ts)); } catch(e){}
-            try { await fetch('api/badgelevels?user=' + encodeURIComponent(String(USER_ID).toLowerCase()) + '&kind=sammelalben', { method:'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer '+token}, body: JSON.stringify({ favs: saFavs, lists: saLists, ts }) }); } catch(e){}
+            try { await fetch('api/badgelevels?user=' + encodeURIComponent(String(USER_ID).toLowerCase()) + '&kind=sammelalben', { method:'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer '+token}, body: JSON.stringify({ curated: saCurated, rejected: saRejected, lists: saLists, ts }) }); } catch(e){}
         }
         async function saSyncOnLoad(){
             const srv = await saFetchServer();
-            if (!srv || !Array.isArray(srv.favs)) return;
+            if (!srv) return;
             saSynced = true;
             if ((srv.ts||0) > saLocalTs()){
-                saFavs = srv.favs; saLists = Array.isArray(srv.lists) ? srv.lists : [];
-                saSaveRaw(SA_FAV_KEY, saFavs); saSaveRaw(SA_LIST_KEY, saLists);
+                saCurated = Array.isArray(srv.curated) ? srv.curated : [];
+                saRejected = Array.isArray(srv.rejected) ? srv.rejected : [];
+                saLists = Array.isArray(srv.lists) ? srv.lists : [];
+                saSaveRaw(SA_CUR_KEY, saCurated); saSaveRaw(SA_REJ_KEY, saRejected); saSaveRaw(SA_LIST_KEY, saLists);
                 try { localStorage.setItem(SA_TS_KEY, String(srv.ts||0)); } catch(e){}
+                saAlbumsCache = {};
                 if (document.getElementById('tab-sammelalben') && document.getElementById('tab-sammelalben').classList.contains('active')) { try { renderSammelalben(); } catch(e){} }
             } else if ((srv.ts||0) < saLocalTs() && localStorage.getItem('inat_owner_token')){
                 saPushServer();
@@ -10406,6 +10446,168 @@
         }
         let saFavs = saLoad(SA_FAV_KEY, []);     // [{type:'album', scope, place, placeId, famId, famName, group, cover}]
         let saLists = saLoad(SA_LIST_KEY, []);   // [{id, name, emoji, species:[{id,name,sci,img}]}]
+        // ===== Kuratierte Alben (neu) =====
+        const SA_CUR_KEY = 'inat_sa_curated_v1', SA_REJ_KEY = 'inat_sa_rejected_v1';
+        let saCurated = saLoad(SA_CUR_KEY, []);   // [{scope, place, placeId, famId, famName, group}]
+        let saRejected = saLoad(SA_REJ_KEY, []);  // [{scope, place, famId}]
+        function saCurKey(scope, place, famId){ return scope+'|'+place+'|'+famId; }
+        function saIsCurated(scope, place, famId){ return saCurated.some(c => c.scope===scope && c.place===place && c.famId===famId); }
+        function saIsRejected(scope, place, famId){ return saRejected.some(r => r.scope===scope && r.place===place && r.famId===famId); }
+        function saSaveCurated(){ saSaveRaw(SA_CUR_KEY, saCurated); saSaveRaw(SA_REJ_KEY, saRejected); saSchedulePush(); }
+        function saRemoveCurated(famId){ const scope=saScope, place=saActiveName(); saCurated=saCurated.filter(c=>!(c.scope===scope&&c.place===place&&c.famId===famId)); saSaveCurated(); saRenderGrid(); }
+        // Kontinent/Welt-Ziel für ein Album (zum Mehrfach-Anlegen)
+        function saScopeTargets(){
+            const cont = (typeof COUNTRY_META!=='undefined' && COUNTRY_META[saCountry]) ? COUNTRY_META[saCountry][1] : null;
+            return {
+                land:      saCountry ? { scope:'land', place:saCountry, placeId:saCountryId } : null,
+                kontinent: (cont && SA_CONT_PID[cont]) ? { scope:'kontinent', place:cont, placeId:SA_CONT_PID[cont] } : null,
+                welt:      { scope:'welt', place:'Weltweit', placeId:'world' }
+            };
+        }
+        // Familien für beliebigen Kontext (für den Vorschlags-Manager) – ohne globalen State zu stören
+        function saAlbumsForContext(scope, country, continent){
+            const os=saScope, oc=saCountry, ocont=saContinent;
+            saScope=scope; saCountry=country; saContinent=continent;
+            let arr=[]; try { arr=saBuildAlbums(); } catch(e){}
+            saScope=os; saCountry=oc; saContinent=ocont;
+            return arr;
+        }
+        // ===== Vorschlags-Manager (Alben anlegen) =====
+        let mgrScope='land', mgrCountry=null, mgrContinent=null, mgrTab='neu', mgrSearch='';
+        function saEnsureMgr(){
+            let ov=document.getElementById('saMgrOv');
+            if(ov) return ov;
+            ov=document.createElement('div'); ov.id='saMgrOv'; ov.className='sa-mgr-ov';
+            ov.innerHTML='<div class="sa-mgr"><div class="sa-mgr-head"><span class="i">💡</span><h3>Alben anlegen</h3><button class="x" onclick="saCloseMgr()">✕</button></div>'
+              +'<div class="sa-mgr-scope" id="saMgrScope"></div><div class="sa-mgr-place" id="saMgrPlace"></div>'
+              +'<div class="sa-mgr-tabs"><button class="sa-mgr-tab on" id="saMgrTnew" onclick="mgrSetTab(\'neu\')">✨ Vorschläge<span class="cnt" id="saMgrCnew">0</span></button>'
+              +'<button class="sa-mgr-tab" id="saMgrTrej" onclick="mgrSetTab(\'abgelehnt\')">🚫 Abgelehnt<span class="cnt" id="saMgrCrej">0</span></button></div>'
+              +'<input class="sa-mgr-search" id="saMgrSearch" placeholder="🔎 Familie suchen…" oninput="mgrSetSearch(this.value)">'
+              +'<div class="sa-mgr-body" id="saMgrBody"></div></div>';
+            ov.addEventListener('click',e=>{ if(e.target===ov) saCloseMgr(); });
+            document.body.appendChild(ov); return ov;
+        }
+        function openMgr(){
+            saEnsureMgr();
+            // Startkontext = aktueller Reiter-Scope
+            mgrTab='neu'; mgrSearch='';
+            mgrScope = (saScope==='favoriten') ? 'land' : saScope;
+            mgrCountry = saCountry || (saMyCountries()[0]||{}).name || null;
+            mgrContinent = saContinent || (saContinentList()[0]||{}).name || null;
+            // Taxonomie sicherstellen
+            if(typeof cladeEnsure==='function'){ try{cladeEnsure();}catch(e){} }
+            document.getElementById('saMgrOv').classList.add('on');
+            const si=document.getElementById('saMgrSearch'); if(si) si.value='';
+            mgrRender();
+            // fehlende Linien nachladen -> neu rendern
+            const need=(allObservations||[]).map(o=>o.taxonId).filter(id=>id&&typeof nerdLineage!=='undefined'&&!nerdLineage[id]);
+            if(need.length && typeof nerdResolveLineages==='function'){ nerdResolveLineages([...new Set(need)]).then(()=>{ saAlbumsCache={}; if(document.getElementById('saMgrOv').classList.contains('on')) mgrRender(); }).catch(()=>{}); }
+        }
+        function saCloseMgr(){ const o=document.getElementById('saMgrOv'); if(o) o.classList.remove('on'); }
+        function mgrSetTab(t){ mgrTab=t; mgrRender(); }
+        function mgrSetSearch(v){ mgrSearch=(v||'').trim().toLowerCase(); mgrRenderBody(); }
+        function mgrSetScope(sc){ mgrScope=sc; mgrRender(); }
+        function mgrPickCountry(n){ mgrCountry=n; mgrRender(); }
+        function mgrPickContinent(n){ mgrContinent=n; mgrRender(); }
+        function mgrPlace(){ return mgrScope==='land'?mgrCountry : mgrScope==='kontinent'?mgrContinent : 'Weltweit'; }
+        function mgrRender(){
+            // Scope-Bar
+            const sb=document.getElementById('saMgrScope');
+            if(sb) sb.innerHTML=[['land','🗺️ Land'],['kontinent','🌍 Kontinent'],['welt','🪐 Weltweit']].map(([k,l])=>
+                `<button class="${k===mgrScope?'on':''}" onclick="mgrSetScope('${k}')">${l}</button>`).join('');
+            // Place-Dropdown
+            const pe=document.getElementById('saMgrPlace');
+            if(pe){
+                if(mgrScope==='land'){ const mine=saMyCountries(); if(!mgrCountry&&mine.length)mgrCountry=mine[0].name;
+                    pe.style.display=''; pe.innerHTML=`<select onchange="mgrPickCountry(this.value)">`+mine.map(c=>`<option value="${escapeHtml(c.name)}" ${c.name===mgrCountry?'selected':''}>${escapeHtml(c.name)} · ${c.n} Arten</option>`).join('')+`</select>`;
+                } else if(mgrScope==='kontinent'){ const cs=saContinentList(); if(!mgrContinent&&cs.length)mgrContinent=cs[0].name;
+                    pe.style.display=''; pe.innerHTML=`<select onchange="mgrPickContinent(this.value)">`+cs.map(c=>`<option value="${escapeHtml(c.name)}" ${c.name===mgrContinent?'selected':''}>${escapeHtml(c.name)} · ${c.n} Arten</option>`).join('')+`</select>`;
+                } else { pe.style.display='none'; pe.innerHTML=''; }
+            }
+            mgrRenderBody();
+        }
+        function mgrList(){
+            const fams=saAlbumsForContext(mgrScope, mgrCountry, mgrContinent);
+            const place=mgrPlace();
+            let out=fams.filter(a=>{
+                const cur=saIsCurated(mgrScope, place, a.famId);
+                const rej=saIsRejected(mgrScope, place, a.famId);
+                return mgrTab==='neu' ? (!cur && !rej) : (rej);
+            });
+            if(mgrSearch) out=out.filter(a=>String(a.famName).toLowerCase().includes(mgrSearch));
+            out.sort((a,b)=>b.have-a.have);
+            return out;
+        }
+        function mgrRenderBody(){
+            const body=document.getElementById('saMgrBody'); if(!body) return;
+            // Zähler
+            const fams=saAlbumsForContext(mgrScope, mgrCountry, mgrContinent), place=mgrPlace();
+            const nNew=fams.filter(a=>!saIsCurated(mgrScope,place,a.famId)&&!saIsRejected(mgrScope,place,a.famId)).length;
+            const nRej=fams.filter(a=>saIsRejected(mgrScope,place,a.famId)).length;
+            const cn=document.getElementById('saMgrCnew'); if(cn)cn.textContent=nNew;
+            const cr=document.getElementById('saMgrCrej'); if(cr)cr.textContent=nRej;
+            document.getElementById('saMgrTnew').classList.toggle('on',mgrTab==='neu');
+            document.getElementById('saMgrTrej').classList.toggle('on',mgrTab==='abgelehnt');
+            const list=mgrList();
+            if(!list.length){ body.innerHTML=`<div class="sa-mgr-empty">${mgrTab==='neu'?(mgrSearch?'Kein Treffer.':'Keine offenen Vorschläge für '+escapeHtml(place)+'. 🎉'):'Keine abgelehnten Vorschläge.'}</div>`; return; }
+            const tgt=saScopeTargetsFor(mgrCountry, mgrContinent);
+            body.innerHTML=list.slice(0,300).map(a=>{
+                const emo=saGemoji(a.group), col=((typeof taxaConfig!=='undefined'&&taxaConfig[a.group]||{}).color)||'#4a7c42';
+                const cover=a.topImg||a.cover;
+                const pic=cover?`<img class="pic" src="${cover}" alt="">`:`<div class="pic" style="display:grid;place-items:center;font-size:26px;background:${col}">${emo}</div>`;
+                // Scope-Chips: Standard aktiver Scope an; bereits vorhandene markiert
+                const chips=[['land',tgt.land,'🗺️'],['kontinent',tgt.kontinent,'🌍'],['welt',tgt.welt,'🪐']].filter(x=>x[1]).map(([k,t,e])=>{
+                    const exists=saIsCurated(k,t.place,a.famId);
+                    const on=(k===mgrScope && !exists);
+                    return `<button class="sc ${on?'on':''} ${exists?'exists':''}" data-k="${k}" ${exists?'disabled':`onclick="mgrTogChip(this)"`}><span class="chk">✓</span>${e} ${escapeHtml(k==='welt'?'Welt':t.place)}${exists?' ✓':''}</button>`;
+                }).join('');
+                const acts = mgrTab==='neu'
+                    ? `<button class="b ok" onclick="mgrCreate(${a.famId},this)">＋ Anlegen</button><button class="b no" onclick="mgrReject(${a.famId})">Ablehnen</button>`
+                    : `<button class="b ok" onclick="mgrUnreject(${a.famId})">Doch anlegen</button>`;
+                return `<div class="sa-sug ${mgrTab==='abgelehnt'?'rej':''}" data-fam="${a.famId}" data-name="${escapeHtml(a.famName)}" data-group="${escapeHtml(a.group||'')}">${pic}`
+                    +`<div class="mid"><div class="fn">${escapeHtml(a.famName)}</div><div class="meta">${(taxaConfig[a.group]||{}).name||a.group||''} · du hast ${a.have} Arten</div><div class="scopes">${chips}</div></div><div class="acts">${acts}</div></div>`;
+            }).join('') + (list.length>300?`<div class="sa-mgr-empty">… ${list.length-300} weitere (suchen zum Eingrenzen)</div>`:'');
+        }
+        function saScopeTargetsFor(country, continent){
+            const cont=(continent)||(typeof COUNTRY_META!=='undefined'&&COUNTRY_META[country]?COUNTRY_META[country][1]:null);
+            return {
+                land: country?{scope:'land',place:country,placeId:(saMyCountries().find(c=>c.name===country)||{}).id||null}:null,
+                kontinent:(cont&&SA_CONT_PID[cont])?{scope:'kontinent',place:cont,placeId:SA_CONT_PID[cont]}:null,
+                welt:{scope:'welt',place:'Weltweit',placeId:'world'}
+            };
+        }
+        function mgrTogChip(b){ b.classList.toggle('on'); }
+        function mgrCreate(famId, btn){
+            const row=btn.closest('.sa-sug'); if(!row) return;
+            const famName=row.dataset.name, group=row.dataset.group;
+            const tgt=saScopeTargetsFor(mgrCountry, mgrContinent);
+            const chosen=[...row.querySelectorAll('.sc.on:not(.exists)')].map(c=>c.dataset.k);
+            const scopes=chosen.length?chosen:[mgrScope];
+            const names=[];
+            scopes.forEach(k=>{ const t=tgt[k]; if(t && !saIsCurated(k,t.place,famId)){ saCurated.push({scope:k,place:t.place,placeId:t.placeId,famId,famName,group}); names.push(t.place); }
+                // aus Abgelehnt entfernen
+                saRejected=saRejected.filter(r=>!(r.scope===k && r.place===(t?t.place:'') && r.famId===famId)); });
+            saSaveCurated(); saAlbumsCache={};
+            saMgrToast('✓ Album angelegt: '+famName+' ('+names.join(', ')+')');
+            mgrRenderBody();
+            if(document.getElementById('tab-sammelalben').classList.contains('active')) saRenderGrid();
+        }
+        function mgrReject(famId){
+            const place=mgrPlace();
+            if(!saIsRejected(mgrScope,place,famId)) saRejected.push({scope:mgrScope,place,famId});
+            saSaveCurated(); mgrRenderBody();
+        }
+        function mgrUnreject(famId){
+            const place=mgrPlace();
+            saRejected=saRejected.filter(r=>!(r.scope===mgrScope && r.place===place && r.famId===famId));
+            saSaveCurated(); mgrRenderBody();
+        }
+        function saMgrToast(msg){
+            let t=document.getElementById('saMgrToast');
+            if(!t){ t=document.createElement('div'); t.id='saMgrToast'; t.className='sa-mgr-toast'; document.body.appendChild(t); }
+            t.textContent=msg; t.style.display='block'; clearTimeout(window._saMgrT); window._saMgrT=setTimeout(()=>t.style.display='none',2600);
+        }
+
         let saListSearchT = null;
 
         function saSetSearch(q){ saSearch = (q||'').trim().toLowerCase(); saRenderGrid(); }
@@ -10428,11 +10630,8 @@
         function saRenderFav(){
             const row = document.getElementById('saLandRow'), nEl = document.getElementById('saLandN'); if(!row) return;
             row.className = 'sa-row';
-            const parts = [];
-            saLists.forEach(l => parts.push(saListCardHTML(l)));
-            saFavs.filter(r => r.type==='album').forEach(r => parts.push(saFavAlbumCardHTML(r)));
-            row.innerHTML = parts.join('') || `<div class="sa-empty">Noch keine Favoriten. Markiere ein Album mit ★ – oder leg oben eine eigene Liste an.</div>`;
-            if (nEl) nEl.textContent = `${saLists.length} Listen · ${saFavs.filter(r=>r.type==='album').length} Favoriten`;
+            row.innerHTML = saLists.map(l => saListCardHTML(l)).join('') || `<div class="sa-empty">Noch keine eigenen Listen. Leg eine an (z. B. „Nacktkiemer") – auch Gruppen hinzufügbar.</div>`;
+            if (nEl) nEl.textContent = `${saLists.length} Listen`;
         }
         function saFavAlbumCardHTML(r){
             const emo = saGemoji(r.group);
