@@ -10709,27 +10709,32 @@
             const name = (prompt('Name der neuen Liste:', '') || '').trim();
             if (!name) return;
             const id = 'L' + (saNowTs() || Math.floor(Math.random()*1e9)) + Math.floor(Math.random()*1000);
-            saLists.unshift({ id, name, emoji:'📋', species: [] });
-            saSave(SA_LIST_KEY, saLists); saRenderFav(); saEditList(id);
+            saLists.unshift({ id, name, emoji:'📋', species: [], clades: [], blocks: [] });
+            saSave(SA_LIST_KEY, saLists); saRenderOwnShelf(); saEditList(id);
         }
         function saDeleteList(id){
             if (!confirm('Liste wirklich löschen?')) return;
             saLists = saLists.filter(l => l.id !== id); saSave(SA_LIST_KEY, saLists);
             const ov = document.getElementById('saListOv'); if(ov) ov.style.display='none';
-            saRenderFav();
+            saRenderOwnShelf();
         }
         async function saOpenList(id){
             const l = saLists.find(x => x.id === id); if(!l) return;
             const ov = saEnsureBookOverlay(); ov.style.display = 'flex';
             const album = { famName:l.name, group:null, Y:null, total:null, fillable:false, have:l.species.length, got:l.species, trophy:true };
-            const hasClade = !!(l.clades && l.clades.length);
-            saBook = { album, place:'Eigene Liste', listId:id, got: l.species.map(s => ({ id:s.id, name:s.name, sci:s.sci, img:s.img })), miss: [], loading: hasClade };
+            const blocks = l.blocks || [];
+            const hasRemote = !!((l.clades && l.clades.length) || blocks.length);
+            saBook = { album, place:'Eigenes Album', listId:id, got: l.species.map(s => ({ id:s.id, name:s.name, sci:s.sci, img:s.img })), miss: [], loading: hasRemote };
             saBookPage = 0; saRenderBook();
-            if (!hasClade) return;
+            if (!hasRemote) return;
             const owned = saOwnedGlobal();
             const seen = new Set(); const rows = []; let total = 0;
-            for (const cid of l.clades){
+            for (const cid of (l.clades||[])){
                 const res = await saFetchChecklist('world', cid);
+                if (res){ total += (res.total || res.rows.length); for (const t of res.rows){ if (!seen.has(t.id)){ seen.add(t.id); rows.push(t); } } }
+            }
+            for (const b of blocks){
+                const res = await saFetchChecklist(b.placeId||'world', b.cladeId);
                 if (res){ total += (res.total || res.rows.length); for (const t of res.rows){ if (!seen.has(t.id)){ seen.add(t.id); rows.push(t); } } }
             }
             if (rows.length){
@@ -10763,25 +10768,74 @@
         }
         let saEditListId = null, saListResults = [], saCladeResults = [];
         const SA_RANK_DE = {kingdom:'Reich',phylum:'Stamm',subphylum:'Unterstamm',class:'Klasse',subclass:'Unterklasse',infraclass:'Teilklasse',superorder:'Überordnung',order:'Ordnung',suborder:'Unterordnung',infraorder:'Teilordnung',superfamily:'Überfamilie',epifamily:'Epifamilie',family:'Familie',subfamily:'Unterfamilie',tribe:'Tribus',subtribe:'Untertribus',genus:'Gattung'};
+        // ===== Ort-Blöcke für freie Alben =====
+        let saBlkScope='land', saBlkCountry=null, saBlkContinent=null, saBlkResults=[], saBlkSearchT=null;
+        function saBlkPlace(){ return saBlkScope==='land'?saBlkCountry : saBlkScope==='kontinent'?saBlkContinent : 'Weltweit'; }
+        function saBlkPlaceId(){
+            if(saBlkScope==='welt') return 'world';
+            if(saBlkScope==='kontinent') return SA_CONT_PID[saBlkContinent]||null;
+            return (saMyCountries().find(c=>c.name===saBlkCountry)||{}).id||null;
+        }
+        function saBlkSetScope(sc){ saBlkScope=sc; saBlkResults=[]; saRenderListEditor(); }
+        function saBlkPickCountry(n){ saBlkCountry=n; saRenderListEditor(); }
+        function saBlkPickCont(n){ saBlkContinent=n; saRenderListEditor(); }
+        function saBlkSearchInput(q){
+            clearTimeout(saBlkSearchT);
+            saBlkSearchT=setTimeout(()=>{
+                const s=(q||'').trim().toLowerCase();
+                if(s.length<2){ saBlkResults=[]; saRenderListEditor(); const i=document.getElementById('saBlkSearch'); if(i)i.value=q; return; }
+                let r=[];
+                if(typeof cladeIndex!=='undefined') r=cladeIndex.filter(c=>c.species&&c.species.size>=1&&(String(c.de||'').toLowerCase().includes(s)||String(c.name||'').toLowerCase().includes(s))).sort((a,b)=>b.species.size-a.species.size).slice(0,8).map(c=>({id:c.id,label:c.de||c.name,rank:c.rank,n:c.species.size,emoji:c.emoji,group:(c.iconic||null)}));
+                saBlkResults=r; saRenderListEditor(); const i=document.getElementById('saBlkSearch'); if(i){i.focus();i.value=q;}
+            },180);
+        }
+        async function saBlkPlaceIdResolve(){
+            let pid=saBlkPlaceId();
+            if(pid==null && saBlkScope==='land' && saBlkCountry && typeof saResolvePlaceId==='function'){ pid=await saResolvePlaceId(saBlkCountry); }
+            return pid;
+        }
+        async function saListAddBlock(cladeId){
+            const l=saLists.find(x=>x.id===saEditListId); if(!l)return;
+            l.blocks=l.blocks||[];
+            const hit=saBlkResults.find(x=>x.id===cladeId); if(!hit)return;
+            const pid=await saBlkPlaceIdResolve();
+            const place=saBlkPlace();
+            if(l.blocks.some(b=>b.cladeId===cladeId && b.place===place)) return;
+            l.blocks.push({cladeId, label:hit.label, group:hit.group, emoji:hit.emoji, scope:saBlkScope, place, placeId:pid});
+            saSave(SA_LIST_KEY, saLists); saBlkResults=[]; saRenderListEditor();
+        }
+        function saListRemoveBlock(i){ const l=saLists.find(x=>x.id===saEditListId); if(!l||!l.blocks)return; l.blocks.splice(i,1); saSave(SA_LIST_KEY,saLists); saRenderListEditor(); }
         function saRenderListEditor(){
             const l = saLists.find(x => x.id === saEditListId); if(!l) return;
+            l.blocks = l.blocks || [];
             const inner = document.getElementById('saListInner'); if(!inner) return;
-            const chips = l.species.map(s => `<div style="display:flex;align-items:center;gap:7px;background:rgba(0,0,0,.25);border:1px solid var(--border);border-radius:999px;padding:4px 6px 4px 10px;font-size:.82rem">${s.img?`<img src="${s.img}" style="width:20px;height:20px;border-radius:50%;object-fit:cover">`:''}<span>${escapeHtml(s.name)}</span><button onclick="saListRemove(${s.id})" style="border:none;background:none;color:#e0654f;cursor:pointer;font-size:1rem;line-height:1">✕</button></div>`).join('') || '<span style="color:var(--text-muted);font-size:.85rem">Noch keine Arten. Unten suchen und hinzufügen.</span>';
-            const cladeRes = saCladeResults.map(c => `<div onclick="saListAddClade(${c.id})" style="display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:9px;cursor:pointer;background:rgba(155,204,95,.12);border:1px solid var(--border-strong)"><span style="width:26px;text-align:center;font-size:1.15em">${c.emoji||'🌿'}</span><div style="flex:1;min-width:0"><div style="font-size:.85rem;color:var(--text);font-weight:700">${escapeHtml(c.label)}</div><div style="font-size:.72rem;color:var(--text-muted)">${(SA_RANK_DE[c.rank]||c.rank||'Gruppe')} · ${c.n} deiner Arten</div></div><span style="color:var(--accent);font-weight:800;white-space:nowrap">＋ Alle ${c.n}</span></div>`).join('');
+            const chips = l.species.map(s => `<div style="display:flex;align-items:center;gap:7px;background:rgba(0,0,0,.25);border:1px solid var(--border);border-radius:999px;padding:4px 6px 4px 10px;font-size:.82rem">${s.img?`<img src="${s.img}" style="width:20px;height:20px;border-radius:50%;object-fit:cover">`:''}<span>${escapeHtml(s.name)}</span><button onclick="saListRemove(${s.id})" style="border:none;background:none;color:#e0654f;cursor:pointer;font-size:1rem;line-height:1">✕</button></div>`).join('');
+            const blockChips = l.blocks.map((b,i)=>{ const se=b.scope==='land'?'🗺️':b.scope==='kontinent'?'🌍':'🪐'; return `<div style="display:flex;align-items:center;gap:7px;background:rgba(155,204,95,.12);border:1px solid var(--border-strong);border-radius:999px;padding:4px 6px 4px 10px;font-size:.82rem"><span>${b.emoji||'🌿'} <b>${escapeHtml(b.label)}</b> · ${se} ${escapeHtml(b.place)}</span><button onclick="saListRemoveBlock(${i})" style="border:none;background:none;color:#e0654f;cursor:pointer;font-size:1rem;line-height:1">✕</button></div>`; }).join('');
+            const allChips = (blockChips + chips) || '<span style="color:var(--text-muted);font-size:.85rem">Noch leer. Unten Arten, Gruppen oder Ort-Blöcke hinzufügen.</span>';
             const res = saListResults.map(s => `<div onclick="saListAdd(${s.id})" style="display:flex;align-items:center;gap:9px;padding:7px 10px;border-radius:9px;cursor:pointer;background:rgba(0,0,0,.2)">${s.img?`<img src="${s.img}" style="width:26px;height:26px;border-radius:50%;object-fit:cover">`:'<span style="width:26px;text-align:center">🔖</span>'}<div style="flex:1;min-width:0"><div style="font-size:.85rem;color:var(--text)">${escapeHtml(s.name)}</div><div style="font-size:.72rem;font-style:italic;color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(s.sci)}</div></div><span style="color:var(--accent);font-weight:800">＋</span></div>`).join('');
+            // Ort-Block-Bereich
+            const scopeBtns=[['land','🗺️ Land'],['kontinent','🌍 Kontinent'],['welt','🪐 Weltweit']].map(([k,lb])=>`<button onclick="saBlkSetScope('${k}')" style="font:inherit;font-weight:700;font-size:.8rem;padding:6px 11px;border-radius:8px;cursor:pointer;border:1px solid var(--border);background:${k===saBlkScope?'linear-gradient(135deg,var(--accent),#4a7c42)':'rgba(0,0,0,.25)'};color:${k===saBlkScope?'#10231a':'var(--text-secondary)'}">${lb}</button>`).join('');
+            let placeSel='';
+            if(saBlkScope==='land'){ const mine=saMyCountries(); if(!saBlkCountry&&mine.length)saBlkCountry=mine[0].name; placeSel=`<select onchange="saBlkPickCountry(this.value)" style="font:inherit;font-size:.82rem;color:var(--text);background:rgba(0,0,0,.25);border:1px solid var(--border-strong);border-radius:8px;padding:7px 10px">`+mine.map(c=>`<option ${c.name===saBlkCountry?'selected':''}>${escapeHtml(c.name)}</option>`).join('')+`</select>`; }
+            else if(saBlkScope==='kontinent'){ const cs=saContinentList(); if(!saBlkContinent&&cs.length)saBlkContinent=cs[0].name; placeSel=`<select onchange="saBlkPickCont(this.value)" style="font:inherit;font-size:.82rem;color:var(--text);background:rgba(0,0,0,.25);border:1px solid var(--border-strong);border-radius:8px;padding:7px 10px">`+cs.map(c=>`<option ${c.name===saBlkContinent?'selected':''}>${escapeHtml(c.name)}</option>`).join('')+`</select>`; }
+            const blkRes=saBlkResults.map(c=>`<div onclick="saListAddBlock(${c.id})" style="display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:9px;cursor:pointer;background:rgba(155,204,95,.12);border:1px solid var(--border-strong)"><span style="width:26px;text-align:center;font-size:1.15em">${c.emoji||'🌿'}</span><div style="flex:1;min-width:0"><div style="font-size:.85rem;color:var(--text);font-weight:700">${escapeHtml(c.label)}</div><div style="font-size:.72rem;color:var(--text-muted)">${(SA_RANK_DE[c.rank]||c.rank||'Gruppe')} · als Ort-Block in ${escapeHtml(saBlkPlace())}</div></div><span style="color:var(--accent);font-weight:800;white-space:nowrap">＋ Block</span></div>`).join('');
             inner.innerHTML = `
               <div style="display:flex;align-items:center;gap:10px;padding:16px 18px;border-bottom:1px solid var(--border)">
                 <span style="font-size:1.4rem">${l.emoji||'📋'}</span>
                 <input id="saListName" value="${escapeHtml(l.name)}" onchange="saListRename(this.value)" style="flex:1;font-family:'Playfair Display',serif;font-size:1.15rem;font-weight:700;color:var(--text);background:transparent;border:none;border-bottom:1px solid var(--border);padding:4px 2px">
-                <button onclick="saDeleteList('${l.id}')" title="Liste löschen" style="border:none;background:rgba(200,60,60,.2);color:#e0897a;border-radius:8px;padding:6px 10px;cursor:pointer">🗑</button>
-                <button onclick="document.getElementById('saListOv').style.display='none';saRenderFav()" style="border:none;background:rgba(0,0,0,.3);color:var(--text);border-radius:8px;padding:6px 11px;cursor:pointer">Fertig</button>
+                <button onclick="saDeleteList('${l.id}')" title="Album löschen" style="border:none;background:rgba(200,60,60,.2);color:#e0897a;border-radius:8px;padding:6px 10px;cursor:pointer">🗑</button>
+                <button onclick="document.getElementById('saListOv').style.display='none';renderSammelalben()" style="border:none;background:rgba(0,0,0,.3);color:var(--text);border-radius:8px;padding:6px 11px;cursor:pointer">Fertig</button>
               </div>
               <div style="padding:14px 18px;overflow:auto">
-                <div style="font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--text-muted);font-weight:700;margin-bottom:8px">In der Liste (${l.species.length})</div>
-                <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px">${chips}</div>
-                <div style="font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--text-muted);font-weight:700;margin-bottom:8px">Art oder Gruppe hinzufügen</div>
-                <input id="saListSearch" placeholder="Art oder Gruppe suchen (z. B. Nacktkiemer)…" oninput="saListSearchInput(this.value)" style="width:100%;font:inherit;font-size:.9rem;color:var(--text);background:rgba(0,0,0,.25);border:1px solid var(--border-strong);border-radius:9px;padding:9px 12px;margin-bottom:10px">
-                <div style="display:flex;flex-direction:column;gap:6px">${cladeRes}${res}${(!cladeRes && !res) ? '<span style="color:var(--text-muted);font-size:.82rem">Tippe mind. 2 Buchstaben …</span>' : ''}</div>
+                <div style="font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--text-muted);font-weight:700;margin-bottom:8px">In diesem Album</div>
+                <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px">${allChips}</div>
+                <div style="font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--accent-light);font-weight:700;margin-bottom:8px">① Ort-Block hinzufügen <span style="color:var(--text-muted);font-weight:400;text-transform:none">– Gruppe an einem Ort, mit ausgegrauten fehlenden</span></div>
+                <div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:9px">${scopeBtns}${placeSel}</div>
+                <input id="saBlkSearch" placeholder="Gruppe/Familie suchen (z. B. Reiher)…" oninput="saBlkSearchInput(this.value)" style="width:100%;font:inherit;font-size:.9rem;color:var(--text);background:rgba(0,0,0,.25);border:1px solid var(--border-strong);border-radius:9px;padding:9px 12px;margin-bottom:8px">
+                <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:18px">${blkRes}</div>
+                <div style="font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--text-muted);font-weight:700;margin-bottom:8px">② Einzelne Art hinzufügen</div>
+                <input id="saListSearch" placeholder="Art suchen…" oninput="saListSearchInput(this.value)" style="width:100%;font:inherit;font-size:.9rem;color:var(--text);background:rgba(0,0,0,.25);border:1px solid var(--border-strong);border-radius:9px;padding:9px 12px;margin-bottom:8px">
+                <div style="display:flex;flex-direction:column;gap:6px">${res || '<span style="color:var(--text-muted);font-size:.82rem">Tippe mind. 2 Buchstaben …</span>'}</div>
               </div>`;
         }
         function saListRename(v){ const l = saLists.find(x=>x.id===saEditListId); if(l){ l.name=(v||'').trim()||l.name; saSave(SA_LIST_KEY,saLists); } }
