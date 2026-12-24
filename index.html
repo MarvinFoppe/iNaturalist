@@ -3541,6 +3541,7 @@
       #tab-sammelalben .sa-sp .ct{font-family:var(--pmono);font-size:7px;opacity:.9;margin-top:5px;position:relative;z-index:1;white-space:nowrap}
       #tab-sammelalben .sa-sp .star{position:absolute;top:3px;left:50%;transform:translateX(-50%);font-size:11px;z-index:3;cursor:pointer;color:rgba(255,255,255,.4)}
       #tab-sammelalben .sa-sp .star.on{color:#f0cf63}
+      #tab-sammelalben .sa-sp .sp-flag{position:absolute;top:3px;left:4px;font-size:12px;z-index:3;filter:drop-shadow(0 1px 1px rgba(0,0,0,.5))}
       #tab-sammelalben .sa-row.sa-spread{display:grid;grid-template-columns:repeat(auto-fill,minmax(186px,1fr));gap:18px;align-items:stretch;overflow:visible;min-height:0;padding:10px 8px 8px}
       #tab-sammelalben .sa-row.sa-spread + .sa-board{display:none}
       #tab-sammelalben .sa-cat{display:none;margin-top:14px}
@@ -9900,7 +9901,7 @@
         // Scope-Helfer
         function saContinentOf(o){ return (typeof COUNTRY_META !== 'undefined' && COUNTRY_META[o.country] && COUNTRY_META[o.country][1]) || null; }
         function saActivePid(){ return saScope==='land' ? saCountryId : saScope==='kontinent' ? (SA_CONT_PID[saContinent]||null) : (saScope==='welt' ? 'world' : null); }
-        function saActiveName(){ return saScope==='land' ? (saCountry||'') : saScope==='kontinent' ? (saContinent||'') : 'Weltweit'; }
+        function saActiveName(){ return saScope==='land' ? (saCountry==='__ALL__'?'Alle Länder':(saCountry||'')) : saScope==='kontinent' ? (saContinent||'') : 'Weltweit'; }
         function saActiveKey(){ return saScope + ':' + saActiveName(); }
         function saMatch(o){ if (saScope==='land') return o.country===saCountry; if (saScope==='kontinent') return saContinentOf(o)===saContinent; return true; }
         function saIsTrophy(){ return saScope==='welt'; }
@@ -10253,10 +10254,10 @@
                 return;
             }
             mine = mine || saMyCountries();
-            el.innerHTML = mine.length ? `<select class="sa-sort sa-place" onchange="saPickCountryByName(this.value)">` + mine.map(c =>
-                `<option value="${escapeHtml(c.name)}" ${c.name===saCountry?'selected':''}>${escapeHtml(c.name)} · ${saSpeciesCountIn(c.name)} Arten</option>`).join('') + `</select>` : `<div style="color:var(--text-muted)">Keine Länder mit erkannten Orten gefunden.</div>`;
+            el.innerHTML = mine.length ? `<select class="sa-sort sa-place" onchange="saPickCountryByName(this.value)"><option value="__ALL__" ${saCountry==='__ALL__'?'selected':''}>🌐 Alle Länder</option>` + mine.map(c =>
+                `<option value="${escapeHtml(c.name)}" ${c.name===saCountry?'selected':''}>${saFlagOf(c.name)} ${escapeHtml(c.name)} · ${saSpeciesCountIn(c.name)} Arten</option>`).join('') + `</select>` : `<div style="color:var(--text-muted)">Keine Länder mit erkannten Orten gefunden.</div>`;
         }
-        async function saPickCountryByName(name){ const c = saMyCountries().find(x=>x.name===name); if(!c) return; saCountry=c.name; saFGroup='Alle'; saCountryId = c.id || await saResolvePlaceId(name); saRenderGroupChips(); saRenderGrid(); }
+        async function saPickCountryByName(name){ if(name==='__ALL__'){ saCountry='__ALL__'; saCountryId=null; saFGroup='Alle'; saRenderGroupChips(); saRenderGrid(); return; } const c = saMyCountries().find(x=>x.name===name); if(!c) return; saCountry=c.name; saFGroup='Alle'; saCountryId = c.id || await saResolvePlaceId(name); saRenderGroupChips(); saRenderGrid(); }
 
         function saPickCountry(id, name){ saCountry = name; saCountryId = id; saFGroup = 'Alle'; saRenderChips(); saRenderGroupChips(); saRenderGrid(); }
         function saPickContinent(name){ saContinent = name; saFGroup = 'Alle'; saRenderChips(); saRenderGroupChips(); saRenderGrid(); }
@@ -10267,8 +10268,9 @@
             const row = document.getElementById('saLandRow'), nEl = document.getElementById('saLandN'), note = document.getElementById('saCount'); if(!row) return;
             if (saScope === 'favoriten'){ saRenderFav(); return; }
             row.className = (saLandView==='cover') ? 'sa-row sa-spread' : 'sa-row';
-            if (saScope !== 'welt' && !saActiveName()){ row.innerHTML = `<div class="sa-empty">Wähle oben ${saScope==='kontinent'?'einen Kontinent':'ein Land'}.</div>`; if(nEl) nEl.textContent=''; if(note) note.textContent=''; return; }
-            let albums = saAlbumsFor().slice().filter(a => saIsCurated(saScope, saActiveName(), a.famId));
+            const allLands = (saScope==='land' && saCountry==='__ALL__');
+            if (saScope !== 'welt' && !allLands && !saActiveName()){ row.innerHTML = `<div class="sa-empty">Wähle oben ${saScope==='kontinent'?'einen Kontinent':'ein Land'}.</div>`; if(nEl) nEl.textContent=''; if(note) note.textContent=''; return; }
+            let albums = allLands ? saAlbumsAllLands() : saAlbumsFor().slice().filter(a => saIsCurated(saScope, saActiveName(), a.famId));
             if (saFGroup !== 'Alle') albums = albums.filter(a => saGroupName(a) === saFGroup);
             if (saSearch) albums = albums.filter(a => String(a.famName).toLowerCase().includes(saSearch) || (a.got||[]).some(o => String(o.name||'').toLowerCase().includes(saSearch)));
             albums = albums.filter(a => !a.hidden);
@@ -10322,8 +10324,11 @@
             const w = L > 14 ? 58 : L > 11 ? 52 : 46;
             const fs = L > 16 ? '.66rem' : L > 13 ? '.72rem' : L > 10 ? '.78rem' : '.82rem';
             const trophm = (!a.fillable && a.total) ? '<span class="trophm" title="Zu viele Arten für Lücken – Übersicht">🏆</span>' : '';
-            return `<div class="sa-sp ${done?'full':''}" style="width:${w}px;background:linear-gradient(90deg,${col},${c2} 45%,${col})" title="${escapeHtml(a.famName)}" onclick="saOpenBook(${a.famId})">
-                <span class="star ${fav?'on':''}" title="Favorit" onclick="event.stopPropagation();saToggleFavAlbum(${a.famId})">★</span>${trophm}
+            const flag = (saScope==='land') ? saFlagOf(a.place||saCountry) : '';
+            const flagEl = flag ? `<div class="sp-flag" title="${escapeHtml(a.place||saCountry||'')}">${flag}</div>` : '';
+            const openArg = a.place ? `saOpenBookForRef(${a.placeId==null?'null':a.placeId}, ${JSON.stringify(a.place)}, ${a.famId}, ${JSON.stringify(a.famName)}, ${JSON.stringify(a.group)}, undefined)` : `saOpenBook(${a.famId})`;
+            return `<div class="sa-sp ${done?'full':''}" style="width:${w}px;background:linear-gradient(90deg,${col},${c2} 45%,${col})" title="${escapeHtml(a.famName)}${a.place?(' · '+a.place):''}" onclick="${openArg}">
+                <span class="star on" title="Album entfernen" onclick="event.stopPropagation();saRemoveCuratedAt(${a.famId}, ${a.place?JSON.stringify(a.place):'null'})">✕</span>${trophm}${flagEl}
                 ${med}<div class="ttl" style="font-size:${fs}">${escapeHtml(a.famName)}</div><div class="ct">${ct}</div></div>`;
         }
 
@@ -10427,7 +10432,8 @@
         let saPrefetchRun = false;
         async function saPrefetchY(albums){
             const pid = saActivePid();
-            if (saPrefetchRun || !pid) return;
+            const allLandsP = (saScope==='land' && saCountry==='__ALL__');
+            if (saPrefetchRun || (!pid && !allLandsP)) return;
             const todo = albums.filter(a => a.total == null);
             if (!todo.length) return;
             saPrefetchRun = true;
@@ -10438,8 +10444,9 @@
             async function worker(){
                 while (i < todo.length){
                     const a = todo[i++];
-                    let res = await saFetchChecklist(pid, a.famId);
-                    if (!res){ await new Promise(r => setTimeout(r, 450)); res = await saFetchChecklist(pid, a.famId); }
+                    const apid = a.placeId!=null ? a.placeId : pid; if(apid==null){ a.total=a.have; continue; }
+                    let res = await saFetchChecklist(apid, a.famId);
+                    if (!res){ await new Promise(r => setTimeout(r, 450)); res = await saFetchChecklist(apid, a.famId); }
                     if (res){
                         const chk = res.rows.filter(t => t.c >= 8 || owned.has(t.id));
                         const Y = chk.length;
@@ -10568,6 +10575,7 @@
         function saIsRejected(scope, place, famId){ return saRejected.some(r => r.scope===scope && r.place===place && r.famId===famId); }
         function saSaveCurated(){ saSaveRaw(SA_CUR_KEY, saCurated); saSaveRaw(SA_REJ_KEY, saRejected); saSchedulePush(); }
         function saRemoveCurated(famId){ const scope=saScope, place=saActiveName(); saCurated=saCurated.filter(c=>!(c.scope===scope&&c.place===place&&c.famId===famId)); saSaveCurated(); saRenderGrid(); }
+        function saRemoveCuratedAt(famId, place){ const scope=saScope; const pl=place||saActiveName(); saCurated=saCurated.filter(c=>!(c.scope===scope&&c.place===pl&&c.famId===famId)); saSaveCurated(); saRenderGrid(); }
         let saOwnGroupCache=null;
         function saOwnGroupMap(){ if(saOwnGroupCache) return saOwnGroupCache; const m={}; for(const o of (allObservations||[])){ if(o.quality==='research'&&o.taxonId&&!m[o.taxonId]) m[o.taxonId]=o.taxon; } saOwnGroupCache=m; return m; }
         function saListGroup(l){ if(l.group) return l.group; const gm=saOwnGroupMap(); const cnt={}; (l.species||[]).forEach(s=>{ const g=gm[s.id]; if(g) cnt[g]=(cnt[g]||0)+1; }); (l.blocks||[]).forEach(b=>{ if(b.group) cnt[b.group]=(cnt[b.group]||0)+1; }); let best=null,bn=0; for(const g in cnt){ if(cnt[g]>bn){ bn=cnt[g]; best=g; } } return best; }
@@ -10587,6 +10595,22 @@
             let arr=[]; try { arr=saBuildAlbums(); } catch(e){}
             saScope=os; saCountry=oc; saContinent=ocont;
             return arr;
+        }
+        let saFlagMap=null;
+        function saFlagOf(country){ if(!country) return ''; if(!saFlagMap){ saFlagMap={}; if(typeof countryDatabase!=='undefined') countryDatabase.forEach(c=>{ if(c.name&&c.flag&&!saFlagMap[c.name]) saFlagMap[c.name]=c.flag; }); } return saFlagMap[country]||''; }
+        function saAlbumsAllLands(){
+            const byLand={};
+            saCurated.filter(c=>c.scope==='land').forEach(c=>{ (byLand[c.place]||(byLand[c.place]=new Set())).add(c.famId); });
+            const myC=(typeof saMyCountries==='function')?saMyCountries():[];
+            const out=[];
+            for(const land in byLand){
+                const want=byLand[land];
+                const fams=saAlbumsForContext('land', land, null);
+                const pid=(myC.find(c=>c.name===land)||{}).id||null;
+                const fl=saFlagOf(land);
+                fams.filter(a=>want.has(a.famId)).forEach(a=>{ a.place=land; a.placeId=pid; a.flag=fl; out.push(a); });
+            }
+            return out;
         }
         // ===== Vorschlags-Manager (Alben anlegen) =====
         let mgrScope='land', mgrCountry=null, mgrContinent=null, mgrTab='neu', mgrSearch='';
