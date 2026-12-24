@@ -3684,7 +3684,7 @@
           <div class="sa-row" id="saLandRow"></div><div class="sa-board"></div>
         </div>
         <div class="sa-shelf">
-          <div class="sa-shelf-lbl"><span class="e">📋</span><span class="t">Eigene Alben</span><span class="n" id="saOwnN"></span></div>
+          <div class="sa-shelf-lbl"><span class="e">📋</span><span class="t">Individuelle Alben</span><span class="n" id="saOwnN"></span></div>
           <div class="sa-row" id="saOwnRow"></div><div class="sa-board"></div>
         </div>
       </div></div>
@@ -10137,6 +10137,25 @@
             if (!list.length) return;
             saShowRewardSuggest(list);
         }
+        async function saReplayRewards(n){
+            n = n || 9;
+            // neueste Arten nach Upload-/Beobachtungsdatum
+            const latest = {};
+            for (const o of (allObservations||[])){
+                if (o.quality!=='research' || !o.taxonId || !(o.rankLevel==null||o.rankLevel<=10)) continue;
+                const d = o.created || o.observed_on || o.date || '';
+                if (!latest[o.taxonId] || d > latest[o.taxonId]) latest[o.taxonId] = d;
+            }
+            const ids = Object.keys(latest).map(Number).sort((a,b)=>(latest[b]||'').localeCompare(latest[a]||'')).slice(0, n);
+            const cards = rwRepObsFor(new Set(ids));
+            if (!cards.length){ console.log('saReplayRewards: keine Arten gefunden'); return; }
+            const missing = ids.filter(id => rarityCounts[id]===undefined);
+            if (missing.length){ try{ await fetchRarityCounts(missing); }catch(e){} }
+            try{ await Promise.all(cards.map(c=>rwFetchFacts(c.taxonId))); }catch(e){}
+            rewardActive = true;
+            try{ await runRewardFlow(cards); } finally { rewardActive = false; }
+            try{ saRewardSuggest(cards); }catch(e){}
+        }
         function saEnsureRsOverlay(){
             let ov = document.getElementById('saRsOv');
             if (ov) return ov;
@@ -10750,7 +10769,7 @@
                 const c2 = saDarken(col, 0.58);
                 return `<div class="sa-album" style="background:linear-gradient(165deg,${col},${c2})" onclick="saOpenList('${l.id}')">
                     <button class="sa-star on" title="Album bearbeiten" onclick="event.stopPropagation();saEditList('${l.id}')">✎</button>
-                    <span class="wm">${emo}</span><div class="eb">Eigenes Album</div>
+                    <span class="wm">${emo}</span><div class="eb">Individuelles Album</div>
                     <div class="emb">${emo}</div><h3>${escapeHtml(l.name)}</h3>
                     <div class="meter"><div class="pb"><i style="width:40%"></i></div><b>${cnt} Arten</b></div></div>`;
             }
@@ -10824,7 +10843,7 @@
             const album = { famName:l.name, group:null, Y:null, total:null, fillable:false, have:l.species.length, got:l.species, trophy:true };
             const blocks = l.blocks || [];
             const hasRemote = !!((l.clades && l.clades.length) || blocks.length);
-            saBook = { album, place:'Eigenes Album', listId:id, got: l.species.map(s => ({ id:s.id, name:s.name, sci:s.sci, img:s.img })), miss: [], loading: hasRemote };
+            saBook = { album, place:'Individuelles Album', listId:id, got: l.species.map(s => ({ id:s.id, name:s.name, sci:s.sci, img:s.img })), miss: [], loading: hasRemote };
             saBookPage = 0; saRenderBook();
             if (!hasRemote) return;
             const owned = saOwnedGlobal();
