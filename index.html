@@ -3099,7 +3099,14 @@
     </div>
 
     <div id="tab-overview" class="tab-panel active" role="tabpanel" aria-labelledby="tabBtnOverview">
-      <div class="sa-sync-status" style="font-size:.85rem;margin:4px 0 14px;padding:10px 15px;border-radius:11px;background:rgba(0,0,0,.25);border:1px solid var(--border);line-height:1.5"></div>
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:4px 0 14px;padding:10px 15px;border-radius:11px;background:rgba(0,0,0,.25);border:1px solid var(--border)">
+        <div class="sa-sync-status" style="font-size:.85rem;line-height:1.5;flex:1 1 300px"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button style="font:inherit;font-size:.82rem;font-weight:600;color:var(--text);background:rgba(155,204,95,.14);border:1px solid var(--border-strong,rgba(155,204,95,.3));border-radius:9px;padding:8px 13px;cursor:pointer" title="Alle deine Daten (Reisen, Alben, Freunde, Einstellungen) als Datei sichern" onclick="saExportBackup()">💾 Sichern</button>
+          <button style="font:inherit;font-size:.82rem;font-weight:600;color:var(--text);background:rgba(0,0,0,.25);border:1px solid var(--border);border-radius:9px;padding:8px 13px;cursor:pointer" title="Backup-Datei wiederherstellen" onclick="saTriggerImport()">📥 Wiederherstellen</button>
+          <input type="file" id="saBackupFile" accept="application/json,.json" style="display:none" onchange="saImportBackup(this.files[0])">
+        </div>
+      </div>
 
     <style>
     /* ===== Intelligente Übersicht-Suche ===== */
@@ -3682,9 +3689,6 @@
             <select class="sa-sort" id="saTypeSel" onchange="saSetType(this.value)"><option value="Alle">Alle</option><option value="fill">📖 Vollmachbar</option><option value="trophy">🏆 Trophäe</option></select>
             <button class="sa-chip" id="saViewToggle" onclick="saToggleView()">📖 Sammelalben ausbreiten</button>
             <button class="sa-chip" onclick="openMgr()">💡 Alben anlegen</button>
-            <button class="sa-chip" title="Alle deine Daten als Datei sichern" onclick="saExportBackup()">💾 Sichern</button>
-            <button class="sa-chip" title="Backup-Datei wiederherstellen" onclick="saTriggerImport()">📥 Wiederherstellen</button>
-            <input type="file" id="saBackupFile" accept="application/json,.json" style="display:none" onchange="saImportBackup(this.files[0])">
             <button class="sa-chip" id="saCacheAllBtn" onclick="saCacheAll(this)">⬇ Alle Alben cachen</button>
             <span class="sa-cnt" id="saCount"></span>
           </div>
