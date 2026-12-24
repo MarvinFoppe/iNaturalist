@@ -3643,6 +3643,7 @@
     <div id="tab-sammelalben" class="tab-panel" role="tabpanel" aria-labelledby="tabBtnSammelalben">
       <h2 style="font-family:'Playfair Display',serif;color:var(--accent);margin:18px 0 6px">📚 Sammelalben</h2>
       <p class="sa-lede">Ein Zuhause für alle Alben – deine <b>Reisen</b>, deine <b>Monate</b> und neu die <b>Länder-Sammelhefte</b> nach Familien. Aufklappen &amp; durchblättern.</p>
+      <div id="saSyncStatus" style="font-size:.85rem;margin:2px 0 6px;padding:9px 14px;border-radius:10px;background:rgba(0,0,0,.25);border:1px solid var(--border);line-height:1.5"></div>
       <div class="sa-fastfull" id="saFastFull" style="display:none"></div>
       <div class="sa-case"><div class="sa-case-inner">
         <div class="sa-shelf">
@@ -3681,6 +3682,9 @@
             <select class="sa-sort" id="saTypeSel" onchange="saSetType(this.value)"><option value="Alle">Alle</option><option value="fill">📖 Vollmachbar</option><option value="trophy">🏆 Trophäe</option></select>
             <button class="sa-chip" id="saViewToggle" onclick="saToggleView()">📖 Sammelalben ausbreiten</button>
             <button class="sa-chip" onclick="openMgr()">💡 Alben anlegen</button>
+            <button class="sa-chip" title="Alle deine Daten als Datei sichern" onclick="saExportBackup()">💾 Sichern</button>
+            <button class="sa-chip" title="Backup-Datei wiederherstellen" onclick="saTriggerImport()">📥 Wiederherstellen</button>
+            <input type="file" id="saBackupFile" accept="application/json,.json" style="display:none" onchange="saImportBackup(this.files[0])">
             <button class="sa-chip" id="saCacheAllBtn" onclick="saCacheAll(this)">⬇ Alle Alben cachen</button>
             <span class="sa-cnt" id="saCount"></span>
           </div>
@@ -10011,6 +10015,7 @@
 
         async function renderSammelalben(){
             saOwnedGlobalCache = null; saOwnImgCache = null; saOwnGroupCache = null;
+            saRenderSyncStatus();
             if (!saSynced && typeof BACKEND_READY !== 'undefined' && BACKEND_READY) saSyncOnLoad();
             saRenderReiseShelf(); saRenderMonatShelf();
             saRenderScopeBar(); saApplyScopeUI();
@@ -10107,6 +10112,43 @@
             row.innerHTML = months.map(ym => { const p = ym.split('-'); const lbl = abbr[(+p[1])-1] + ' ' + p[0].slice(2);
                 return `<div class="sa-sp" style="width:38px;background:linear-gradient(90deg,#c3b07a,#a8945e 45%,#c3b07a);color:#3a2f12" title="${lbl}" onclick="(typeof openSammelbuch==='function')&&openSammelbuch('${ym}')"><div class="e">📅</div><div class="ttl">${lbl}</div></div>`;
             }).join('') || `<div class="sa-empty">Noch keine Monate.</div>`;
+        }
+        // ===== Backup / Wiederherstellung (geräteübergreifendes Sicherheitsnetz) =====
+        const SA_BACKUP_SKIP = ['inat_observations_cache','inat_nerd_lineage','inat_rarity_counts','inat_places_cache','inat_sa_chk','inat_friend_summary','inat_iucn','inat_sa_cached_all','inat_sa_sync_ts','inat_nerd_kingtotal','inat_landcounter'];
+        function saExportBackup(){
+            const data={};
+            for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(!k||k.indexOf('inat_')!==0) continue; if(SA_BACKUP_SKIP.some(p=>k.indexOf(p)===0)) continue; data[k]=localStorage.getItem(k); }
+            let stamp=''; try{ stamp=new Date().toISOString().slice(0,16).replace(/[:T]/g,'-'); }catch(e){ stamp='backup'; }
+            const payload={ app:'naturblick', v:1, ts:(function(){try{return Date.now();}catch(e){return 0;}})(), user:(typeof USER_ID!=='undefined'?USER_ID:''), count:Object.keys(data).length, data };
+            const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+            const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='naturblick-backup-'+stamp+'.json'; document.body.appendChild(a); a.click(); a.remove();
+            setTimeout(()=>URL.revokeObjectURL(url),2000);
+            if(typeof saMgrToast==='function') saMgrToast('✓ Backup gespeichert ('+Object.keys(data).length+' Einträge)');
+        }
+        function saSyncStatusHtml(){
+            const tok = localStorage.getItem('inat_owner_token');
+            const owner = (typeof isOwnerDevice==='function') ? isOwnerDevice() : false;
+            if (tok && owner) return '<span style="color:var(--accent-light)">✅ <b>Dieses Gerät ist freigeschaltet</b> – deine Reisen, Alben & Freunde werden geräteübergreifend gesichert.</span>';
+            if (owner && !tok) return '<span style="color:var(--gold-strong)">⚠️ Freigeschaltet, aber ohne Upload-Token – einmal mit <code>?owner=&lt;dein Token&gt;</code> öffnen, damit Änderungen hochgeladen werden.</span>';
+            return '<span style="color:#e0897a">⚠️ <b>Dieses Gerät ist NICHT freigeschaltet</b> – Änderungen bleiben nur lokal und werden beim Abgleich evtl. überschrieben. Einmal mit <code>?owner=&lt;dein Token&gt;</code> öffnen.</span>';
+        }
+        function saRenderSyncStatus(){ const el=document.getElementById('saSyncStatus'); if(el) el.innerHTML=saSyncStatusHtml(); }
+        function saTriggerImport(){ const inp=document.getElementById('saBackupFile'); if(inp){ inp.value=''; inp.click(); } }
+        function saImportBackup(file){
+            if(!file) return;
+            const r=new FileReader();
+            r.onload=function(){
+                let j; try{ j=JSON.parse(r.result); }catch(e){ alert('Keine gültige Backup-Datei.'); return; }
+                const d=(j&&j.data)?j.data:j;
+                if(!d||typeof d!=='object'||Array.isArray(d)){ alert('Keine gültige Backup-Datei.'); return; }
+                const keys=Object.keys(d).filter(k=>k.indexOf('inat_')===0);
+                if(!keys.length){ alert('Backup enthält keine erkennbaren Daten.'); return; }
+                if(!confirm('Backup wiederherstellen?\n\n'+keys.length+' Einträge werden auf diesem Gerät überschrieben. Danach wird die Seite neu geladen.')) return;
+                keys.forEach(k=>{ try{ localStorage.setItem(k, d[k]); }catch(e){} });
+                alert('✓ Wiederhergestellt. Die Seite wird jetzt neu geladen.');
+                location.reload();
+            };
+            r.readAsText(file);
         }
         // ===== Phase B: Album-Vorschlag nach neuer Art =====
         function saRewardSuggest(cards){
