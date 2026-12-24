@@ -10446,7 +10446,8 @@
                 const qc = x => JSON.stringify(x==null?'':x).replace(/"/g,'&quot;');
                 const placeLbl = a.place || saActiveName();
                 const flagC = a.flag || ((a.scope||saScope)==='land' ? saFlagOf(a.place||saCountry) : '');
-                const openC = a.place ? `saOpenBookForRef(${a.placeId==null?'null':a.placeId}, ${qc(a.place)}, ${a.famId}, ${qc(a.famName)}, ${qc(a.group)}, undefined)` : `saOpenBook(${a.famId})`;
+                const pidC = a.placeId==null ? 'null' : (typeof a.placeId==='number' ? a.placeId : qc(a.placeId));   // 'world' muss als String escaped werden, sonst ReferenceError
+                const openC = a.place ? `saOpenBookForRef(${pidC}, ${qc(a.place)}, ${a.famId}, ${qc(a.famName)}, ${qc(a.group)}, undefined)` : `saOpenBook(${a.famId})`;
                 const rmC = a.place ? `saRemoveCuratedAt(${a.famId}, ${qc(a.place)}, ${qc(a.scope)})` : `saRemoveCurated(${a.famId}, ${qc(a.scope)})`;
                 return `<div class="sa-album ${done?'done':''} ${(!a.fillable&&a.total)?'troph':''}" style="background:linear-gradient(165deg,${col},${c2})" onclick="${openC}">${seal}
                     <button class="sa-star on" title="Album aus Sammlung entfernen" onclick="event.stopPropagation();${rmC}">✕</button>
@@ -10470,7 +10471,8 @@
             const flagEl = '';
             const flagBottom = flag ? `<div class="sp-flag-b" title="${escapeHtml(a.place||saCountry||'')}">${flag}</div>` : '';
             const q = x => JSON.stringify(x==null?'':x).replace(/"/g,'&quot;');
-            const openArg = a.place ? `saOpenBookForRef(${a.placeId==null?'null':a.placeId}, ${q(a.place)}, ${a.famId}, ${q(a.famName)}, ${q(a.group)}, undefined)` : `saOpenBook(${a.famId})`;
+            const pidS = a.placeId==null ? 'null' : (typeof a.placeId==='number' ? a.placeId : q(a.placeId));   // 'world' muss als String escaped werden, sonst ReferenceError
+            const openArg = a.place ? `saOpenBookForRef(${pidS}, ${q(a.place)}, ${a.famId}, ${q(a.famName)}, ${q(a.group)}, undefined)` : `saOpenBook(${a.famId})`;
             return `<div class="sa-sp ${done?'full':''}" style="width:${w}px;background:linear-gradient(90deg,${col},${c2} 45%,${col})" title="${escapeHtml(a.famName)}${a.place?(' · '+a.place):''}" onclick="${openArg}">
                 <span class="star on" title="Album entfernen" onclick="event.stopPropagation();saRemoveCuratedAt(${a.famId}, ${a.place?q(a.place):'null'}, ${q(a.scope)})">✕</span>${trophm}${flagEl}
                 ${med}<div class="ttl" style="font-size:${fs}">${escapeHtml(a.famName)}</div>${flagBottom}<div class="ct">${ct}</div></div>`;
@@ -10793,10 +10795,10 @@
         }
         function openMgr(){
             saEnsureMgr();
-            // Startkontext = aktueller Reiter-Scope
+            // Startkontext: gültige Reiter-Ebene übernehmen, sonst auf Land + Hauptland (Deutschland) springen
             mgrTab='neu'; mgrSearch='';
-            mgrScope = (saScope==='favoriten') ? 'land' : saScope;
-            mgrCountry = saCountry || (saMyCountries()[0]||{}).name || null;
+            mgrScope = (saScope==='land'||saScope==='kontinent'||saScope==='welt') ? saScope : 'land';
+            mgrCountry = (saCountry && saCountry!=='__ALL__') ? saCountry : ((saMyCountries()[0]||{}).name || null);
             mgrContinent = saContinent || (saContinentList()[0]||{}).name || null;
             // Taxonomie sicherstellen
             if(typeof cladeEnsure==='function'){ try{cladeEnsure();}catch(e){} }
@@ -10854,18 +10856,15 @@
             document.getElementById('saMgrTrej').classList.toggle('on',mgrTab==='abgelehnt');
             const list=mgrList();
             if(!list.length){ body.innerHTML=`<div class="sa-mgr-empty">${mgrTab==='neu'?(mgrSearch?'Kein Treffer.':'Keine offenen Vorschläge für '+escapeHtml(place)+'. 🎉'):'Keine abgelehnten Vorschläge.'}</div>`; return; }
-            const SE={land:'🗺️',kontinent:'🌍',welt:'🪐'};
             body.innerHTML=list.slice(0,300).map(a=>{
                 const emo=saGemoji(a.group), col=((typeof taxaConfig!=='undefined'&&taxaConfig[a.group]||{}).color)||'#4a7c42';
                 const cover=a.topImg||a.cover;
                 const pic=cover?`<img class="pic" src="${cover}" alt="">`:`<div class="pic" style="display:grid;place-items:center;font-size:26px;background:${col}">${emo}</div>`;
-                // Angelegt wird genau für die oben gewählte Ebene (Scope + Ort) – kein Mehrfach-Scope mehr
-                const chips=`<span class="sc-target">${SE[mgrScope]} ${escapeHtml(mgrScope==='welt'?'Weltweit':place)}</span>`;
                 const acts = mgrTab==='neu'
                     ? `<button class="b ok" onclick="mgrCreate(${a.famId},this)">＋ Anlegen</button><button class="b no" onclick="mgrReject(${a.famId})">Ablehnen</button>`
                     : `<button class="b ok" onclick="mgrUnreject(${a.famId})">Doch anlegen</button>`;
                 return `<div class="sa-sug ${mgrTab==='abgelehnt'?'rej':''}" data-fam="${a.famId}" data-name="${escapeHtml(a.famName)}" data-group="${escapeHtml(a.group||'')}">${pic}`
-                    +`<div class="mid"><div class="fn">${escapeHtml(a.famName)}</div><div class="meta">${(taxaConfig[a.group]||{}).name||a.group||''} · du hast ${a.have} Arten</div><div class="scopes">${chips}</div></div><div class="acts">${acts}</div></div>`;
+                    +`<div class="mid"><div class="fn">${escapeHtml(a.famName)}</div><div class="meta">${(taxaConfig[a.group]||{}).name||a.group||''} · du hast ${a.have} Arten</div></div><div class="acts">${acts}</div></div>`;
             }).join('') + (list.length>300?`<div class="sa-mgr-empty">… ${list.length-300} weitere (suchen zum Eingrenzen)</div>`:'');
         }
         function saScopeTargetsFor(country, continent, scope){
