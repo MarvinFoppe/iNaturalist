@@ -9116,7 +9116,7 @@
             const cards = rewardPendingCards, ids = rewardPendingIds;
             try{ await runRewardFlow(cards); }
             finally{
-                try{ saRewardSuggest(cards); }catch(e){}
+                saRewardSuggest(cards).catch(()=>{});
                 if(!demoMode){
                     const finalIds = ids || rgSpeciesIdsFrom(allObservations);
                     saveSeenSpecies(finalIds);
@@ -10196,8 +10196,14 @@
             r.readAsText(file);
         }
         // ===== Phase B: Album-Vorschlag nach neuer Art =====
-        function saRewardSuggest(cards){
+        async function saRewardSuggest(cards){
             if (typeof nerdLineage === 'undefined' || !cards || !cards.length) return;
+            // Frisch beobachtete Arten haben ihre Abstammung oft noch nicht aufgelöst – ohne sie
+            // würde jede Karte unten übersprungen und es käme NIE eine Album-Abfrage. Also nachladen.
+            try {
+                const need = cards.map(o => o.taxonId).filter(id => id && !nerdLineage[id]);
+                if (need.length && typeof nerdResolveLineages === 'function') await nerdResolveLineages([...new Set(need)]);
+            } catch (e) {}
             const byFam = {};
             const myC = (typeof saMyCountries==='function') ? saMyCountries() : [];
             for (const o of cards){
@@ -10238,7 +10244,7 @@
             try{ await Promise.all(cards.map(c=>rwFetchFacts(c.taxonId))); }catch(e){}
             rewardActive = true;
             try{ await runRewardFlow(cards); } finally { rewardActive = false; }
-            try{ saRewardSuggest(cards); }catch(e){}
+            saRewardSuggest(cards).catch(()=>{});
         }
         function saEnsureRsOverlay(){
             let ov = document.getElementById('saRsOv');
@@ -14641,10 +14647,15 @@
         function loadTrips() {
             try { return JSON.parse(localStorage.getItem(TRIPS_KEY)) || []; } catch (e) { return []; }
         }
+        // In-Memory-Vorrang: hält bearbeitete Reisen für diese Sitzung aktuell, auch wenn der
+        // localStorage-Schreibzugriff still fehlschlägt (iOS-Speicherlimit o.ä.). Sonst „verschwinden"
+        // frisch gesetzte Tagesüberschriften, weil die Anzeige sofort wieder aus dem Speicher liest.
+        const tripEdits = {};
         function saveTrips(list) {
+            try { (list || []).forEach(t => { if (t && t.id) tripEdits[t.id] = t; }); } catch (e) {}
             try { localStorage.setItem(TRIPS_KEY, JSON.stringify(list)); } catch (e) {}
         }
-        function resolveTrip(id) { return loadTrips().find(x => x.id === id) || sharedTrips[id] || null; }
+        function resolveTrip(id) { return tripEdits[id] || loadTrips().find(x => x.id === id) || sharedTrips[id] || null; }
         function newTripId() { return 't' + Date.now(); }
         function trEsc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
         function tripTodayStr() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
@@ -14890,6 +14901,7 @@
             if (!tripIsOwnProfile()) return;
             const t = loadTrips().find(x => x.id === id);
             if (!confirm('Reise „' + (t ? t.name : '') + '" wirklich löschen? (Beobachtungen bleiben erhalten.)')) return;
+            delete tripEdits[id];
             saveTrips(loadTrips().filter(x => x.id !== id));
             unpublishTrip(id);
             if (tripCurrentId === id) showTripList(); else loadAndRenderTripList();
