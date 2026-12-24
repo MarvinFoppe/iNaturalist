@@ -3591,12 +3591,14 @@
       #tab-sammelalben .sa-album::before{content:"";position:absolute;left:0;top:0;bottom:0;width:15px;background:linear-gradient(90deg,rgba(0,0,0,.45),transparent);box-shadow:inset -4px 0 7px rgba(0,0,0,.4)}
       #tab-sammelalben .sa-album:hover{transform:translateY(-4px) rotate(-.25deg);box-shadow:0 20px 44px rgba(0,0,0,.6)}
       #tab-sammelalben .sa-album .wm{position:absolute;right:-18px;bottom:-24px;font-size:128px;opacity:.16;pointer-events:none}
-      #tab-sammelalben .sa-album .eb{position:relative;z-index:1;font-family:var(--pmono);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.72)}
+      #tab-sammelalben .sa-album .eb{position:relative;z-index:1;font-family:var(--pmono);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.72);padding-left:34px;min-height:17px;display:flex;align-items:center}
       #tab-sammelalben .sa-album .emb{position:relative;z-index:1;font-size:32px;margin:6px 0 auto;filter:drop-shadow(0 3px 6px rgba(0,0,0,.4))}
       #tab-sammelalben .sa-album h3{position:relative;z-index:1;font-family:var(--pserif);font-size:1.12rem;margin:0 0 9px;color:#fff;line-height:1.08;overflow-wrap:anywhere;word-break:break-word;hyphens:auto;text-shadow:0 2px 5px rgba(0,0,0,.4);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
       #tab-sammelalben .sa-album .meter{position:relative;z-index:1;display:flex;align-items:center;gap:9px}
       #tab-sammelalben .sa-album .meter .pb{flex:1;height:7px;border-radius:5px;background:rgba(0,0,0,.28);overflow:hidden}
       #tab-sammelalben .sa-album .meter .pb i{display:block;height:100%;border-radius:5px;background:rgba(255,255,255,.9)}
+      #tab-sammelalben .sa-album .meter.troph{gap:7px}
+      #tab-sammelalben .sa-album .meter.troph .troph-dots{flex:1;font-size:8px;letter-spacing:1px;color:#e9c65a;overflow:hidden;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.4)}
       #tab-sammelalben .sa-album .meter b{font-size:.82rem;color:#fff;font-variant-numeric:tabular-nums}
       #tab-sammelalben .sa-album.done .meter .pb i{background:linear-gradient(90deg,#f0cf63,#fff)}
       #tab-sammelalben .sa-seal{position:absolute;top:-8px;right:-6px;z-index:4;width:50px;height:50px;border-radius:50%;display:grid;place-items:center;text-align:center;line-height:1;
@@ -3647,13 +3649,22 @@
       .sa-sug.rej{opacity:.75}.sa-sug.rej .pic{filter:grayscale(.6)}
       .sa-mgr-empty{text-align:center;color:var(--text-muted);padding:26px;font-style:italic}
       .sa-mgr-toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:12600;display:none;padding:11px 18px;border-radius:12px;font-weight:700;color:#10231a;background:linear-gradient(135deg,var(--accent),#4a7c42);box-shadow:0 12px 30px rgba(0,0,0,.5)}
+      #tab-sammelalben .sa-jump{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 16px}
+      #tab-sammelalben .sa-jump button{font:inherit;font-size:.82rem;font-weight:600;color:var(--text);background:rgba(0,0,0,.25);border:1px solid var(--border);border-radius:999px;padding:7px 15px;cursor:pointer;transition:background .15s,transform .1s}
+      #tab-sammelalben .sa-jump button:hover{background:rgba(0,0,0,.4);transform:translateY(-1px)}
+      #tab-sammelalben .sa-jump button.main{color:#10231a;background:linear-gradient(135deg,var(--accent),#4a7c42);border-color:transparent}
     </style>
     <div id="tab-sammelalben" class="tab-panel" role="tabpanel" aria-labelledby="tabBtnSammelalben">
       <h2 style="font-family:'Playfair Display',serif;color:var(--accent);margin:18px 0 6px">📚 Sammelalben</h2>
       <p class="sa-lede">Ein Zuhause für alle Alben – deine <b>Reisen</b>, deine <b>Monate</b> und neu die <b>Länder-Sammelhefte</b> nach Familien. Aufklappen &amp; durchblättern.</p>
       <div class="sa-fastfull" id="saFastFull" style="display:none"></div>
+      <div class="sa-jump" id="saJumpBar">
+        <button onclick="saJump('reise')">🧳 Reisen</button>
+        <button onclick="saJump('monat')">📅 Monate</button>
+        <button class="main" onclick="saJump('land')">🗺️ Länder-Hefte</button>
+      </div>
       <div class="sa-case"><div class="sa-case-inner">
-        <div class="sa-shelf">
+        <div class="sa-shelf" id="saShelfReise">
           <div class="sa-shelf-lbl"><span class="e">🧳</span><span class="t">Reise-Sammelalben</span><span class="n" id="saReiseN"></span></div>
           <div class="sa-reise-filters">
             <select class="sa-sort sa-rf" id="saReiseCountrySel" onchange="saSetReiseCountry(this.value)"><option value="">Alle Länder</option></select>
@@ -3661,11 +3672,11 @@
           </div>
           <div class="sa-row" id="saReiseRow"></div><div class="sa-board"></div>
         </div>
-        <div class="sa-shelf">
+        <div class="sa-shelf" id="saShelfMonat">
           <div class="sa-shelf-lbl"><span class="e">📅</span><span class="t">Monats-Sammelalben</span><span class="n" id="saMonatN"></span></div>
           <div class="sa-row" id="saMonatRow"></div><div class="sa-board"></div>
         </div>
-        <div class="sa-shelf">
+        <div class="sa-shelf" id="saShelfLand">
           <div class="sa-shelf-lbl"><span class="e">🗺️</span><span class="t">Deine Sammelalben</span><span class="n" id="saLandN"></span><span class="n" id="saLandLoad" style="color:#9bcc5f"></span></div>
           <div class="sa-scope" id="saScopeBar">
             <button data-scope="alle" class="on" onclick="saSetScope('alle')">🌐 Alle</button>
@@ -10023,6 +10034,8 @@
 
         function saSetSort(v){ saSort = v; saRenderGrid(); }
         function saToggleView(){ saLandView = (saLandView === 'cover') ? 'spine' : 'cover'; const b = document.getElementById('saViewToggle'); if (b){ b.classList.toggle('on', saLandView==='cover'); b.textContent = (saLandView==='cover') ? '📚 Als Buchrücken' : '📖 Sammelalben ausbreiten'; } saRenderGrid(); }
+        // Schnellzugang: zu einer der drei Regal-Sektionen scrollen
+        function saJump(which){ const el = document.getElementById(which==='reise'?'saShelfReise':which==='monat'?'saShelfMonat':'saShelfLand'); if(el) el.scrollIntoView({behavior:'smooth', block:'start'}); }
         function saSetStatus(v){ saStatus = v; saRenderGrid(); }
         function saSetType(v){ saType = v; saRenderGrid(); }
         function saGroupName(a){ return (typeof taxaConfig!=='undefined' && taxaConfig[a.group] && taxaConfig[a.group].name) || a.group || '—'; }
@@ -10420,9 +10433,10 @@
                 const frac = a.fillable ? a.have/a.Y : Math.min(a.have/12, .5);
                 const left = a.fillable ? a.Y - a.have : null;
                 const grpName = a.group==null ? '' : ((taxaConfig[a.group]||{}).name||a.group);
+                const isTroph = !a.fillable && a.total;
                 let cnt;
                 if (a.fillable) cnt = done ? `${a.have}/${a.Y} Arten ★` : `${a.have}/${a.Y} Arten${left<=3?' · noch '+left:''}`;
-                else if (a.total) cnt = `🏆 ${a.have} von ~${a.total} Arten`;
+                else if (isTroph) cnt = `🏆 ${a.have} ${a.have===1?'Art':'Arten'} gesammelt`;   // riesige Gesamtzahl verschweigen – kein "von ~66539"
                 else cnt = `${a.have} Arten`;
                 const seal = done ? `<div class="sa-seal">VOLL<b>★</b></div>` : '';
                 const qc = x => JSON.stringify(x==null?'':x).replace(/"/g,'&quot;');
@@ -10437,10 +10451,12 @@
                     ${a.topImg ? `<div class="sa-polc"><img src="${a.topImg}" alt=""></div>` : `<div class="emb">${emo}</div>`}
                     ${flagC ? `<div class="sa-cover-flag">${flagC}</div>` : ''}
                     <h3>${escapeHtml(a.famName)}</h3>
-                    <div class="meter"><div class="pb"><i style="width:${Math.max(frac*100,4)}%"></i></div><b>${cnt}</b></div></div>`;
+                    ${isTroph
+                        ? `<div class="meter troph"><span class="troph-dots">${'◆'.repeat(Math.max(1,Math.min(a.have,10)))}</span><b>${cnt}</b></div>`
+                        : `<div class="meter"><div class="pb"><i style="width:${Math.max(frac*100,4)}%"></i></div><b>${cnt}</b></div>`}</div>`;
             }
             const c2 = saDarken(col, 0.5);
-            const ct = a.fillable ? `${a.have}/${a.Y}` : (a.total ? `${a.have}/~${a.total}` : `${a.have}`);
+            const ct = a.fillable ? `${a.have}/${a.Y}` : `${a.have}`;   // Trophäe: nur gesammelte Zahl (🏆 steckt im trophm-Badge)
             const med = a.topImg ? `<img class="med" src="${a.topImg}" alt="">` : `<div class="e">${emo}</div>`;
             const L = String(a.famName).length;
             const w = L > 14 ? 58 : L > 11 ? 52 : 46;
@@ -10615,8 +10631,11 @@
         function saBookPages(){
             const b = saBook; if(!b) return { pages:[[]], total:1 };
             const gotCards = b.got.map(t => ({ id:t.id, name:t.name, sci:t.sci, img:t.img || '', miss:false }));
-            const missCards = b.miss.map(t => ({ id:t.id, name:t.name, sci:t.sci, img:t.img || '', miss:true }));
-            const all = [...gotCards, ...missCards];
+            const missCards = b.miss.map(t => ({ id:t.id, name:t.name, sci:t.sci, img:t.img || '', miss:true }));  // b.miss ist nach Häufigkeit sortiert
+            // Sammel-Gefühl: die am leichtesten erreichbaren Lücken (häufigste fehlende) nach vorn,
+            // gemischt mit den schon gesammelten Arten – so sieht man sofort "das hole ich als Nächstes".
+            const nextTargets = missCards.slice(0, 4);
+            const all = [...nextTargets, ...gotCards, ...missCards.slice(4)];
             const PER = 8, pages = [];
             for (let i=0;i<all.length;i+=PER) pages.push(all.slice(i,i+PER));
             if (!pages.length) pages.push([]);
@@ -10629,7 +10648,7 @@
             const { pages, total } = saBookPages();
             if (saBookPage >= total) saBookPage = total-1;
             const done = a.fillable && a.have >= a.Y;
-            const sub = saBook.loading ? 'lädt Checkliste …' : (a.fillable ? (done ? `${a.have}/${a.Y} · komplett ★` : `${a.have}/${a.Y} · noch ${a.Y-a.have}`) : (a.total ? `${a.have} von ~${a.total}` : `${a.have} Arten`));
+            const sub = saBook.loading ? 'lädt Checkliste …' : (a.fillable ? (done ? `${a.have}/${a.Y} · komplett ★` : `${a.have}/${a.Y} · noch ${a.Y-a.have}`) : `${a.have} gesammelt`);
             const pg = pages[saBookPage] || [];
             const cards = pg.map(c => {
                 const img = c.img ? `<div class="ph" style="position:relative;aspect-ratio:1/1;background:#1a1e26;overflow:hidden"><img src="${c.img}" alt="" style="width:100%;height:100%;object-fit:cover;${c.miss?'filter:grayscale(1)':''}"></div>`
@@ -10640,12 +10659,20 @@
                     <div style="padding:5px 7px 7px;background:#12151b"><div style="font-size:11px;font-weight:700;color:${c.miss?'#aeb6c2':'#e7ebf2'};line-height:1.14;overflow:hidden">${escapeHtml(c.name)}</div><div style="font-size:9px;font-style:italic;color:#93a0b4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(c.sci)}</div></div></div>`;
             }).join('');
             const dots = pages.map((_,i)=>`<i style="width:7px;height:7px;border-radius:50%;background:${i===saBookPage?'#c9a24a':'#d7c69e'}"></i>`).join('');
+            // Nächstes Ziel: die häufigste noch fehlende Art (b.miss ist nach Häufigkeit sortiert)
+            const nx = (a.fillable && saBook.miss && saBook.miss.length) ? saBook.miss[0] : null;
+            const banner = nx ? `<div onclick="(typeof openSpeciesCard==='function')&&openSpeciesCard(${nx.id})" style="display:flex;align-items:center;gap:11px;margin:0 0 13px;padding:9px 13px;border-radius:10px;cursor:pointer;background:linear-gradient(90deg,rgba(201,162,74,.24),rgba(201,162,74,.05));border:1px solid rgba(150,118,66,.4)">
+                  <span style="font-size:19px">🎯</span>
+                  <div style="min-width:0;flex:1"><div style="font-family:ui-monospace,Menlo,monospace;font-size:9px;letter-spacing:.11em;text-transform:uppercase;color:#8d7d5f">Nächstes Ziel${(nx.c>=25)?' · häufig hier':''}</div>
+                    <div style="font-family:'Playfair Display',serif;font-size:1.02rem;color:#3a3327;line-height:1.12;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(nx.name||nx.sci||'')}</div></div>
+                  ${nx.img?`<img src="${nx.img}" alt="" style="width:42px;height:42px;border-radius:7px;object-fit:cover;filter:grayscale(.65);opacity:.9;flex:none">`:''}</div>` : '';
             inner.innerHTML = `
               <div style="position:relative;flex:1;display:flex;flex-direction:column;min-height:0;border-radius:4px;padding:16px 18px 14px;color:#3a3327;box-shadow:0 4px 14px rgba(0,0,0,.45);background:radial-gradient(70% 55% at 20% 12%,rgba(150,118,66,.07),transparent 55%),linear-gradient(#f4ecd6,#ece0c4)">
                 <button onclick="saCloseBook()" style="position:absolute;top:-12px;right:-10px;z-index:5;width:40px;height:40px;border-radius:50%;border:1px solid #4a3420;background:linear-gradient(160deg,#6d4e2c,#22150a);color:#eccd7f;font-size:1.1rem;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.5)">✕</button>
                 <div style="display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 10px;border-bottom:2px solid rgba(96,72,38,.4);padding-bottom:9px;margin-bottom:13px">
                   <div style="font-family:'Playfair Display',serif;font-size:1.25rem;color:#3a3327;display:flex;align-items:center;gap:9px"><span>${emo}</span>${escapeHtml(a.famName)}</div>
                   <div style="font-family:ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:.09em;color:#8d7d5f;text-transform:uppercase">${escapeHtml(saBook.place||saActiveName())} · ${sub}</div></div>
+                ${banner}
                 <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;overflow:auto;align-content:start">${cards || '<div style="grid-column:1/-1;text-align:center;color:#8d7d5f;font-style:italic;padding:16px">lädt …</div>'}</div>
                 <div style="display:flex;align-items:center;gap:14px;justify-content:center;padding:11px 4px 3px;margin-top:10px;border-top:1px solid rgba(96,72,38,.4)">
                   <button onclick="saFlip(-1)" ${saBookPage===0?'disabled':''} style="width:40px;height:40px;border-radius:50%;border:1px solid #4a3420;background:linear-gradient(160deg,#6d4e2c,#22150a);color:#eccd7f;font-size:1.1rem;cursor:pointer;${saBookPage===0?'opacity:.3':''}">‹</button>
