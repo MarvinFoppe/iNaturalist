@@ -3642,6 +3642,7 @@
       .sa-sug .sc.on{background:rgba(155,204,95,.16);border-color:var(--accent);color:var(--text)}
       .sa-sug .sc.exists{opacity:.5;cursor:default;border-style:dashed}
       .sa-sug .sc .chk{opacity:0;color:var(--accent);font-size:.8em}.sa-sug .sc.on .chk{opacity:1}
+      .sa-sug .sc-target{font-size:.72rem;font-weight:600;color:var(--accent-light,#b9dd8f);letter-spacing:.02em}
       .sa-sug .acts{display:flex;flex-direction:column;gap:7px;flex:0 0 auto}
       .sa-sug .acts .b{font:inherit;font-weight:700;font-size:.78rem;border:none;border-radius:9px;padding:9px 12px;cursor:pointer;white-space:nowrap}
       .sa-sug .acts .b.ok{color:#10231a;background:linear-gradient(135deg,var(--accent),#4a7c42)}
@@ -10356,10 +10357,11 @@
             if (yc.Y != null) a.Y = yc.Y;
             if (yc.fillable && yc.have != null) a.have = yc.have;
         }
-        function saBuildCuratedAlbums(wantScope){
+        function saBuildCuratedAlbums(wantScope, wantPlace){
             const groups={};
             saCurated.forEach(c=>{
                 if(wantScope && wantScope!=='alle' && c.scope!==wantScope) return;
+                if(wantPlace && wantPlace!=='__ALL__' && c.place!==wantPlace) return;   // nur Alben des gewählten Ortes (Land/Kontinent)
                 const k=c.scope+'|'+c.place;
                 (groups[k]||(groups[k]={scope:c.scope,place:c.place,placeId:c.placeId,fams:new Set()})).fams.add(c.famId);
             });
@@ -10393,6 +10395,8 @@
             let albums=[], lists=[];
             if (saScope==='individuell'){ lists = saLists.slice(); }
             else if (saScope==='alle'){ albums = saBuildCuratedAlbums('alle'); lists = saLists.slice(); }
+            else if (saScope==='land'){ albums = saBuildCuratedAlbums('land', saCountry); }       // nur das gewählte Land (bzw. __ALL__ = alle)
+            else if (saScope==='kontinent'){ albums = saBuildCuratedAlbums('kontinent', saContinent); }
             else { albums = saBuildCuratedAlbums(saScope); }
             if (saFGroup !== 'Alle'){ albums = albums.filter(a => saGroupName(a) === saFGroup); lists = lists.filter(l => saListGroupName(l) === saFGroup); }
             if (saSearch){ albums = albums.filter(a => String(a.famName).toLowerCase().includes(saSearch)); lists = lists.filter(l => String(l.name).toLowerCase().includes(saSearch)); }
@@ -10850,17 +10854,13 @@
             document.getElementById('saMgrTrej').classList.toggle('on',mgrTab==='abgelehnt');
             const list=mgrList();
             if(!list.length){ body.innerHTML=`<div class="sa-mgr-empty">${mgrTab==='neu'?(mgrSearch?'Kein Treffer.':'Keine offenen Vorschläge für '+escapeHtml(place)+'. 🎉'):'Keine abgelehnten Vorschläge.'}</div>`; return; }
-            const tgt=saScopeTargetsFor(mgrCountry, mgrContinent, mgrScope);
+            const SE={land:'🗺️',kontinent:'🌍',welt:'🪐'};
             body.innerHTML=list.slice(0,300).map(a=>{
                 const emo=saGemoji(a.group), col=((typeof taxaConfig!=='undefined'&&taxaConfig[a.group]||{}).color)||'#4a7c42';
                 const cover=a.topImg||a.cover;
                 const pic=cover?`<img class="pic" src="${cover}" alt="">`:`<div class="pic" style="display:grid;place-items:center;font-size:26px;background:${col}">${emo}</div>`;
-                // Scope-Chips: Standard aktiver Scope an; bereits vorhandene markiert
-                const chips=[['land',tgt.land,'🗺️'],['kontinent',tgt.kontinent,'🌍'],['welt',tgt.welt,'🪐']].filter(x=>x[1]).map(([k,t,e])=>{
-                    const exists=saIsCurated(k,t.place,a.famId);
-                    const on=(k===mgrScope && !exists);
-                    return `<button class="sc ${on?'on':''} ${exists?'exists':''}" data-k="${k}" ${exists?'disabled':`onclick="mgrTogChip(this)"`}><span class="chk">✓</span>${e} ${escapeHtml(k==='welt'?'Welt':t.place)}${exists?' ✓':''}</button>`;
-                }).join('');
+                // Angelegt wird genau für die oben gewählte Ebene (Scope + Ort) – kein Mehrfach-Scope mehr
+                const chips=`<span class="sc-target">${SE[mgrScope]} ${escapeHtml(mgrScope==='welt'?'Weltweit':place)}</span>`;
                 const acts = mgrTab==='neu'
                     ? `<button class="b ok" onclick="mgrCreate(${a.famId},this)">＋ Anlegen</button><button class="b no" onclick="mgrReject(${a.famId})">Ablehnen</button>`
                     : `<button class="b ok" onclick="mgrUnreject(${a.famId})">Doch anlegen</button>`;
@@ -10885,15 +10885,13 @@
         function mgrCreate(famId, btn){
             const row=btn.closest('.sa-sug'); if(!row) return;
             const famName=row.dataset.name, group=row.dataset.group;
+            // Nur für die aktuell gewählte Ebene (Scope + Ort) anlegen – kein Mehrfach-Scope
             const tgt=saScopeTargetsFor(mgrCountry, mgrContinent, mgrScope);
-            const chosen=[...row.querySelectorAll('.sc.on:not(.exists)')].map(c=>c.dataset.k);
-            const scopes=chosen.length?chosen:[mgrScope];
-            const names=[];
-            scopes.forEach(k=>{ const t=tgt[k]; if(t && !saIsCurated(k,t.place,famId)){ saCurated.push({scope:k,place:t.place,placeId:t.placeId,famId,famName,group}); names.push(t.place); }
-                // aus Abgelehnt entfernen
-                saRejected=saRejected.filter(r=>!(r.scope===k && r.place===(t?t.place:'') && r.famId===famId)); });
+            const t=tgt[mgrScope]; if(!t) return;
+            if(!saIsCurated(mgrScope,t.place,famId)) saCurated.push({scope:mgrScope,place:t.place,placeId:t.placeId,famId,famName,group});
+            saRejected=saRejected.filter(r=>!(r.scope===mgrScope && r.place===t.place && r.famId===famId));
             saSaveCurated(); saAlbumsCache={};
-            saMgrToast('✓ Album angelegt: '+famName+' ('+names.join(', ')+')');
+            saMgrToast('✓ Album angelegt: '+famName+' ('+t.place+')');
             mgrRenderBody();
             if(document.getElementById('tab-sammelalben').classList.contains('active')) saRenderGrid();
         }
