@@ -23,7 +23,8 @@ export default async function handler(req, res) {
         const d = await redis.get(skey);
         const o = (d && typeof d === 'object') ? d : {};
         res.status(200).json({
-          favs: Array.isArray(o.favs) ? o.favs : [],
+          curated: Array.isArray(o.curated) ? o.curated : [],
+          rejected: Array.isArray(o.rejected) ? o.rejected : [],
           lists: Array.isArray(o.lists) ? o.lists : [],
           ts: Number(o.ts) || 0
         });
@@ -33,18 +34,30 @@ export default async function handler(req, res) {
         if (!isOwner(req)) { res.status(401).json({ error: 'unauthorized' }); return; }
         const body = readBody(req);
         const incoming = {
-          favs: Array.isArray(body.favs) ? body.favs : [],
+          curated: Array.isArray(body.curated) ? body.curated : [],
+          rejected: Array.isArray(body.rejected) ? body.rejected : [],
           lists: Array.isArray(body.lists) ? body.lists : [],
           ts: Number(body.ts) || Date.now()
         };
         const cur = await redis.get(skey);
-        const curTs = (cur && typeof cur === 'object' && Number(cur.ts)) || 0;
-        if (incoming.ts >= curTs) {
-          await redis.set(skey, incoming);
-          res.status(200).json({ ok: true, ts: incoming.ts });
-        } else {
-          res.status(200).json({ ok: true, ts: curTs, kept: true });
-        }
+        const curObj = (cur && typeof cur === 'object') ? cur : {};
+        const curTs = Number(curObj.ts) || 0;
+        // Additives Merge (Union) – nie durch Ueberschreiben verlieren
+        const uni = (a, b, keyFn) => {
+          const m = new Map();
+          (Array.isArray(a) ? a : []).concat(Array.isArray(b) ? b : []).forEach(x => { if (x) m.set(keyFn(x), x); });
+          return [...m.values()];
+        };
+        const kScope = c => (c.scope||'') + '|' + (c.place||'') + '|' + (c.famId||'');
+        const merged = {
+          // eingehende Listen zuerst -> aktuellste Geraete-Version gewinnt bei gleicher id
+          curated:  uni(incoming.curated,  curObj.curated,  kScope),
+          rejected: uni(incoming.rejected, curObj.rejected, kScope),
+          lists:    uni(incoming.lists,    curObj.lists,    l => l.id),
+          ts: Math.max(incoming.ts || 0, curTs)
+        };
+        await redis.set(skey, merged);
+        res.status(200).json({ ok: true, ts: merged.ts, merged: { curated: merged.curated.length, lists: merged.lists.length } });
         return;
       }
       res.status(405).json({ error: 'method not allowed' });

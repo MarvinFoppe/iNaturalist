@@ -8463,6 +8463,25 @@
             try { localStorage.setItem(FRIENDS_KEY, JSON.stringify(list)); } catch (e) {}
             syncFriendsToServer(list);   // Owner-Gerät: Liste server-seitig spiegeln (für Freundes-Upload-Push)
         }
+        // Freunde geräteübergreifend: vom Server laden + lokal mergen (nichts verlieren)
+        let saFriendsSynced = false;
+        async function fetchServerFriends(){
+            try { await backendProbe.catch(()=>{}); if(!BACKEND_READY) return null;
+                const r = await fetch('api/friends?user=' + encodeURIComponent(String(USER_ID).toLowerCase()));
+                if(!r.ok) return null; const j = await r.json().catch(()=>null);
+                return (j && Array.isArray(j.friends)) ? j.friends : null;
+            } catch(e){ return null; }
+        }
+        async function mergeServerFriends(){
+            if (saFriendsSynced) return;
+            if (typeof isOwnProfile==='function' && !isOwnProfile()) return;
+            const srv = await fetchServerFriends(); if(!srv) return;
+            saFriendsSynced = true;
+            const local = loadFriends(); const have = new Set(local.map(fr=>String(fr.login||'').toLowerCase()));
+            let added=false;
+            srv.forEach(login=>{ const l=String(login||'').toLowerCase(); if(l && !have.has(l)){ local.push({login:l}); have.add(l); added=true; } });
+            if(added){ saveFriends(local); try{ renderFriendsTab(false, true); }catch(e){} }
+        }
         // Freundesliste zum Server spiegeln, damit der Cron neue Uploads erkennt.
         // Nur auf Owner-Geräten (mit Token) und nur, wenn ein Backend läuft.
         async function syncFriendsToServer(list) {
@@ -9788,6 +9807,7 @@
         async function renderFriendsTab(scrollAfter, force) {
             const wrap = document.getElementById('friendsCards');
             if (!wrap) return;
+            if (!saFriendsSynced){ try{ await mergeServerFriends(); }catch(e){} }
             if (friendsRendering) return;
             friendsRendering = true;
 
@@ -10633,17 +10653,19 @@
             const srv = await saFetchServer();
             if (!srv) return;
             saSynced = true;
-            if ((srv.ts||0) > saLocalTs()){
-                saCurated = Array.isArray(srv.curated) ? srv.curated : [];
-                saRejected = Array.isArray(srv.rejected) ? srv.rejected : [];
-                saLists = Array.isArray(srv.lists) ? srv.lists : [];
-                saSaveRaw(SA_CUR_KEY, saCurated); saSaveRaw(SA_REJ_KEY, saRejected); saSaveRaw(SA_LIST_KEY, saLists);
-                try { localStorage.setItem(SA_TS_KEY, String(srv.ts||0)); } catch(e){}
-                saAlbumsCache = {};
-                if (document.getElementById('tab-sammelalben') && document.getElementById('tab-sammelalben').classList.contains('active')) { try { renderSammelalben(); } catch(e){} }
-            } else if ((srv.ts||0) < saLocalTs() && localStorage.getItem('inat_owner_token')){
-                saPushServer();
-            }
+            // Additives Merge (Union) – nie durch Überschreiben verlieren
+            const kC = c => c.scope+'|'+c.place+'|'+c.famId;
+            const uni = (a,b,kf) => { const m=new Map(); (a||[]).concat(b||[]).forEach(x=>{ if(x) m.set(kf(x), x); }); return [...m.values()]; };
+            const before = JSON.stringify([saCurated.length, saRejected.length, saLists.length]);
+            saCurated  = uni(saCurated, srv.curated, kC);
+            saRejected = uni(saRejected, srv.rejected, kC);
+            saLists    = uni(saLists, srv.lists, l=>l.id);   // lokal zuerst -> lokale Listen-Version gewinnt bei gleicher id
+            saSaveRaw(SA_CUR_KEY, saCurated); saSaveRaw(SA_REJ_KEY, saRejected); saSaveRaw(SA_LIST_KEY, saLists);
+            saAlbumsCache = {};
+            if (document.getElementById('tab-sammelalben') && document.getElementById('tab-sammelalben').classList.contains('active')) { try { renderSammelalben(); } catch(e){} }
+            // Vereinte Liste zurückschieben, damit beide Geräte denselben Stand bekommen
+            const after = JSON.stringify([saCurated.length, saRejected.length, saLists.length]);
+            if (after !== before && localStorage.getItem('inat_owner_token')) saPushServer();
         }
         let saFavs = saLoad(SA_FAV_KEY, []);     // [{type:'album', scope, place, placeId, famId, famName, group, cover}]
         let saLists = saLoad(SA_LIST_KEY, []);   // [{id, name, emoji, species:[{id,name,sci,img}]}]
