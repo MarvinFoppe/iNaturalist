@@ -10326,9 +10326,10 @@
             const trophm = (!a.fillable && a.total) ? '<span class="trophm" title="Zu viele Arten für Lücken – Übersicht">🏆</span>' : '';
             const flag = (saScope==='land') ? saFlagOf(a.place||saCountry) : '';
             const flagEl = flag ? `<div class="sp-flag" title="${escapeHtml(a.place||saCountry||'')}">${flag}</div>` : '';
-            const openArg = a.place ? `saOpenBookForRef(${a.placeId==null?'null':a.placeId}, ${JSON.stringify(a.place)}, ${a.famId}, ${JSON.stringify(a.famName)}, ${JSON.stringify(a.group)}, undefined)` : `saOpenBook(${a.famId})`;
+            const q = x => JSON.stringify(x==null?'':x).replace(/"/g,'&quot;');
+            const openArg = a.place ? `saOpenBookForRef(${a.placeId==null?'null':a.placeId}, ${q(a.place)}, ${a.famId}, ${q(a.famName)}, ${q(a.group)}, undefined)` : `saOpenBook(${a.famId})`;
             return `<div class="sa-sp ${done?'full':''}" style="width:${w}px;background:linear-gradient(90deg,${col},${c2} 45%,${col})" title="${escapeHtml(a.famName)}${a.place?(' · '+a.place):''}" onclick="${openArg}">
-                <span class="star on" title="Album entfernen" onclick="event.stopPropagation();saRemoveCuratedAt(${a.famId}, ${a.place?JSON.stringify(a.place):'null'})">✕</span>${trophm}${flagEl}
+                <span class="star on" title="Album entfernen" onclick="event.stopPropagation();saRemoveCuratedAt(${a.famId}, ${a.place?q(a.place):'null'})">✕</span>${trophm}${flagEl}
                 ${med}<div class="ttl" style="font-size:${fs}">${escapeHtml(a.famName)}</div><div class="ct">${ct}</div></div>`;
         }
 
@@ -10599,14 +10600,14 @@
         let saFlagMap=null;
         function saFlagOf(country){ if(!country) return ''; if(!saFlagMap){ saFlagMap={}; if(typeof countryDatabase!=='undefined') countryDatabase.forEach(c=>{ if(c.name&&c.flag&&!saFlagMap[c.name]) saFlagMap[c.name]=c.flag; }); } return saFlagMap[country]||''; }
         function saAlbumsAllLands(){
-            const byLand={};
-            saCurated.filter(c=>c.scope==='land').forEach(c=>{ (byLand[c.place]||(byLand[c.place]=new Set())).add(c.famId); });
+            const byLand={}, pidByLand={};
+            saCurated.filter(c=>c.scope==='land').forEach(c=>{ (byLand[c.place]||(byLand[c.place]=new Set())).add(c.famId); if(c.placeId!=null) pidByLand[c.place]=c.placeId; });
             const myC=(typeof saMyCountries==='function')?saMyCountries():[];
             const out=[];
             for(const land in byLand){
                 const want=byLand[land];
                 const fams=saAlbumsForContext('land', land, null);
-                const pid=(myC.find(c=>c.name===land)||{}).id||null;
+                const pid=(pidByLand[land]!=null?pidByLand[land]:((myC.find(c=>c.name===land)||{}).id||null));
                 const fl=saFlagOf(land);
                 fams.filter(a=>want.has(a.famId)).forEach(a=>{ a.place=land; a.placeId=pid; a.flag=fl; out.push(a); });
             }
