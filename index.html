@@ -3658,11 +3658,13 @@
           <div class="sa-row" id="saMonatRow"></div><div class="sa-board"></div>
         </div>
         <div class="sa-shelf">
-          <div class="sa-shelf-lbl"><span class="e">🗺️</span><span class="t">Länder-Sammelhefte</span><span class="n" id="saLandN"></span><span class="n" id="saLandLoad" style="color:#9bcc5f"></span></div>
+          <div class="sa-shelf-lbl"><span class="e">🗺️</span><span class="t">Deine Sammelalben</span><span class="n" id="saLandN"></span><span class="n" id="saLandLoad" style="color:#9bcc5f"></span></div>
           <div class="sa-scope" id="saScopeBar">
-            <button data-scope="land" class="on" onclick="saSetScope('land')">🗺️ Land</button>
+            <button data-scope="alle" class="on" onclick="saSetScope('alle')">🌐 Alle</button>
+            <button data-scope="land" onclick="saSetScope('land')">🗺️ Land</button>
             <button data-scope="kontinent" onclick="saSetScope('kontinent')">🌍 Kontinent</button>
             <button data-scope="welt" onclick="saSetScope('welt')">🪐 Weltweit</button>
+            <button data-scope="individuell" onclick="saSetScope('individuell')">📋 Individuell</button>
           </div>
           <div class="sa-countries" id="saCountries"></div>
           <div class="sa-toolbar" id="saToolbar">
@@ -3684,10 +3686,6 @@
           </div>
           <div class="sa-fav-actions" id="saFavActions" style="display:none"><button class="sa-newlist" onclick="saNewList()">➕ Neue Liste</button></div>
           <div class="sa-row" id="saLandRow"></div><div class="sa-board"></div>
-        </div>
-        <div class="sa-shelf">
-          <div class="sa-shelf-lbl"><span class="e">📋</span><span class="t">Individuelle Alben</span><span class="n" id="saOwnN"></span></div>
-          <div class="sa-row" id="saOwnRow"></div><div class="sa-board"></div>
         </div>
       </div></div>
     </div>
@@ -9879,7 +9877,7 @@
         // ===== SAMMELALBEN-Reiter (Reise · Monat · Länder-Sammelhefte) ========
         // =====================================================================
         let saCat = 'land';                 // reise | monat | land
-        let saScope = 'land';               // land | kontinent | welt
+        let saScope = 'alle';               // land | kontinent | welt
         let saCountry = null, saCountryId = null, saContinent = null;
         let saSort = 'fill', saStatus = 'Alle', saFGroup = 'Alle', saLandView = 'spine', saType = 'Alle';
         let saAlbumsCache = {};              // key -> [albums]
@@ -9989,7 +9987,7 @@
         }
 
         function saSetSort(v){ saSort = v; saRenderGrid(); }
-        function saToggleView(){ saLandView = (saLandView === 'cover') ? 'spine' : 'cover'; const b = document.getElementById('saViewToggle'); if (b){ b.classList.toggle('on', saLandView==='cover'); b.textContent = (saLandView==='cover') ? '📚 Als Buchrücken' : '📖 Sammelalben ausbreiten'; } saRenderGrid(); saRenderOwnShelf(); }
+        function saToggleView(){ saLandView = (saLandView === 'cover') ? 'spine' : 'cover'; const b = document.getElementById('saViewToggle'); if (b){ b.classList.toggle('on', saLandView==='cover'); b.textContent = (saLandView==='cover') ? '📚 Als Buchrücken' : '📖 Sammelalben ausbreiten'; } saRenderGrid(); }
         function saSetStatus(v){ saStatus = v; saRenderGrid(); }
         function saSetType(v){ saType = v; saRenderGrid(); }
         function saGroupName(a){ return (typeof taxaConfig!=='undefined' && taxaConfig[a.group] && taxaConfig[a.group].name) || a.group || '—'; }
@@ -10014,12 +10012,9 @@
         async function renderSammelalben(){
             saOwnedGlobalCache = null; saOwnImgCache = null; saOwnGroupCache = null;
             if (!saSynced && typeof BACKEND_READY !== 'undefined' && BACKEND_READY) saSyncOnLoad();
-            saRenderReiseShelf(); saRenderMonatShelf(); saRenderOwnShelf();
+            saRenderReiseShelf(); saRenderMonatShelf();
             saRenderScopeBar(); saApplyScopeUI();
-            if (saScope === 'favoriten'){ saRenderFav(); return; }
             const mine = saMyCountries();
-            if (saScope === 'land' && !saCountry && mine.length){ saCountry = mine[0].name; saCountryId = mine[0].id; }
-            if (saScope === 'kontinent' && !saContinent){ const cs = saContinentList(); if (cs.length) saContinent = cs[0].name; }
             saRenderChips(mine); saRenderGroupChips(); saRenderGrid();
             if (saScope === 'land' && saCountry && saCountryId == null){ saResolvePlaceId(saCountry).then(id => { if (id){ saCountryId = id; saAlbumsCache = {}; if (saScope === 'land') saRenderGrid(); } }); }
             if (typeof cladeEnsure === 'function'){
@@ -10233,16 +10228,15 @@
             [...el.querySelectorAll('button')].forEach(b => b.classList.toggle('on', b.dataset.scope === saScope));
         }
         function saApplyScopeUI(){
-            const fav = saScope === 'favoriten';
-            const tb = document.getElementById('saToolbar'); if(tb) tb.style.display = fav ? 'none' : '';
-            const fa = document.getElementById('saFavActions'); if(fa) fa.style.display = fav ? '' : 'none';
-            const pc = document.getElementById('saCountries'); if(pc) pc.style.display = fav ? 'none' : '';
+            const tb = document.getElementById('saToolbar'); if(tb) tb.style.display = '';
+            const fa = document.getElementById('saFavActions'); if(fa) fa.style.display = 'none';
         }
         function saSetScope(s){ saScope = s; saFGroup = 'Alle'; saRenderScopeBar(); renderSammelalben(); }
 
         function saRenderChips(mine){
             const el = document.getElementById('saCountries'); if(!el) return;
-            if (saScope === 'favoriten'){ el.innerHTML = ''; return; }
+            if (saScope !== 'land' && saScope !== 'kontinent'){ el.style.display='none'; el.innerHTML=''; return; }
+            el.style.display='';
             if (saScope === 'welt'){
                 el.innerHTML = `<div style="color:var(--text-secondary);font-size:.9rem;margin:8px 0">🪐 <b>Weltweit</b> · alle deine Arten nach Familie – Trophäenregale (nur Gesehenes).</div>`;
                 return;
@@ -10265,17 +10259,48 @@
 
         function saAlbumsFor(){ const k = saActiveKey(); const n = (typeof nerdLineage !== 'undefined') ? Object.keys(nerdLineage).length : 0; if (!saAlbumsCache[k] || saAlbumsCache[k]._n !== n){ const arr = saBuildAlbums(); arr._n = n; saAlbumsCache[k] = arr; } return saAlbumsCache[k]; }
 
+        // Kuratierte Alben aller Scopes als Album-Objekte
+        function saBuildCuratedAlbums(wantScope){
+            const groups={};
+            saCurated.forEach(c=>{
+                if(wantScope && wantScope!=='alle' && c.scope!==wantScope) return;
+                const k=c.scope+'|'+c.place;
+                (groups[k]||(groups[k]={scope:c.scope,place:c.place,placeId:c.placeId,fams:new Set()})).fams.add(c.famId);
+            });
+            const myC=(typeof saMyCountries==='function')?saMyCountries():[];
+            const out=[];
+            for(const k in groups){
+                const g=groups[k];
+                const fams=saAlbumsForContext(g.scope, g.scope==='land'?g.place:null, g.scope==='kontinent'?g.place:null);
+                const pid=(g.placeId!=null)?g.placeId:(g.scope==='land'?((myC.find(c=>c.name===g.place)||{}).id||null):(g.scope==='kontinent'?(SA_CONT_PID[g.place]||null):'world'));
+                const fl=g.scope==='land'?saFlagOf(g.place):'';
+                fams.filter(a=>g.fams.has(a.famId)).forEach(a=>{ a.place=g.place; a.placeId=pid; a.scope=g.scope; a.flag=fl; out.push(a); });
+            }
+            return out;
+        }
+        // Alle eigenen Arten eines individuellen Albums (species + Kladen + Block-Arten)
+        function saListIds(l){
+            const ids=new Set((l.species||[]).map(s=>s.id));
+            if(typeof cladeIndex!=='undefined') (l.clades||[]).forEach(cid=>{ const c=cladeIndex.find(x=>x.id===cid); if(c&&c.species) c.species.forEach(t=>ids.add(t)); });
+            const bset=new Set((l.blocks||[]).map(b=>b.cladeId));
+            if(bset.size && typeof nerdLineage!=='undefined'){
+                for(const o of (allObservations||[])){ if(o.quality==='research'&&o.taxonId&&!ids.has(o.taxonId)){ const lin=nerdLineage[o.taxonId]; if(lin&&lin.some(s=>bset.has(s.id))) ids.add(o.taxonId); } }
+            }
+            return ids;
+        }
+        function saListOwnCount(l){ return saListIds(l).size; }
+        function saListGroupName(l){ const g=saListGroup(l); return g ? ((taxaConfig[g]||{}).name||g) : 'Individuell'; }
         function saRenderGrid(){
             const row = document.getElementById('saLandRow'), nEl = document.getElementById('saLandN'), note = document.getElementById('saCount'); if(!row) return;
-            if (saScope === 'favoriten'){ saRenderFav(); return; }
             row.className = (saLandView==='cover') ? 'sa-row sa-spread' : 'sa-row';
-            const allLands = (saScope==='land' && saCountry==='__ALL__');
-            if (saScope !== 'welt' && !allLands && !saActiveName()){ row.innerHTML = `<div class="sa-empty">Wähle oben ${saScope==='kontinent'?'einen Kontinent':'ein Land'}.</div>`; if(nEl) nEl.textContent=''; if(note) note.textContent=''; return; }
-            let albums = allLands ? saAlbumsAllLands() : saAlbumsFor().slice().filter(a => saIsCurated(saScope, saActiveName(), a.famId));
-            if (saFGroup !== 'Alle') albums = albums.filter(a => saGroupName(a) === saFGroup);
-            if (saSearch) albums = albums.filter(a => String(a.famName).toLowerCase().includes(saSearch) || (a.got||[]).some(o => String(o.name||'').toLowerCase().includes(saSearch)));
-            if (saStatus === 'Komplett') albums = albums.filter(a => a.fillable && a.have >= a.Y);
-            if (saStatus === 'Offen') albums = albums.filter(a => !(a.fillable && a.have >= a.Y));
+            let albums=[], lists=[];
+            if (saScope==='individuell'){ lists = saLists.slice(); }
+            else if (saScope==='alle'){ albums = saBuildCuratedAlbums('alle'); lists = saLists.slice(); }
+            else { albums = saBuildCuratedAlbums(saScope); }
+            if (saFGroup !== 'Alle'){ albums = albums.filter(a => saGroupName(a) === saFGroup); lists = lists.filter(l => saListGroupName(l) === saFGroup); }
+            if (saSearch){ albums = albums.filter(a => String(a.famName).toLowerCase().includes(saSearch)); lists = lists.filter(l => String(l.name).toLowerCase().includes(saSearch)); }
+            if (saStatus === 'Komplett'){ albums = albums.filter(a => a.fillable && a.have >= a.Y); }
+            if (saStatus === 'Offen'){ albums = albums.filter(a => !(a.fillable && a.have >= a.Y)); }
             if (saType === 'fill') albums = albums.filter(a => a.fillable);
             else if (saType === 'trophy') albums = albums.filter(a => !a.fillable && a.total);
             const pct = a => a.Y ? a.have/a.Y : 0.5;
@@ -10283,9 +10308,16 @@
             else if (saSort === 'near') albums.sort((a,b)=>{ const la=a.Y?a.Y-a.have:999, lb=b.Y?b.Y-b.have:999; const da=a.Y&&a.have>=a.Y, db=b.Y&&b.have>=b.Y; if(da!==db) return da?1:-1; return la-lb; });
             else if (saSort === 'size') albums.sort((a,b)=>(b.Y||b.have)-(a.Y||a.have));
             else if (saSort === 'az') albums.sort((a,b)=>String(a.famName).localeCompare(String(b.famName),'de'));
-            row.innerHTML = albums.map(a => saAlbumCard(a)).join('') || `<div class="sa-empty">Noch keine Alben für <b>${escapeHtml(saActiveName())}</b>.<br><button class="mgr-open" style="margin-top:12px" onclick="openMgr()">＋ Alben anlegen</button></div>`;
-            if (nEl){ const kc = saKnownComplete.size; nEl.textContent = `${escapeHtml(saActiveName())} · ${albums.length} Alben${kc?' · '+kc+' komplett':''}`; }
-            if (note) note.textContent = albums.length + ' Alben';
+            const total = albums.length + lists.length;
+            const addBtn = (saScope==='individuell' || saScope==='alle')
+                ? (saLandView==='cover'
+                    ? '<div class="sa-album" style="display:grid;place-items:center;text-align:center;min-height:200px;background:repeating-linear-gradient(135deg,rgba(155,204,95,.1) 0 6px,transparent 6px 12px),rgba(45,78,52,.3);border:1.5px dashed var(--border-strong);color:var(--accent-light);cursor:pointer" onclick="saNewList()"><div><div style="font-size:1.8rem">➕</div>Individuelles Album</div></div>'
+                    : '<div class="sa-sp" style="width:52px;background:repeating-linear-gradient(135deg,rgba(155,204,95,.12) 0 6px,transparent 6px 12px),rgba(45,78,52,.4);border:1.5px dashed var(--border-strong);color:var(--accent-light)" title="Individuelles Album anlegen" onclick="saNewList()"><div class="e">➕</div><div class="ttl">Individuell</div></div>')
+                : '';
+            row.innerHTML = (albums.map(a => saAlbumCard(a)).join('') + lists.map(l => saListCardHTML(l)).join('') + addBtn)
+                || `<div class="sa-empty">Noch keine Alben.<br><button class="mgr-open" style="margin-top:12px" onclick="openMgr()">＋ Alben anlegen</button></div>`;
+            if (nEl){ const kc = saKnownComplete.size; nEl.textContent = `${total} Alben${kc?' · '+kc+' komplett':''}`; }
+            if (note) note.textContent = total + ' Alben';
             albums.forEach(a => { if (a.fillable) saCheckComplete(a); });
             const cb = document.getElementById('saCacheAllBtn'); if (cb && !saCacheRunning && localStorage.getItem('inat_sa_cached_all')){ cb.textContent = '✓ Alle Alben gecacht'; cb.classList.add('on'); }
             saRenderFastFull();
@@ -10439,8 +10471,8 @@
         let saPrefetchRun = false;
         async function saPrefetchY(albums){
             const pid = saActivePid();
-            const allLandsP = (saScope==='land' && saCountry==='__ALL__');
-            if (saPrefetchRun || (!pid && !allLandsP)) return;
+            const anyPid = albums.some(a=>a.placeId!=null);
+            if (saPrefetchRun || (!pid && !anyPid)) return;
             const todo = albums.filter(a => a.total == null);
             if (!todo.length) return;
             saPrefetchRun = true;
@@ -10585,7 +10617,7 @@
         function saRemoveCuratedAt(famId, place){ const scope=saScope; const pl=place||saActiveName(); saCurated=saCurated.filter(c=>!(c.scope===scope&&c.place===pl&&c.famId===famId)); saSaveCurated(); saRenderGrid(); }
         let saOwnGroupCache=null;
         function saOwnGroupMap(){ if(saOwnGroupCache) return saOwnGroupCache; const m={}; for(const o of (allObservations||[])){ if(o.quality==='research'&&o.taxonId&&!m[o.taxonId]) m[o.taxonId]=o.taxon; } saOwnGroupCache=m; return m; }
-        function saListGroup(l){ if(l.group) return l.group; const gm=saOwnGroupMap(); const cnt={}; (l.species||[]).forEach(s=>{ const g=gm[s.id]; if(g) cnt[g]=(cnt[g]||0)+1; }); (l.blocks||[]).forEach(b=>{ if(b.group) cnt[b.group]=(cnt[b.group]||0)+1; }); let best=null,bn=0; for(const g in cnt){ if(cnt[g]>bn){ bn=cnt[g]; best=g; } } return best; }
+        function saListGroup(l){ if(l.group) return l.group; const gm=saOwnGroupMap(); const cnt={}; (l.blocks||[]).forEach(b=>{ if(b.group) cnt[b.group]=(cnt[b.group]||0)+5; }); const ids=(typeof saListIds==='function')?saListIds(l):new Set((l.species||[]).map(x=>x.id)); ids.forEach(id=>{ const g=gm[id]; if(g) cnt[g]=(cnt[g]||0)+1; }); let best=null,bn=0; for(const g in cnt){ if(cnt[g]>bn){ bn=cnt[g]; best=g; } } return best; }
         // Kontinent/Welt-Ziel für ein Album (zum Mehrfach-Anlegen)
         function saScopeTargets(){
             const cont = (typeof COUNTRY_META!=='undefined' && COUNTRY_META[saCountry]) ? COUNTRY_META[saCountry][1] : null;
@@ -10795,7 +10827,7 @@
             const grp = saListGroup(l);
             const emo = grp ? saGemoji(grp) : (l.emoji || '📋');
             const col = ((typeof taxaConfig!=='undefined' && taxaConfig[grp]||{}).color) || '#5e5ac9';
-            const cnt = (l.species?l.species.length:0);
+            const cnt = saListOwnCount(l);
             if (saLandView === 'cover'){
                 const c2 = saDarken(col, 0.58);
                 return `<div class="sa-album" style="background:linear-gradient(165deg,${col},${c2})" onclick="saOpenList('${l.id}')">
@@ -10860,13 +10892,13 @@
             if (!name) return;
             const id = 'L' + (saNowTs() || Math.floor(Math.random()*1e9)) + Math.floor(Math.random()*1000);
             saLists.unshift({ id, name, emoji:'📋', species: [], clades: [], blocks: [] });
-            saSave(SA_LIST_KEY, saLists); saRenderOwnShelf(); saEditList(id);
+            saSave(SA_LIST_KEY, saLists); saRenderGrid(); saEditList(id);
         }
         function saDeleteList(id){
             if (!confirm('Liste wirklich löschen?')) return;
             saLists = saLists.filter(l => l.id !== id); saSave(SA_LIST_KEY, saLists);
             const ov = document.getElementById('saListOv'); if(ov) ov.style.display='none';
-            saRenderOwnShelf();
+            saRenderGrid();
         }
         async function saOpenList(id){
             const l = saLists.find(x => x.id === id); if(!l) return;
