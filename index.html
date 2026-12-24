@@ -3099,6 +3099,7 @@
     </div>
 
     <div id="tab-overview" class="tab-panel active" role="tabpanel" aria-labelledby="tabBtnOverview">
+      <div class="sa-sync-status" style="font-size:.85rem;margin:4px 0 14px;padding:10px 15px;border-radius:11px;background:rgba(0,0,0,.25);border:1px solid var(--border);line-height:1.5"></div>
 
     <style>
     /* ===== Intelligente Übersicht-Suche ===== */
@@ -3643,7 +3644,6 @@
     <div id="tab-sammelalben" class="tab-panel" role="tabpanel" aria-labelledby="tabBtnSammelalben">
       <h2 style="font-family:'Playfair Display',serif;color:var(--accent);margin:18px 0 6px">📚 Sammelalben</h2>
       <p class="sa-lede">Ein Zuhause für alle Alben – deine <b>Reisen</b>, deine <b>Monate</b> und neu die <b>Länder-Sammelhefte</b> nach Familien. Aufklappen &amp; durchblättern.</p>
-      <div id="saSyncStatus" style="font-size:.85rem;margin:2px 0 6px;padding:9px 14px;border-radius:10px;background:rgba(0,0,0,.25);border:1px solid var(--border);line-height:1.5"></div>
       <div class="sa-fastfull" id="saFastFull" style="display:none"></div>
       <div class="sa-case"><div class="sa-case-inner">
         <div class="sa-shelf">
@@ -5630,6 +5630,7 @@
 
         // Gemeinsame Nachverarbeitung nach jeder Datenaktualisierung
         function afterObservationsUpdated() {
+            try{ saRenderSyncStatus(); }catch(e){}
             if (demoMode) return;   // Beispiel-Ansicht aktiv -> kein Überschreiben durch Hintergrund-Load
             reapplyCountries();  // manuelle Zuordnungen + Ortscache berücksichtigen
 
@@ -10152,7 +10153,7 @@
             if (owner && !tok) return '<span style="color:var(--gold-strong)">⚠️ Freigeschaltet, aber ohne Upload-Token – einmal mit <code>?owner=&lt;dein Token&gt;</code> öffnen, damit Änderungen hochgeladen werden.</span>';
             return '<span style="color:#e0897a">⚠️ <b>Dieses Gerät ist NICHT freigeschaltet</b> – Änderungen bleiben nur lokal und werden beim Abgleich evtl. überschrieben. Einmal mit <code>?owner=&lt;dein Token&gt;</code> öffnen.</span>';
         }
-        function saRenderSyncStatus(){ const el=document.getElementById('saSyncStatus'); if(el) el.innerHTML=saSyncStatusHtml(); }
+        function saRenderSyncStatus(){ const html=saSyncStatusHtml(); document.querySelectorAll('.sa-sync-status').forEach(el=>el.innerHTML=html); }
         function saTriggerImport(){ const inp=document.getElementById('saBackupFile'); if(inp){ inp.value=''; inp.click(); } }
         function saImportBackup(file){
             if(!file) return;
@@ -11132,6 +11133,7 @@
             if (name === 'kosmos') renderKosmosTab();
             if (name === 'research') renderResearchTab();
             if (name === 'sammelalben') renderSammelalben();
+            if (name === 'overview') { try{ saRenderSyncStatus(); }catch(e){} }
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
