@@ -10363,6 +10363,7 @@
         function saListGroupName(l){ const g=saListGroup(l); return g ? ((taxaConfig[g]||{}).name||g) : 'Individuell'; }
         function saRenderGrid(){
             const row = document.getElementById('saLandRow'), nEl = document.getElementById('saLandN'), note = document.getElementById('saCount'); if(!row) return;
+            const _savedScrollLeft = row.scrollLeft;   // Buchregal-Scrollposition über Re-Renders (z.B. beim Laden) bewahren
             row.className = (saLandView==='cover') ? 'sa-row sa-spread' : 'sa-row';
             let albums=[], lists=[];
             if (saScope==='individuell'){ lists = saLists.slice(); }
@@ -10387,6 +10388,7 @@
                 : '';
             row.innerHTML = (albums.map(a => saAlbumCard(a)).join('') + lists.map(l => saListCardHTML(l)).join('') + addBtn)
                 || `<div class="sa-empty">Noch keine Alben.<br><button class="mgr-open" style="margin-top:12px" onclick="openMgr()">＋ Alben anlegen</button></div>`;
+            if (_savedScrollLeft) { try { row.scrollLeft = _savedScrollLeft; } catch(e){} }   // Scrollposition zurücksetzen -> kein "Hin- und Herspringen" beim Laden
             if (nEl){ const kc = saKnownComplete.size; nEl.textContent = `${total} Alben${kc?' · '+kc+' komplett':''}`; }
             if (note) note.textContent = total + ' Alben';
             albums.forEach(a => { if (a.fillable) saCheckComplete(a); });
@@ -10896,23 +10898,36 @@
                 <span class="star on" title="Aus Favoriten entfernen" onclick="event.stopPropagation();saRemoveFavAlbum('${key}')">★</span>
                 ${med}<div class="ttl">${escapeHtml(r.famName)}</div><div class="ct">${escapeHtml(r.place)}</div></div>`;
         }
+        // Repräsentatives Foto eines individuellen Albums: häufigste eigene Art mit Bild
+        function saListImg(l){
+            try {
+                const ids = saListIds(l); if (!ids.size) return '';
+                const cnt = {};
+                for (const o of (allObservations||[])){ if (o.quality==='research' && o.taxonId && ids.has(o.taxonId)) cnt[o.taxonId]=(cnt[o.taxonId]||0)+1; }
+                const order = Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]);
+                for (const tid of order){ const im = saOwnImg(+tid); if (im) return im; }
+                for (const o of (allObservations||[])){ if (o.taxonId && ids.has(o.taxonId) && o.image) return o.image; }
+            } catch(e){}
+            return '';
+        }
         function saListCardHTML(l){
             const grp = saListGroup(l);
             const emo = grp ? saGemoji(grp) : (l.emoji || '📋');
             const col = ((typeof taxaConfig!=='undefined' && taxaConfig[grp]||{}).color) || '#5e5ac9';
             const cnt = saListOwnCount(l);
+            const img = saListImg(l);
             if (saLandView === 'cover'){
                 const c2 = saDarken(col, 0.58);
                 return `<div class="sa-album" style="background:linear-gradient(165deg,${col},${c2})" onclick="saOpenList('${l.id}')">
                     <button class="sa-star on" title="Album bearbeiten" onclick="event.stopPropagation();saEditList('${l.id}')">✎</button>
                     <span class="wm">${emo}</span><div class="eb">Individuelles Album</div>
-                    <div class="emb">${emo}</div><h3>${escapeHtml(l.name)}</h3>
+                    ${img ? `<div class="sa-polc"><img src="${img}" alt=""></div>` : `<div class="emb">${emo}</div>`}<h3>${escapeHtml(l.name)}</h3>
                     <div class="meter"><div class="pb"><i style="width:40%"></i></div><b>${cnt} Arten</b></div></div>`;
             }
             const c2 = saDarken(col, 0.5);
             return `<div class="sa-sp" style="width:50px;background:linear-gradient(90deg,${col},${c2} 45%,${col})" title="${escapeHtml(l.name)}" onclick="saOpenList('${l.id}')">
                 <span class="star on" title="Album bearbeiten" onclick="event.stopPropagation();saEditList('${l.id}')">✎</span>
-                <div class="e">${emo}</div><div class="ttl">${escapeHtml(l.name)}</div><div class="ct">${cnt}</div></div>`;
+                ${img ? `<img class="med" src="${img}" alt="">` : `<div class="e">${emo}</div>`}<div class="ttl">${escapeHtml(l.name)}</div><div class="ct">${cnt}</div></div>`;
         }
 
         // ---- Buch ortsunabhängig öffnen (für Favoriten/Scope/Listen) ----
