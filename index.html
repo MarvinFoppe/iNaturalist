@@ -3541,7 +3541,8 @@
       #tab-sammelalben .sa-sp .ct{font-family:var(--pmono);font-size:7px;opacity:.9;margin-top:5px;position:relative;z-index:1;white-space:nowrap}
       #tab-sammelalben .sa-sp .star{position:absolute;top:3px;left:50%;transform:translateX(-50%);font-size:11px;z-index:3;cursor:pointer;color:rgba(255,255,255,.4)}
       #tab-sammelalben .sa-sp .star.on{color:#f0cf63}
-      #tab-sammelalben .sa-sp .sp-flag{position:absolute;top:3px;left:4px;font-size:12px;z-index:3;filter:drop-shadow(0 1px 1px rgba(0,0,0,.5))}
+      #tab-sammelalben .sa-sp .sp-flag-b{position:relative;z-index:1;font-size:13px;margin:4px 0 3px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.5))}
+      #tab-sammelalben .sa-album .sa-cover-flag{position:relative;z-index:2;align-self:center;font-size:1.6rem;margin:8px 0 2px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.4))}
       #tab-sammelalben .sa-row.sa-spread{display:grid;grid-template-columns:repeat(auto-fill,minmax(186px,1fr));gap:18px;align-items:stretch;overflow:visible;min-height:0;padding:10px 8px 8px}
       #tab-sammelalben .sa-row.sa-spread + .sa-board{display:none}
       #tab-sammelalben .sa-cat{display:none;margin-top:14px}
@@ -10308,12 +10309,17 @@
                 else if (a.total) cnt = `🏆 ${a.have} von ~${a.total} Arten`;
                 else cnt = `${a.have} Arten`;
                 const seal = done ? `<div class="sa-seal">VOLL<b>★</b></div>` : '';
-                const pol = '';
-                return `<div class="sa-album ${done?'done':''} ${(!a.fillable&&a.total)?'troph':''}" style="background:linear-gradient(165deg,${col},${c2})" onclick="saOpenBook(${a.famId})">${seal}${pol}
-                    <button class="sa-star on" title="Album aus Sammlung entfernen" onclick="event.stopPropagation();saRemoveCurated(${a.famId})">✕</button>
+                const qc = x => JSON.stringify(x==null?'':x).replace(/"/g,'&quot;');
+                const placeLbl = a.place || saActiveName();
+                const flagC = (saScope==='land') ? saFlagOf(a.place||saCountry) : '';
+                const openC = a.place ? `saOpenBookForRef(${a.placeId==null?'null':a.placeId}, ${qc(a.place)}, ${a.famId}, ${qc(a.famName)}, ${qc(a.group)}, undefined)` : `saOpenBook(${a.famId})`;
+                const rmC = a.place ? `saRemoveCuratedAt(${a.famId}, ${qc(a.place)})` : `saRemoveCurated(${a.famId})`;
+                return `<div class="sa-album ${done?'done':''} ${(!a.fillable&&a.total)?'troph':''}" style="background:linear-gradient(165deg,${col},${c2})" onclick="${openC}">${seal}
+                    <button class="sa-star on" title="Album aus Sammlung entfernen" onclick="event.stopPropagation();${rmC}">✕</button>
                     <span class="wm">${emo}</span>
-                    <div class="eb">${escapeHtml(grpName)} · ${escapeHtml(saActiveName())}</div>
+                    <div class="eb">${escapeHtml(grpName)} · ${flagC?flagC+' ':''}${escapeHtml(placeLbl)}</div>
                     ${a.topImg ? `<div class="sa-polc"><img src="${a.topImg}" alt=""></div>` : `<div class="emb">${emo}</div>`}
+                    ${flagC ? `<div class="sa-cover-flag">${flagC}</div>` : ''}
                     <h3>${escapeHtml(a.famName)}</h3>
                     <div class="meter"><div class="pb"><i style="width:${Math.max(frac*100,4)}%"></i></div><b>${cnt}</b></div></div>`;
             }
@@ -10325,12 +10331,13 @@
             const fs = L > 16 ? '.66rem' : L > 13 ? '.72rem' : L > 10 ? '.78rem' : '.82rem';
             const trophm = (!a.fillable && a.total) ? '<span class="trophm" title="Zu viele Arten für Lücken – Übersicht">🏆</span>' : '';
             const flag = (saScope==='land') ? saFlagOf(a.place||saCountry) : '';
-            const flagEl = flag ? `<div class="sp-flag" title="${escapeHtml(a.place||saCountry||'')}">${flag}</div>` : '';
+            const flagEl = '';
+            const flagBottom = flag ? `<div class="sp-flag-b" title="${escapeHtml(a.place||saCountry||'')}">${flag}</div>` : '';
             const q = x => JSON.stringify(x==null?'':x).replace(/"/g,'&quot;');
             const openArg = a.place ? `saOpenBookForRef(${a.placeId==null?'null':a.placeId}, ${q(a.place)}, ${a.famId}, ${q(a.famName)}, ${q(a.group)}, undefined)` : `saOpenBook(${a.famId})`;
             return `<div class="sa-sp ${done?'full':''}" style="width:${w}px;background:linear-gradient(90deg,${col},${c2} 45%,${col})" title="${escapeHtml(a.famName)}${a.place?(' · '+a.place):''}" onclick="${openArg}">
                 <span class="star on" title="Album entfernen" onclick="event.stopPropagation();saRemoveCuratedAt(${a.famId}, ${a.place?q(a.place):'null'})">✕</span>${trophm}${flagEl}
-                ${med}<div class="ttl" style="font-size:${fs}">${escapeHtml(a.famName)}</div><div class="ct">${ct}</div></div>`;
+                ${med}<div class="ttl" style="font-size:${fs}">${escapeHtml(a.famName)}</div>${flagBottom}<div class="ct">${ct}</div></div>`;
         }
 
         // ---- Abschluss-Belohnung ----
