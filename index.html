@@ -5635,6 +5635,7 @@
         // Gemeinsame Nachverarbeitung nach jeder Datenaktualisierung
         function afterObservationsUpdated() {
             try{ saRenderSyncStatus(); }catch(e){}
+            try{ if (typeof saYCache !== 'undefined') saYCache = {}; }catch(e){}   // neue Beobachtungen -> have/Y neu berechnen
             if (demoMode) return;   // Beispiel-Ansicht aktiv -> kein Überschreiben durch Hintergrund-Load
             reapplyCountries();  // manuelle Zuordnungen + Ortscache berücksichtigen
 
@@ -9914,6 +9915,7 @@
         let saCountry = null, saCountryId = null, saContinent = null;
         let saSort = 'fill', saStatus = 'Alle', saFGroup = 'Alle', saLandView = 'spine', saType = 'Alle';
         let saAlbumsCache = {};              // key -> [albums]
+        let saYCache = {};                   // "placeId|famId" -> {total,Y,fillable,hidden,have} – damit frisch gebaute Alben sofort befüllt sind (kein Endlos-Prefetch)
         let saBook = null, saBookPage = 0;
         const SA_CHK_KEY = 'inat_sa_chk_v2';
         const SA_CHK_TTL = 1000 * 60 * 60 * 24 * 30;
@@ -10061,7 +10063,7 @@
                             const ld = document.getElementById('saLandLoad'); if (ld) ld.textContent = ' · Taxonomie ' + d + '/' + tot;
                             if (d % 120 === 0){ saAlbumsCache = {}; if (document.getElementById('tab-sammelalben').classList.contains('active')) saRenderGrid(); }
                         });
-                        saAlbumsCache = {}; saRenderGroupChips(); saRenderGrid();
+                        saAlbumsCache = {}; saYCache = {}; saRenderGroupChips(); saRenderGrid();   // Taxonomie fertig -> Familien final, Y-Cache neu aufbauen
                     } catch(e){}
                     const ld1 = document.getElementById('saLandLoad'); if (ld1) ld1.textContent = '';
                 }
@@ -10331,6 +10333,15 @@
         function saAlbumsFor(){ const k = saActiveKey(); const n = (typeof nerdLineage !== 'undefined') ? Object.keys(nerdLineage).length : 0; if (!saAlbumsCache[k] || saAlbumsCache[k]._n !== n){ const arr = saBuildAlbums(); arr._n = n; saAlbumsCache[k] = arr; } return saAlbumsCache[k]; }
 
         // Kuratierte Alben aller Scopes als Album-Objekte
+        // Gecachte Checklisten-Ergebnisse auf ein frisch gebautes Album-Objekt anwenden.
+        // Ohne das würde jedes neu gebaute Album total==null haben -> saPrefetchY liefe endlos.
+        function saApplyYCache(a){
+            const yc = saYCache[(a.placeId==null?'':a.placeId)+'|'+a.famId];
+            if (!yc) return;
+            a.total = yc.total; a.fillable = yc.fillable; a.hidden = yc.hidden;
+            if (yc.Y != null) a.Y = yc.Y;
+            if (yc.fillable && yc.have != null) a.have = yc.have;
+        }
         function saBuildCuratedAlbums(wantScope){
             const groups={};
             saCurated.forEach(c=>{
@@ -10345,7 +10356,7 @@
                 const fams=saAlbumsForContext(g.scope, g.scope==='land'?g.place:null, g.scope==='kontinent'?g.place:null);
                 const pid=(g.placeId!=null)?g.placeId:(g.scope==='land'?((myC.find(c=>c.name===g.place)||{}).id||null):(g.scope==='kontinent'?(SA_CONT_PID[g.place]||null):'world'));
                 const fl=g.scope==='land'?saFlagOf(g.place):'';
-                fams.filter(a=>g.fams.has(a.famId)).forEach(a=>{ a.place=g.place; a.placeId=pid; a.scope=g.scope; a.flag=fl; out.push(a); });
+                fams.filter(a=>g.fams.has(a.famId)).forEach(a=>{ a.place=g.place; a.placeId=pid; a.scope=g.scope; a.flag=fl; saApplyYCache(a); out.push(a); });
             }
             return out;
         }
@@ -10566,7 +10577,9 @@
                         a.fillable = Y > 0 && Y <= limit;
                         a.hidden = !a.fillable && (saScope==='welt' || a.have < SA_MIN);
                         if (a.fillable){ a.Y = Y; a.have = chk.filter(t => owned.has(t.id)).length; }
-                    } else { a.total = null; }
+                    } else { a.total = a.have; a.hidden = (saScope==='welt'); }   // Fetch endgültig fehlgeschlagen -> als "versucht" markieren, nicht endlos neu laden
+                    // Ergebnis persistent cachen, damit neu gebaute Album-Objekte sofort befüllt sind (bricht die Prefetch-Schleife)
+                    saYCache[apid+'|'+a.famId] = { total:a.total, Y:a.Y, fillable:a.fillable, hidden:a.hidden, have:a.have };
                     if (a.fillable) saCheckComplete(a);
                     if (ld) ld.textContent = ' · lädt ' + Math.min(doneCount+1, todo.length) + '/' + todo.length;
                     if (++doneCount % 6 === 0 && saScope !== 'favoriten' && document.getElementById('tab-sammelalben').classList.contains('active')) saRenderGrid();
@@ -10722,7 +10735,7 @@
                 const fams=saAlbumsForContext('land', land, null);
                 const pid=(pidByLand[land]!=null?pidByLand[land]:((myC.find(c=>c.name===land)||{}).id||null));
                 const fl=saFlagOf(land);
-                fams.filter(a=>want.has(a.famId)).forEach(a=>{ a.place=land; a.placeId=pid; a.flag=fl; out.push(a); });
+                fams.filter(a=>want.has(a.famId)).forEach(a=>{ a.place=land; a.placeId=pid; a.flag=fl; saApplyYCache(a); out.push(a); });
             }
             return out;
         }
