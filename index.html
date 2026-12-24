@@ -10388,15 +10388,23 @@
         }
         function saListOwnCount(l){ return saListIds(l).size; }
         function saListGroupName(l){ const g=saListGroup(l); return g ? ((taxaConfig[g]||{}).name||g) : 'Individuell'; }
+        // In welchem Reiter erscheint eine Liste? Hat sie Ort-Blöcke (z.B. "Haie · Weltweit"),
+        // gehört sie in den jeweiligen Scope-Reiter – reine Arten-/Kladen-Listen bleiben "Individuell".
+        function saListInScope(l, scope, place){
+            const blocks = (l.blocks||[]).filter(b => b.scope);
+            if (scope==='individuell') return blocks.length===0;
+            return blocks.some(b => b.scope===scope && (scope==='welt' || !place || place==='__ALL__' || b.place===place));
+        }
         function saRenderGrid(){
             const row = document.getElementById('saLandRow'), nEl = document.getElementById('saLandN'), note = document.getElementById('saCount'); if(!row) return;
             const _savedScrollLeft = row.scrollLeft;   // Buchregal-Scrollposition über Re-Renders (z.B. beim Laden) bewahren
             row.className = (saLandView==='cover') ? 'sa-row sa-spread' : 'sa-row';
             let albums=[], lists=[];
-            if (saScope==='individuell'){ lists = saLists.slice(); }
+            if (saScope==='individuell'){ lists = saLists.filter(l => saListInScope(l,'individuell')); }
             else if (saScope==='alle'){ albums = saBuildCuratedAlbums('alle'); lists = saLists.slice(); }
-            else if (saScope==='land'){ albums = saBuildCuratedAlbums('land', saCountry); }       // nur das gewählte Land (bzw. __ALL__ = alle)
-            else if (saScope==='kontinent'){ albums = saBuildCuratedAlbums('kontinent', saContinent); }
+            else if (saScope==='land'){ albums = saBuildCuratedAlbums('land', saCountry); lists = saLists.filter(l => saListInScope(l,'land',saCountry)); }       // nur das gewählte Land (bzw. __ALL__ = alle)
+            else if (saScope==='kontinent'){ albums = saBuildCuratedAlbums('kontinent', saContinent); lists = saLists.filter(l => saListInScope(l,'kontinent',saContinent)); }
+            else if (saScope==='welt'){ albums = saBuildCuratedAlbums('welt'); lists = saLists.filter(l => saListInScope(l,'welt')); }
             else { albums = saBuildCuratedAlbums(saScope); }
             if (saFGroup !== 'Alle'){ albums = albums.filter(a => saGroupName(a) === saFGroup); lists = lists.filter(l => saListGroupName(l) === saFGroup); }
             if (saSearch){ albums = albums.filter(a => String(a.famName).toLowerCase().includes(saSearch)); lists = lists.filter(l => String(l.name).toLowerCase().includes(saSearch)); }
@@ -10958,17 +10966,27 @@
             } catch(e){}
             return '';
         }
+        // Orts-Label einer Liste aus ihren Ort-Blöcken (sonst "Individuelles Album")
+        function saListPlaceLabel(l){
+            const blocks=(l.blocks||[]).filter(b=>b.scope);
+            if(!blocks.length) return 'Individuelles Album';
+            const SE={land:'🗺️',kontinent:'🌍',welt:'🪐'};
+            const seen=new Set(), parts=[];
+            blocks.forEach(b=>{ const k=b.scope+'|'+b.place; if(seen.has(k))return; seen.add(k); const fl=b.scope==='land'?saFlagOf(b.place):''; parts.push((fl||SE[b.scope]||'')+' '+(b.scope==='welt'?'Weltweit':b.place)); });
+            return parts.slice(0,2).join(' · ')+(parts.length>2?' …':'');
+        }
         function saListCardHTML(l){
             const grp = saListGroup(l);
             const emo = grp ? saGemoji(grp) : (l.emoji || '📋');
             const col = ((typeof taxaConfig!=='undefined' && taxaConfig[grp]||{}).color) || '#5e5ac9';
             const cnt = saListOwnCount(l);
             const img = saListImg(l);
+            const placeLbl = saListPlaceLabel(l);
             if (saLandView === 'cover'){
                 const c2 = saDarken(col, 0.58);
                 return `<div class="sa-album" style="background:linear-gradient(165deg,${col},${c2})" onclick="saOpenList('${l.id}')">
                     <button class="sa-star on" title="Album bearbeiten" onclick="event.stopPropagation();saEditList('${l.id}')">✎</button>
-                    <span class="wm">${emo}</span><div class="eb">Individuelles Album</div>
+                    <span class="wm">${emo}</span><div class="eb">${escapeHtml(placeLbl)}</div>
                     ${img ? `<div class="sa-polc"><img src="${img}" alt=""></div>` : `<div class="emb">${emo}</div>`}<h3>${escapeHtml(l.name)}</h3>
                     <div class="meter"><div class="pb"><i style="width:40%"></i></div><b>${cnt} Arten</b></div></div>`;
             }
