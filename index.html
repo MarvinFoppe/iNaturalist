@@ -8486,6 +8486,10 @@
             let added=false;
             srv.forEach(login=>{ const l=String(login||'').toLowerCase(); if(l && !have.has(l)){ local.push({login:l}); have.add(l); added=true; } });
             if(added){ saveFriends(local); try{ renderFriendsTab(false, true); }catch(e){} }
+            // Owner-Gerät: lokalen Bestand einmal proaktiv hochladen. Freunde, die vor
+            // dem Sync-Feature angelegt wurden, liegen nur lokal und würden sonst nie
+            // auf dem Server (und damit anderen Geräten) ankommen. Server merged union.
+            else if (local.length){ try{ const tok=localStorage.getItem('inat_owner_token'); if(tok) syncFriendsToServer(local); }catch(e){} }
         }
         // Freundesliste zum Server spiegeln, damit der Cron neue Uploads erkennt.
         // Nur auf Owner-Geräten (mit Token) und nur, wenn ein Backend läuft.

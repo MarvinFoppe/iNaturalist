@@ -38,7 +38,11 @@ export default async function handler(req, res) {
     if (req.method === 'POST') {
       if (!isOwner(req)) { res.status(401).json({ error: 'unauthorized' }); return; }
       const body = readBody(req);
-      const list = cleanLogins(body.friends);
+      const incoming = cleanLogins(body.friends);
+      // Additives Merge (Union) statt Ueberschreiben – ein leeres Geraet darf
+      // die auf einem anderen Geraet angelegten Freunde nie loeschen.
+      const prev = await redis.get('friends:' + user);
+      const list = cleanLogins((Array.isArray(prev) ? prev : []).concat(incoming));
       await redis.set('friends:' + user, list);
       res.status(200).json({ ok: true, count: list.length });
       return;
