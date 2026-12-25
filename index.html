@@ -10921,6 +10921,65 @@
         function saIsCurated(scope, place, famId){ return saCurated.some(c => c.scope===scope && c.place===place && c.famId===famId); }
         function saIsRejected(scope, place, famId){ return saRejected.some(r => r.scope===scope && r.place===place && r.famId===famId); }
         function saSaveCurated(){ saSaveRaw(SA_CUR_KEY, saCurated); saSaveRaw(SA_REJ_KEY, saRejected); saSchedulePush(); }
+
+        // ============ Phase 0 (Sammelhefte-Umbau): Dev-Testmodus (?devalbum=1) + Clean-Start ============
+        // Nicht-destruktiv beim Laden. Clean-Start leert NUR die Sammelhefte (kuratierte Alben,
+        // Custom-Listen, abgelehnte, Favoriten) – Reise, Monat, Beobachtungen, Freunde bleiben.
+        function saCleanStartSammelhefte(){
+            try{
+                saCurated=[]; saRejected=[]; saLists=[];
+                saSaveRaw(SA_CUR_KEY,[]); saSaveRaw(SA_REJ_KEY,[]); saSaveRaw(SA_LIST_KEY,[]);
+                try{ saSaveRaw(SA_FAV_KEY,[]); }catch(e){}
+                saAlbumsCache={};
+                try{ if(typeof saPushServer==='function') saPushServer(); }catch(e){}   // Server best-effort leeren (nur mit Owner-Token)
+                try{ if(document.getElementById('tab-sammelalben') && document.getElementById('tab-sammelalben').classList.contains('active')) renderSammelalben(); }catch(e){}
+                return true;
+            }catch(e){ console.warn('Clean-Start fehlgeschlagen',e); return false; }
+        }
+        function devAlbumStat(){ const el=document.getElementById('devAlbumStat'); if(!el) return;
+            const own=(typeof isOwnerDevice==='function'&&isOwnerDevice()), tok=!!localStorage.getItem('inat_owner_token');
+            const nObs=(typeof allObservations!=='undefined'&&allObservations)?allObservations.length:0;
+            el.innerHTML=`kuratiert ${(typeof saCurated!=='undefined'?saCurated.length:0)} · Listen ${(typeof saLists!=='undefined'?saLists.length:0)} · abgelehnt ${(typeof saRejected!=='undefined'?saRejected.length:0)}<br>Beob. ${nObs} · Owner ${own?'ja':'nein'} · ${tok?'Token':'kein Token'}`;
+        }
+        function devAlbumReplay(){ try{ if(typeof saReplayRewards==='function') saReplayRewards(9); else alert('saReplayRewards nicht verfügbar'); }catch(e){ alert('Replay-Fehler: '+e); } }
+        function devAlbumCleanStart(){
+            if(!confirm('Sammelhefte wirklich leeren?\n\nNur Sammelhefte (Reise/Monat bleiben). Mach vorher ein Backup!\nAndere Geräte dort ebenfalls leeren.')) return;
+            if(saCleanStartSammelhefte()){ devAlbumStat(); alert('✓ Sammelhefte geleert.'); }
+        }
+        // Rein im Speicher (NICHT gespeichert): ein paar Testarten, um den Flow am Rechner zu prüfen.
+        function devAlbumSeed(){
+            if(typeof allObservations==='undefined'||!Array.isArray(allObservations)){ alert('Keine allObservations – Seed nicht möglich'); return; }
+            if(typeof nerdLineage==='undefined'){ try{ window.nerdLineage={}; }catch(e){} }
+            const lin=(fId,fDe,oId,oDe)=>[{id:fId,rank:'family',name:fDe,de:fDe},{id:oId,rank:'order',name:oDe,de:oDe}];
+            const seed=[
+                {taxonId:990001,name:'Test-Specht A',scientific:'Picus testalpha',image:'',country:'Argentinien',date:'2026-12-24',place:'Testort',quality:'research',rankLevel:10,taxon:'Vögel',_l:lin(770001,'Spechte',660001,'Spechtvögel')},
+                {taxonId:990002,name:'Test-Specht B',scientific:'Picus testbeta',image:'',country:'Argentinien',date:'2026-12-24',place:'Testort',quality:'research',rankLevel:10,taxon:'Vögel',_l:lin(770001,'Spechte',660001,'Spechtvögel')},
+                {taxonId:990003,name:'Test-Nacktkiemer',scientific:'Nudi testgamma',image:'',country:'',date:'2026-12-24',place:'Meer',quality:'research',rankLevel:10,taxon:'Weichtiere',_l:lin(770002,'Nacktkiemer',660002,'Hinterkiemer')}
+            ];
+            let added=0;
+            seed.forEach(o=>{ if(allObservations.some(x=>x.taxonId===o.taxonId)) return; nerdLineage[o.taxonId]=o._l; delete o._l; allObservations.push(o); added++; });
+            devAlbumStat();
+            alert(added+' Testarten im Speicher (NICHT gespeichert, Reload löscht sie). Jetzt „Reward-Replay (9)".');
+        }
+        function devAlbumInit(){
+            if(document.getElementById('devAlbumPanel')) return;
+            const B='font:inherit;font-weight:600;font-size:12px;color:#eaf3ec;background:rgba(155,204,95,.12);border:1px solid rgba(155,204,95,.3);border-radius:8px;padding:8px 10px;cursor:pointer;text-align:left';
+            const D='font:inherit;font-weight:600;font-size:12px;color:#ffd9d2;background:rgba(219,53,67,.14);border:1px solid rgba(219,53,67,.4);border-radius:8px;padding:8px 10px;cursor:pointer;text-align:left';
+            const p=document.createElement('div'); p.id='devAlbumPanel';
+            p.style.cssText='position:fixed;left:10px;bottom:10px;z-index:99999;background:#10201a;border:1px solid rgba(155,204,95,.35);border-radius:12px;padding:11px;max-width:260px;font:12px system-ui,sans-serif;color:#eaf3ec;box-shadow:0 12px 34px rgba(0,0,0,.55)';
+            p.innerHTML='<div style="font-weight:800;color:#bfe08f;display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">🛠 Album-Dev <span onclick="document.getElementById(\'devAlbumPanel\').remove()" style="cursor:pointer;opacity:.6;font-weight:400">✕</span></div>'
+              +'<div id="devAlbumStat" style="font-family:ui-monospace,monospace;font-size:10.5px;color:#a9c9ae;margin-bottom:9px;line-height:1.5"></div>'
+              +'<div style="display:flex;flex-direction:column;gap:6px">'
+              +'<button style="'+B+'" onclick="saExportBackup()">⬇︎ Backup herunterladen</button>'
+              +'<button style="'+B+'" onclick="devAlbumReplay()">🎴 Reward-Replay (9)</button>'
+              +'<button style="'+B+'" onclick="devAlbumSeed()">🧪 Testdaten laden (nur Speicher)</button>'
+              +'<button style="'+D+'" onclick="devAlbumCleanStart()">🗑 Sammelhefte leeren</button>'
+              +'</div>'
+              +'<div style="font-size:9.5px;color:#7f9a84;margin-top:8px;line-height:1.4">Leeren betrifft nur Sammelhefte, nicht Reise/Monat. Phase 0 (Dev-Modus).</div>';
+            document.body.appendChild(p); devAlbumStat();
+        }
+        try{ window.addEventListener('load',()=>{ try{ if(new URLSearchParams(location.search).get('devalbum')==='1') devAlbumInit(); }catch(e){} }); }catch(e){}
+
         function saRemoveCurated(famId, scope){ const sc=scope||saScope, place=saActiveName(); saCurated=saCurated.filter(c=>!(c.scope===sc&&c.place===place&&c.famId===famId)); saSaveCurated(); saRenderGrid(); }
         function saRemoveCuratedAt(famId, place, scope){ const sc=scope||saScope; const pl=place||saActiveName(); saCurated=saCurated.filter(c=>!(c.scope===sc&&c.place===pl&&c.famId===famId)); saSaveCurated(); saRenderGrid(); }
         let saOwnGroupCache=null;
