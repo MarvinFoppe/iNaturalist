@@ -9236,13 +9236,14 @@
                     if(albumSt.existing){ rwabFlyInto(albumSt.existing); }
                     else { rwabOpenSuggest(); } }
                 function rwabBuildGrid(target){
-                    const book=ensureBook(), fam=albumSt.fam, o=cards[idx];
+                    const book=ensureBook(), o=cards[idx];
+                    const famName=(target&&target.famName)||albumSt.fam.de||albumSt.fam.name;
                     const emo=(typeof saGemoji==='function')?saGemoji(o.taxon):'🔖';
-                    let collected=[]; try{ collected=rwabFamilySpecies(fam.id,target.scope,target.place).filter(s=>String(s.taxonId)!==String(o.taxonId)); }catch(e){}
+                    let collected=[]; try{ collected=((target&&target.album&&target.album.got)||[]).filter(g=>String(g.taxonId)!==String(o.taxonId)).map(g=>({taxonId:g.taxonId,name:g.name,image:g.image||''})); }catch(e){}
                     const shown=collected.slice(0,7);
                     let slots=shown.map(s=>`<div class="rwab-slot filled"><div class="sph">${s.image?('<img src="'+rwEsc(s.image)+'">'):''}</div><span class="stk">✓</span><div class="snm">${rwEsc(s.name)}</div></div>`).join('');
                     slots += `<div class="rwab-slot target" id="rwabSlotTarget"><div class="sph">${emo}</div><div class="snm">${rwEsc(o.name)}</div></div>`;
-                    book.innerHTML = `<div class="rwab-head"><div class="rwab-t"><span>${emo}</span> ${rwEsc(fam.de||fam.name)}</div><div class="rwab-s" id="rwabSub">${rwEsc(target.place)} · ${collected.length} ${collected.length===1?'Art':'Arten'}</div></div><div class="rwab-grid">${slots}</div>`;
+                    book.innerHTML = `<div class="rwab-head"><div class="rwab-t"><span>${emo}</span> ${rwEsc(famName)}</div><div class="rwab-s" id="rwabSub">${rwEsc(target.place)} · ${collected.length} ${collected.length===1?'Art':'Arten'}</div></div><div class="rwab-grid">${slots}</div>`;
                     const sub=document.getElementById('rwabSub'); if(sub) sub._base=collected.length;
                 }
                 function rwabFlyInto(target){ busy=true; awaitingChoice=false;
@@ -9279,15 +9280,15 @@
                     const sg=document.getElementById('rwabSuggest'), fam=albumSt.fam, o=cards[idx];
                     const picked=[...sg.querySelectorAll('.rwab-scp.on')].map(b=>albumSt.targets[+b.dataset.j]).filter(Boolean);
                     const chosen = picked.length?picked:albumSt.targets.slice();
-                    chosen.forEach(t=>{ if(!saIsCurated(t.scope,t.place,fam.id)) saCurated.push({scope:t.scope,place:t.place,placeId:t.placeId,famId:fam.id,famName:fam.de||fam.name,group:o.taxon}); });
+                    chosen.forEach(t=>{ if(!saIsCurated(t.scope,t.place,t.famId)) saCurated.push({scope:t.scope,place:t.place,placeId:t.placeId,famId:t.famId,famName:t.famName,group:o.taxon}); });
                     try{ saSaveCurated(); saAlbumsCache={}; }catch(e){}
                     try{ if(document.getElementById('tab-sammelalben') && document.getElementById('tab-sammelalben').classList.contains('active')) renderSammelalben(); }catch(e){}
                     sg.innerHTML='<div class="sh"><span class="i">✓</span><div class="t" style="color:#bfe08f">Album eröffnet: '+rwEsc(fam.de||fam.name)+'<small>Die Art wird jetzt eingeordnet …</small></div></div>';
                     awaitingChoice=false;
                     setTimeout(()=>{ sg.classList.remove('on'); rwabFlyInto(chosen[0]); }, 900);
                 }
-                function rwabSkip(){ const fam=albumSt.fam;
-                    albumSt.targets.forEach(t=>{ if(!saIsRejected(t.scope,t.place,fam.id)) saRejected.push({scope:t.scope,place:t.place,famId:fam.id}); });
+                function rwabSkip(){
+                    albumSt.targets.forEach(t=>{ if(!saIsRejected(t.scope,t.place,t.famId)) saRejected.push({scope:t.scope,place:t.place,famId:t.famId}); });
                     try{ saSaveCurated(); }catch(e){}
                     const sg=document.getElementById('rwabSuggest'); if(sg) sg.classList.remove('on');
                     animEl.style.transition='transform .5s ease,opacity .5s ease'; animEl.style.transform='scale(.7)'; animEl.style.opacity='0';
@@ -10329,12 +10330,7 @@
         }
         // ===== Phase B: Album-Vorschlag nach neuer Art =====
         // ---- Belohnung → Einordnung ins Album: Daten-Helfer (für die Flug-Animation im Mockup-Flow) ----
-        function rwabFamilyOf(taxonId){
-            const lin = (typeof nerdLineage!=='undefined') ? nerdLineage[taxonId] : null;
-            if(!lin || !lin.length) return null;
-            return lin.find(s=>s.rank==='family') || lin.find(s=>s.rank==='order') || null;
-        }
-        // Scope-Ziele einer Karte (Land / Kontinent / Welt) – identisch zu saRewardSuggest
+        // Scope-Ziele einer Karte (Land / Kontinent / Welt)
         function rwabTargetsFor(o){
             const myC = (typeof saMyCountries==='function') ? saMyCountries() : [];
             const country = o.country || null;
@@ -10345,27 +10341,27 @@
             t.push({scope:'welt',place:'Weltweit',placeId:'world',emo:'🪐'});
             return t;
         }
-        // Album-Status einer Karte: existiert in einem der Ziele schon ein (kuratiertes) Album?
-        function rwabAlbumStateFor(o){
-            const fam = rwabFamilyOf(o.taxonId); if(!fam) return null;
-            const targets = rwabTargetsFor(o);
-            const existing = targets.find(t=>saIsCurated(t.scope,t.place,fam.id)) || null;
-            return { fam, targets, existing };
+        // Das Album, zu dem die Art in einem Scope gehört – über die ECHTE (adaptive) App-Gruppierung
+        // (saBuildAlbums gruppiert Familien mit <2 Arten unter der Ordnung). Nur so passt die kuratierte
+        // famId exakt zur Anzeige – sonst erscheint das angelegte Album nirgends.
+        function rwabAlbumForScope(o, scope, place){
+            let albums=[];
+            try{ albums = saAlbumsForContext(scope, scope==='land'?place:null, scope==='kontinent'?place:null); }catch(e){ albums=[]; }
+            return albums.find(a => a.got && a.got.some(g=>String(g.taxonId)===String(o.taxonId))) || null;
         }
-        // Bereits gesammelte Arten dieser Familie im gewählten Scope (für die gefüllten Slots)
-        function rwabFamilySpecies(famId, scope, place){
-            const out=[]; const seen=new Set();
-            for(const ob of (allObservations||[])){
-                if(ob.quality!=='research' || !ob.taxonId) continue;
-                if(!(ob.rankLevel==null || ob.rankLevel<=10)) continue;
-                const lin = nerdLineage[ob.taxonId]; if(!lin || !lin.some(s=>s.id===famId)) continue;
-                if(scope==='land' && ob.country!==place) continue;
-                if(scope==='kontinent'){ const c=(typeof saContinentOf==='function')?saContinentOf(ob):null; if(c!==place) continue; }
-                const key = ob.taxon!=null?ob.taxon:ob.taxonId;
-                if(seen.has(key)) continue; seen.add(key);
-                out.push({ taxonId: ob.taxonId, name: ob.name, image: ob.image||'' });
+        // Album-Status einer Karte: pro Scope das passende Album + ob es dort schon kuratiert ist
+        function rwabAlbumStateFor(o){
+            if(!o || !o.taxonId) return null;
+            if(typeof nerdLineage==='undefined' || !nerdLineage[o.taxonId]) return null;   // Abstammung nötig
+            const targets=[];
+            for(const t of rwabTargetsFor(o)){
+                const album = rwabAlbumForScope(o, t.scope, t.scope==='welt'?null:t.place);
+                if(!album || album.famId==null) continue;   // in diesem Scope (noch) kein Album für die Art
+                targets.push({ scope:t.scope, place:t.place, placeId:t.placeId, emo:t.emo, famId:album.famId, famName:album.famName, album });
             }
-            return out;
+            if(!targets.length) return null;
+            const existing = targets.find(t=>saIsCurated(t.scope,t.place,t.famId)) || null;
+            return { fam:{ id:targets[0].famId, de:targets[0].famName, name:targets[0].famName }, targets, existing };
         }
         async function saRewardSuggest(cards){
             if (typeof nerdLineage === 'undefined' || !cards || !cards.length) return;
