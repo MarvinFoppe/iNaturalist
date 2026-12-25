@@ -10978,7 +10978,15 @@
               +'<div style="font-size:9.5px;color:#7f9a84;margin-top:8px;line-height:1.4">Leeren betrifft nur Sammelhefte, nicht Reise/Monat. Phase 0 (Dev-Modus).</div>';
             document.body.appendChild(p); devAlbumStat();
         }
-        try{ window.addEventListener('load',()=>{ try{ if(new URLSearchParams(location.search).get('devalbum')==='1') devAlbumInit(); }catch(e){} }); }catch(e){}
+        // Dev-Modus merken (installierte PWA ignoriert getippte ?params): einmal mit ?devalbum=1 in Safari
+        // öffnen -> bleibt an, bis ?devalbum=0. So erscheint das Panel zuverlässig, auch beim nächsten Start.
+        try{ window.addEventListener('load',()=>{ try{
+            const q=new URLSearchParams(location.search), h=String(location.hash||'');
+            let on=false; try{ on = localStorage.getItem('inat_devalbum')==='1'; }catch(e){}
+            if(q.get('devalbum')==='1' || /devalbum/i.test(h)){ on=true; try{ localStorage.setItem('inat_devalbum','1'); }catch(e){} }
+            if(q.get('devalbum')==='0'){ on=false; try{ localStorage.removeItem('inat_devalbum'); }catch(e){} }
+            if(on) devAlbumInit();
+        }catch(e){} }); }catch(e){}
 
         function saRemoveCurated(famId, scope){ const sc=scope||saScope, place=saActiveName(); saCurated=saCurated.filter(c=>!(c.scope===sc&&c.place===place&&c.famId===famId)); saSaveCurated(); saRenderGrid(); }
         function saRemoveCuratedAt(famId, place, scope){ const sc=scope||saScope; const pl=place||saActiveName(); saCurated=saCurated.filter(c=>!(c.scope===sc&&c.place===pl&&c.famId===famId)); saSaveCurated(); saRenderGrid(); }
