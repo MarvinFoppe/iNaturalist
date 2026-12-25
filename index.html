@@ -4719,6 +4719,49 @@
     @keyframes riPop{0%{opacity:0;transform:scale(.6) translateY(8px)}100%{opacity:1;transform:scale(1)}}
     </style>
 
+    <style>
+    /* Belohnung → Einordnung ins Album (1:1 nach Mockup „Sammelalben — neuer Flow") */
+    .rwab-book{position:absolute;left:50%;bottom:78px;transform:translateX(-50%) translateY(16px);z-index:12018;
+      width:min(92vw,330px);border-radius:6px;padding:14px;color:#3a3327;opacity:0;pointer-events:none;
+      box-shadow:0 16px 40px rgba(0,0,0,.5);
+      background:radial-gradient(70% 55% at 20% 12%,rgba(150,118,66,.07),transparent 55%),linear-gradient(#f4ecd6,#ece0c4);
+      transition:opacity .4s ease,transform .4s ease}
+    .rwab-book.on{opacity:1;transform:translateX(-50%) translateY(0)}
+    .rwab-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:10px}
+    .rwab-head .rwab-t{font-family:'Playfair Display',Georgia,serif;font-weight:700;font-size:1.02rem;color:#2b1d0e;display:flex;gap:7px;align-items:center}
+    .rwab-head .rwab-s{font-family:ui-monospace,Menlo,monospace;font-size:.66rem;color:#8a7254;white-space:nowrap}
+    .rwab-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+    .rwab-slot{position:relative;aspect-ratio:3/4;border-radius:8px;overflow:hidden;background:#dccba8;border:1px solid #c7b48c;
+      display:flex;flex-direction:column;justify-content:flex-end;box-shadow:inset 0 0 0 3px #fff}
+    .rwab-slot .sph{position:absolute;inset:0}
+    .rwab-slot .sph img{width:100%;height:100%;object-fit:cover}
+    .rwab-slot .snm{position:relative;z-index:2;padding:3px 4px;font-size:7.5px;font-weight:700;color:#2b1d0e;line-height:1.1;background:linear-gradient(0deg,rgba(255,250,240,.95),rgba(255,250,240,.2))}
+    .rwab-slot .stk{position:absolute;top:3px;right:3px;z-index:3;width:14px;height:14px;border-radius:50%;background:#4a9d43;color:#fff;font-size:8px;display:grid;place-items:center}
+    .rwab-slot.target{box-shadow:inset 0 0 0 2px #e9c65a,0 0 0 2px #e9c65a,0 0 14px rgba(233,198,90,.6);background:#efe2c0;animation:rwabSlotpulse 1.3s ease-in-out infinite}
+    .rwab-slot.target .sph{display:grid;place-items:center;font-size:22px;opacity:.3}
+    .rwab-slot.filled{animation:rwabSlotpop .5s ease}
+    @keyframes rwabSlotpulse{0%,100%{box-shadow:inset 0 0 0 2px #e9c65a,0 0 0 2px #e9c65a,0 0 10px rgba(233,198,90,.4)}50%{box-shadow:inset 0 0 0 2px #f0cf63,0 0 0 2px #f0cf63,0 0 20px rgba(233,198,90,.8)}}
+    @keyframes rwabSlotpop{0%{transform:scale(1)}40%{transform:scale(1.18)}100%{transform:scale(1)}}
+    .rwab-suggest{position:absolute;left:50%;bottom:70px;transform:translateX(-50%) translateY(16px);z-index:12019;
+      width:min(92vw,360px);border-radius:16px;padding:16px;opacity:0;pointer-events:none;
+      border:1px solid rgba(233,198,90,.3);background:linear-gradient(135deg,rgba(233,198,90,.12),rgba(45,78,52,.14)),#17251a;
+      transition:opacity .4s ease,transform .4s ease}
+    .rwab-suggest.on{opacity:1;transform:translateX(-50%) translateY(0);pointer-events:auto}
+    .rwab-suggest .sh{display:flex;align-items:center;gap:11px;margin-bottom:12px}
+    .rwab-suggest .sh .i{font-size:1.6rem}
+    .rwab-suggest .sh .t{font-family:'Playfair Display',Georgia,serif;font-weight:700;font-size:1.08rem;color:#f0cf63;line-height:1.25}
+    .rwab-suggest .sh .t small{display:block;font-family:system-ui,sans-serif;font-size:.76rem;font-weight:400;color:#a9c9ae;margin-top:2px}
+    .rwab-scopepick{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:12px}
+    .rwab-scp{font:inherit;font-weight:600;font-size:.84rem;color:#a9c9ae;background:rgba(0,0,0,.25);border:1px solid rgba(155,204,95,.16);border-radius:10px;padding:9px 13px;cursor:pointer;display:flex;align-items:center;gap:7px}
+    .rwab-scp.on{background:rgba(155,204,95,.16);border-color:#9bcc5f;color:#eaf3ec}
+    .rwab-scp .chk{opacity:0;color:#9bcc5f}
+    .rwab-scp.on .chk{opacity:1}
+    .rwab-acts{display:flex;gap:10px;flex-wrap:wrap}
+    .rwab-btn{font:inherit;font-weight:700;font-size:.86rem;border:none;border-radius:11px;padding:11px 16px;cursor:pointer}
+    .rwab-btn.primary{color:#10231a;background:linear-gradient(135deg,#9bcc5f,#4a7c42)}
+    .rwab-btn.ghost{color:#a9c9ae;background:rgba(0,0,0,.25);border:1px solid rgba(155,204,95,.16)}
+    .reward-anim.rwab-fly{transition:transform .95s cubic-bezier(.45,0,.35,1),opacity .3s .7s;transform-origin:top left}
+    </style>
     <div class="reward-overlay" id="rewardOverlay">
         <button class="reward-close" id="rewardClose" aria-label="Schließen">×</button>
         <div class="reward-fw" id="rewardFw"></div>
@@ -9116,7 +9159,7 @@
             const cards = rewardPendingCards, ids = rewardPendingIds;
             try{ await runRewardFlow(cards); }
             finally{
-                saRewardSuggest(cards).catch(()=>{});
+                // Album-Einordnung passiert jetzt pro Karte direkt im Flow (siehe rwabEnter) – keine Batch-Abfrage mehr
                 if(!demoMode){
                     const finalIds = ids || rgSpeciesIdsFrom(allObservations);
                     saveSeenSpecies(finalIds);
@@ -9140,6 +9183,20 @@
                 const closeBtn=document.getElementById('rewardClose');
                 const burst=document.getElementById('rewardBurst');
                 let idx=0, busy=false, done=false, revealed=false, curTier=2, curLevel=1;
+                // Album-Einordnung je Karte: albumPhase 0=vor Aufdecken, 1=aufgedeckt (Album-Aktion offen), 2=erledigt
+                let albumPhase=0, albumSt=null, awaitingChoice=false;
+                // Abstammung der Serien-Arten vorab auflösen, damit die Album-Erkennung sofort greift
+                try{ const need=cards.map(c=>c.taxonId).filter(id=>id && typeof nerdLineage!=='undefined' && !nerdLineage[id]);
+                     if(need.length && typeof nerdResolveLineages==='function') nerdResolveLineages([...new Set(need)]).catch(()=>{}); }catch(e){}
+
+                function ensureBook(){ let b=document.getElementById('rwabBook'); if(!b){ b=document.createElement('div'); b.id='rwabBook'; b.className='rwab-book'; b.addEventListener('click',e=>e.stopPropagation()); overlay.appendChild(b);} return b; }
+                function ensureSuggest(){ let s=document.getElementById('rwabSuggest'); if(!s){ s=document.createElement('div'); s.id='rwabSuggest'; s.className='rwab-suggest'; s.addEventListener('click',e=>e.stopPropagation()); overlay.appendChild(s);} return s; }
+                function rwabReset(){ albumPhase=0; albumSt=null; awaitingChoice=false;
+                    animEl.classList.remove('rwab-fly'); animEl.style.transform=''; animEl.style.opacity=''; animEl.style.transition='';
+                    if(floatEl){ floatEl.style.animation=''; }   // Float-Bob wieder aktivieren
+                    const b=document.getElementById('rwabBook'); if(b){ b.classList.remove('on'); }
+                    const s=document.getElementById('rwabSuggest'); if(s){ s.classList.remove('on'); } }
+                function finishAlbum(){ busy=false; albumPhase=2; setHint(); }
 
                 function finish(){ if(done) return; done=true;
                     overlay.classList.remove('active');
@@ -9151,18 +9208,93 @@
                 function onKey(e){ if(e.key==='Escape') finish(); else if(e.key==='Enter'||e.key===' ') tap(); }
                 function onTap(){ tap(); }
                 function setHint(){ counterEl.textContent=(idx+1)+' / '+cards.length;
-                    hintEl.textContent = !revealed ? 'Tippen zum Aufdecken'
-                        : (idx>=cards.length-1 ? 'Tippen zum Schließen' : 'Tippen für nächste Karte'); }
+                    if(!revealed){ hintEl.textContent='Tippen zum Aufdecken'; return; }
+                    if(albumPhase===1 && albumSt){ hintEl.textContent = albumSt.existing ? '👆 Nochmal antippen → ins Album einordnen' : '👆 Nochmal antippen → Album eröffnen'; return; }
+                    hintEl.textContent = (idx>=cards.length-1 ? 'Tippen zum Schließen' : 'Tippen für nächste Karte'); }
 
-                function tap(){ if(busy||done) return; if(!revealed) reveal(); else advance(); }
+                function tap(){ if(busy||done) return;
+                    if(!revealed){ reveal(); return; }
+                    if(albumPhase===1){ if(awaitingChoice) return;
+                        try{ rwabEnter(); }catch(e){ albumPhase=2; busy=false; awaitingChoice=false; setHint(); }  // Fehler → nie einfrieren, einfach weiter
+                        return; }
+                    advance(); }
                 function reveal(){ revealed=true; busy=true;
                     cardEl.classList.add('revealed');
                     fireworks(curLevel); sparkle(curTier); rwPlayReveal(); rwVibrate(curTier);
+                    // Album-Stufe nur auf dem eigenen, nicht-Demo-Profil (sonst keine echten Album-Schreibzugriffe)
+                    const albumOk = !demoMode && (typeof isOwnProfile!=='function' || isOwnProfile());
+                    try{ albumSt = albumOk ? rwabAlbumStateFor(cards[idx]) : null; }catch(e){ albumSt=null; }
+                    albumPhase = albumSt ? 1 : 0;   // nur wenn Familie bekannt → Album-Stufe
                     setHint();
                     setTimeout(()=>{ busy=false; },450); }
                 function advance(){ if(idx>=cards.length-1){ finish(); return; }
                     busy=true; animEl.classList.add('out');
                     setTimeout(()=>{ idx++; render(); busy=false; },380); }
+
+                // Zweiter Tipp: Album existiert → Karte fliegt rein; Album fehlt → Eröffnen-Panel
+                function rwabEnter(){ if(busy) return;
+                    if(albumSt.existing){ rwabFlyInto(albumSt.existing); }
+                    else { rwabOpenSuggest(); } }
+                function rwabBuildGrid(target){
+                    const book=ensureBook(), fam=albumSt.fam, o=cards[idx];
+                    const emo=(typeof saGemoji==='function')?saGemoji(o.taxon):'🔖';
+                    let collected=[]; try{ collected=rwabFamilySpecies(fam.id,target.scope,target.place).filter(s=>String(s.taxonId)!==String(o.taxonId)); }catch(e){}
+                    const shown=collected.slice(0,7);
+                    let slots=shown.map(s=>`<div class="rwab-slot filled"><div class="sph">${s.image?('<img src="'+rwEsc(s.image)+'">'):''}</div><span class="stk">✓</span><div class="snm">${rwEsc(s.name)}</div></div>`).join('');
+                    slots += `<div class="rwab-slot target" id="rwabSlotTarget"><div class="sph">${emo}</div><div class="snm">${rwEsc(o.name)}</div></div>`;
+                    book.innerHTML = `<div class="rwab-head"><div class="rwab-t"><span>${emo}</span> ${rwEsc(fam.de||fam.name)}</div><div class="rwab-s" id="rwabSub">${rwEsc(target.place)} · ${collected.length} ${collected.length===1?'Art':'Arten'}</div></div><div class="rwab-grid">${slots}</div>`;
+                    const sub=document.getElementById('rwabSub'); if(sub) sub._base=collected.length;
+                }
+                function rwabFlyInto(target){ busy=true; awaitingChoice=false;
+                    floatEl.style.animation='none';   // Bob einfrieren, damit Start-/Zielpunkt des Flugs stabil sind
+                    const book=ensureBook(); rwabBuildGrid(target); hintEl.textContent=''; book.classList.add('on');
+                    requestAnimationFrame(()=>{ setTimeout(()=>{ try{
+                        const slot=document.getElementById('rwabSlotTarget'); if(!slot){ finishAlbum(); return; }
+                        const az=animEl.getBoundingClientRect(), sz=slot.getBoundingClientRect();
+                        const scale=Math.min(sz.width/az.width, sz.height/az.height);
+                        const dx=sz.left-az.left, dy=sz.top-az.top;
+                        animEl.classList.add('rwab-fly');
+                        animEl.style.transform='translate('+dx+'px,'+dy+'px) scale('+scale+')';
+                        setTimeout(()=>{
+                            animEl.style.opacity='0';
+                            const o=cards[idx];
+                            slot.classList.remove('target'); slot.classList.add('filled');
+                            slot.innerHTML='<div class="sph">'+(o.image?('<img src="'+rwEsc(o.image)+'">'):'')+'</div><span class="stk">✓</span><div class="snm">'+rwEsc(o.name)+'</div>';
+                            const sub=document.getElementById('rwabSub'); if(sub && sub._base!=null) sub.textContent=target.place+' · '+(sub._base+1)+' '+((sub._base+1)===1?'Art':'Arten');
+                            finishAlbum();
+                        }, 950);
+                    }catch(e){ finishAlbum(); } }, 300); });
+                }
+                function rwabOpenSuggest(){ awaitingChoice=true;
+                    const sg=ensureSuggest(), fam=albumSt.fam;
+                    const chips=albumSt.targets.map((t,j)=>`<button class="rwab-scp ${j===0?'on':''}" data-j="${j}" onclick="event.stopPropagation(); this.classList.toggle('on')"><span class="chk">✓</span>${t.emo} ${rwEsc(t.scope==='welt'?'Weltweit':t.place)}</button>`).join('');
+                    sg.innerHTML=`<div class="sh"><span class="i">💡</span><div class="t">Neue Albumidee: ${rwEsc(fam.de||fam.name)}<small>Für diese Familie hast du noch kein Album. Wo möchtest du sie sammeln?</small></div></div>`+
+                      `<div class="rwab-scopepick">${chips}</div>`+
+                      `<div class="rwab-acts"><button class="rwab-btn primary" data-act="create">Album eröffnen &amp; einordnen</button><button class="rwab-btn ghost" data-act="skip">Später (nur speichern)</button></div>`;
+                    sg.querySelector('[data-act="create"]').onclick=e=>{ e.stopPropagation(); try{ rwabCreateAndFly(); }catch(err){ awaitingChoice=false; finishAlbum(); } };
+                    sg.querySelector('[data-act="skip"]').onclick=e=>{ e.stopPropagation(); try{ rwabSkip(); }catch(err){ awaitingChoice=false; finishAlbum(); } };
+                    hintEl.textContent=''; sg.classList.add('on');
+                }
+                function rwabCreateAndFly(){
+                    const sg=document.getElementById('rwabSuggest'), fam=albumSt.fam, o=cards[idx];
+                    const picked=[...sg.querySelectorAll('.rwab-scp.on')].map(b=>albumSt.targets[+b.dataset.j]).filter(Boolean);
+                    const chosen = picked.length?picked:albumSt.targets.slice();
+                    chosen.forEach(t=>{ if(!saIsCurated(t.scope,t.place,fam.id)) saCurated.push({scope:t.scope,place:t.place,placeId:t.placeId,famId:fam.id,famName:fam.de||fam.name,group:o.taxon}); });
+                    try{ saSaveCurated(); saAlbumsCache={}; }catch(e){}
+                    try{ if(document.getElementById('tab-sammelalben') && document.getElementById('tab-sammelalben').classList.contains('active')) renderSammelalben(); }catch(e){}
+                    sg.innerHTML='<div class="sh"><span class="i">✓</span><div class="t" style="color:#bfe08f">Album eröffnet: '+rwEsc(fam.de||fam.name)+'<small>Die Art wird jetzt eingeordnet …</small></div></div>';
+                    awaitingChoice=false;
+                    setTimeout(()=>{ sg.classList.remove('on'); rwabFlyInto(chosen[0]); }, 900);
+                }
+                function rwabSkip(){ const fam=albumSt.fam;
+                    albumSt.targets.forEach(t=>{ if(!saIsRejected(t.scope,t.place,fam.id)) saRejected.push({scope:t.scope,place:t.place,famId:fam.id}); });
+                    try{ saSaveCurated(); }catch(e){}
+                    const sg=document.getElementById('rwabSuggest'); if(sg) sg.classList.remove('on');
+                    animEl.style.transition='transform .5s ease,opacity .5s ease'; animEl.style.transform='scale(.7)'; animEl.style.opacity='0';
+                    awaitingChoice=false; albumPhase=2;
+                    hintEl.textContent='✓ Art gespeichert – keinem Album zugeordnet';
+                    setTimeout(()=>{ setHint(); }, 1500);
+                }
 
                 // Feuerwerk skaliert mit der Seltenheit: Level 10 = groß & üppig, Level 1 = klein
                 function fireworks(level){ const fw=document.getElementById('rewardFw'); if(!fw) return; fw.innerHTML='';
@@ -9206,7 +9338,7 @@
                     const f=rwFactCache[o.taxonId]||null;
                     const lvl=rwRarityLevel(rarityCounts[o.taxonId] || (f?f.obsCount:0), o.taxonId);
                     const tier=lvl?rwRarityTier(lvl):2;
-                    curTier=tier; curLevel=lvl||1; revealed=false;
+                    curTier=tier; curLevel=lvl||1; revealed=false; rwabReset();
 
                     const facts=[];
                     if(o.scientific) facts.push(`<div class="rw-fact"><span>🔬</span><em>${rwEsc(o.scientific)}</em></div>`);
@@ -10196,6 +10328,45 @@
             r.readAsText(file);
         }
         // ===== Phase B: Album-Vorschlag nach neuer Art =====
+        // ---- Belohnung → Einordnung ins Album: Daten-Helfer (für die Flug-Animation im Mockup-Flow) ----
+        function rwabFamilyOf(taxonId){
+            const lin = (typeof nerdLineage!=='undefined') ? nerdLineage[taxonId] : null;
+            if(!lin || !lin.length) return null;
+            return lin.find(s=>s.rank==='family') || lin.find(s=>s.rank==='order') || null;
+        }
+        // Scope-Ziele einer Karte (Land / Kontinent / Welt) – identisch zu saRewardSuggest
+        function rwabTargetsFor(o){
+            const myC = (typeof saMyCountries==='function') ? saMyCountries() : [];
+            const country = o.country || null;
+            const cont = (typeof COUNTRY_META!=='undefined' && country && COUNTRY_META[country]) ? COUNTRY_META[country][1] : null;
+            const t=[];
+            if(country){ const pid=(myC.find(c=>c.name===country)||{}).id||null; t.push({scope:'land',place:country,placeId:pid,emo:'🗺️'}); }
+            if(cont && typeof SA_CONT_PID!=='undefined' && SA_CONT_PID[cont]) t.push({scope:'kontinent',place:cont,placeId:SA_CONT_PID[cont],emo:'🌍'});
+            t.push({scope:'welt',place:'Weltweit',placeId:'world',emo:'🪐'});
+            return t;
+        }
+        // Album-Status einer Karte: existiert in einem der Ziele schon ein (kuratiertes) Album?
+        function rwabAlbumStateFor(o){
+            const fam = rwabFamilyOf(o.taxonId); if(!fam) return null;
+            const targets = rwabTargetsFor(o);
+            const existing = targets.find(t=>saIsCurated(t.scope,t.place,fam.id)) || null;
+            return { fam, targets, existing };
+        }
+        // Bereits gesammelte Arten dieser Familie im gewählten Scope (für die gefüllten Slots)
+        function rwabFamilySpecies(famId, scope, place){
+            const out=[]; const seen=new Set();
+            for(const ob of (allObservations||[])){
+                if(ob.quality!=='research' || !ob.taxonId) continue;
+                if(!(ob.rankLevel==null || ob.rankLevel<=10)) continue;
+                const lin = nerdLineage[ob.taxonId]; if(!lin || !lin.some(s=>s.id===famId)) continue;
+                if(scope==='land' && ob.country!==place) continue;
+                if(scope==='kontinent'){ const c=(typeof saContinentOf==='function')?saContinentOf(ob):null; if(c!==place) continue; }
+                const key = ob.taxon!=null?ob.taxon:ob.taxonId;
+                if(seen.has(key)) continue; seen.add(key);
+                out.push({ taxonId: ob.taxonId, name: ob.name, image: ob.image||'' });
+            }
+            return out;
+        }
         async function saRewardSuggest(cards){
             if (typeof nerdLineage === 'undefined' || !cards || !cards.length) return;
             // Frisch beobachtete Arten haben ihre Abstammung oft noch nicht aufgelöst – ohne sie
@@ -10244,7 +10415,7 @@
             try{ await Promise.all(cards.map(c=>rwFetchFacts(c.taxonId))); }catch(e){}
             rewardActive = true;
             try{ await runRewardFlow(cards); } finally { rewardActive = false; }
-            saRewardSuggest(cards).catch(()=>{});
+            // Album-Einordnung läuft jetzt pro Karte im Flow (rwabEnter)
         }
         function saEnsureRsOverlay(){
             let ov = document.getElementById('saRsOv');
