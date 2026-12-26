@@ -10955,9 +10955,9 @@
             if(typeof nerdLineage==='undefined'){ try{ window.nerdLineage={}; }catch(e){} }
             const lin=(fId,fDe,oId,oDe)=>[{id:fId,rank:'family',name:fDe,de:fDe},{id:oId,rank:'order',name:oDe,de:oDe}];
             const seed=[
-                {taxonId:990001,name:'Test-Specht A',scientific:'Picus testalpha',image:'',country:'Argentinien',date:'2026-12-24',place:'Testort',quality:'research',rankLevel:10,taxon:'Vögel',_l:lin(770001,'Spechte',660001,'Spechtvögel')},
-                {taxonId:990002,name:'Test-Specht B',scientific:'Picus testbeta',image:'',country:'Argentinien',date:'2026-12-24',place:'Testort',quality:'research',rankLevel:10,taxon:'Vögel',_l:lin(770001,'Spechte',660001,'Spechtvögel')},
-                {taxonId:990003,name:'Test-Nacktkiemer',scientific:'Nudi testgamma',image:'',country:'',date:'2026-12-24',place:'Meer',quality:'research',rankLevel:10,taxon:'Weichtiere',_l:lin(770002,'Nacktkiemer',660002,'Hinterkiemer')}
+                {taxonId:990001,name:'Test-Specht A',scientific:'Picus testalpha',image:'',country:'Argentinien',date:'2026-12-24',place:'Testort',quality:'research',rankLevel:10,taxon:'Aves',_l:lin(770001,'Spechte',660001,'Spechtvögel')},
+                {taxonId:990002,name:'Test-Specht B',scientific:'Picus testbeta',image:'',country:'Argentinien',date:'2026-12-24',place:'Testort',quality:'research',rankLevel:10,taxon:'Aves',_l:lin(770001,'Spechte',660001,'Spechtvögel')},
+                {taxonId:990003,name:'Test-Nacktkiemer',scientific:'Nudi testgamma',image:'',country:'',date:'2026-12-24',place:'Meer',quality:'research',rankLevel:10,taxon:'Mollusca',_l:lin(770002,'Nacktkiemer',660002,'Hinterkiemer')}
             ];
             let added=0;
             seed.forEach(o=>{ if(allObservations.some(x=>x.taxonId===o.taxonId)) return; nerdLineage[o.taxonId]=o._l; delete o._l; allObservations.push(o); added++; });
@@ -11079,7 +11079,7 @@
             alert('localStorage ~'+(total/1024).toFixed(2)+' MB · '+rows.length+' Keys\n\nGrößte Brocken:\n'+top);
         }
         // ============ Phase 2a: Vorschau der NEUEN Sammelhefte-Ansicht (isoliert, aus sa2-Modell) ============
-        let sa2PvPlace = '__all__';
+        let sa2PvPlace = '__all__', sa2PvView = 'spine';   // 'spine' = Regal (Standard), 'cover' = ausgebreitet
         function sa2PreviewOpen(){
             if(!document.getElementById('sa2PvStyle')){
                 const st=document.createElement('style'); st.id='sa2PvStyle';
@@ -11114,6 +11114,19 @@
                 #sa2PvOv .sa-album.troph .meter .pb i{background:linear-gradient(90deg,#b8902f,#e9c65a)}
                 #sa2PvOv .sa-seal{position:absolute;top:-8px;right:-6px;z-index:4;width:50px;height:50px;border-radius:50%;display:grid;place-items:center;text-align:center;line-height:1;font-family:var(--pserif,Georgia,serif);font-weight:800;font-size:.48rem;color:#2a2008;transform:rotate(-13deg);border:2px solid #f6de86;background:radial-gradient(circle at 35% 30%,#f0cf63,#b8902f);box-shadow:0 5px 14px rgba(0,0,0,.5)}
                 #sa2PvOv .sa-seal b{display:block;font-size:1.5em}
+                /* Buchrücken-Regal (Standardansicht) */
+                #sa2PvOv .sa-row{display:flex;align-items:flex-end;gap:6px;overflow-x:auto;padding:12px 2px 16px;-webkit-overflow-scrolling:touch;min-height:170px}
+                #sa2PvOv .sa-sp{position:relative;flex:0 0 auto;height:150px;border-radius:3px 3px 1px 1px;display:flex;flex-direction:column;align-items:center;padding:16px 5px 8px;cursor:pointer;overflow:hidden;box-shadow:0 8px 16px rgba(0,0,0,.45);transition:transform .16s;color:#f3e6c6}
+                #sa2PvOv .sa-sp::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(255,255,255,.17),transparent 15%,transparent 85%,rgba(0,0,0,.42));pointer-events:none}
+                #sa2PvOv .sa-sp::after{content:"";position:absolute;left:0;right:0;top:7px;height:calc(100% - 14px);border-top:1.5px solid rgba(233,200,120,.38);border-bottom:1.5px solid rgba(233,200,120,.38);opacity:.5;pointer-events:none}
+                #sa2PvOv .sa-sp.full{box-shadow:0 8px 16px rgba(0,0,0,.45),0 0 0 1.5px #f0cf63}
+                #sa2PvOv .sa-sp .med{width:30px;height:30px;border-radius:50%;object-fit:cover;border:2px solid rgba(255,255,255,.8);box-shadow:0 2px 5px rgba(0,0,0,.4);margin-bottom:5px;position:relative;z-index:1}
+                #sa2PvOv .sa-sp .e{font-size:17px;margin-bottom:5px;position:relative;z-index:1;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}
+                #sa2PvOv .sa-sp .ttl{writing-mode:vertical-rl;transform:rotate(180deg);font-family:var(--pserif,Georgia,serif);font-weight:800;letter-spacing:.2px;flex:1;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.05;position:relative;z-index:1;text-shadow:0 1px 2px rgba(0,0,0,.4);overflow-wrap:anywhere;overflow:hidden}
+                #sa2PvOv .sa-sp .ct{font-family:var(--pmono,ui-monospace,monospace);font-size:7px;opacity:.9;margin-top:5px;position:relative;z-index:1;white-space:nowrap}
+                #sa2PvOv .sa-sp .sp-flag-b{position:relative;z-index:1;font-size:13px;margin:4px 0 3px}
+                #sa2PvOv .sa-sp .trophm{position:absolute;top:3px;right:4px;font-size:10px;z-index:3}
+                #sa2PvOv .sa2pv-toggle{font:inherit;font-weight:600;font-size:.8rem;color:#a9c9ae;background:#17251a;border:1px solid rgba(155,204,95,.2);border-radius:999px;padding:7px 13px;cursor:pointer;margin-bottom:6px}
                 `;
                 document.head.appendChild(st);
             }
@@ -11124,7 +11137,21 @@
         }
         function sa2PreviewClose(){ const o=document.getElementById('sa2PvOv'); if(o) o.style.display='none'; }
         function sa2PvPlaces(){ const s=new Set(); sa2LoadAlbums().forEach(a=>s.add(a.place||'Weltweit')); return [...s]; }
-        // Cover-Album-Karte für ein sa2-Album-Modell (spiegelt saAlbumCard: Meter bei Sammeln, 🏆-Trophäe bei Galerie)
+        // Buchrücken-Karte (Regal-Ansicht) – spiegelt saAlbumCard-Spine
+        function sa2CardSpine(m){
+            const col=((typeof taxaConfig!=='undefined'&&taxaConfig[m.group]||{}).color)||'#4a7c42';
+            const c2=(typeof saDarken==='function')?saDarken(col,0.5):'#1f4536';
+            const emo=(typeof saGemoji==='function')?saGemoji(m.group):'📖';
+            const done=m.fillable && m.Y && m.have>=m.Y;
+            const ct=m.fillable? (m.have+'/'+m.Y) : (''+m.have);
+            const med=m.topImg?'<img class="med" src="'+String(m.topImg).replace(/"/g,'')+'" alt="">':'<div class="e">'+emo+'</div>';
+            const L=String(m.famName).length, w=L>14?58:L>11?52:46, fs=L>16?'.66rem':L>13?'.72rem':L>10?'.78rem':'.82rem';
+            const trophm=(!m.fillable && m.total)?'<span class="trophm" title="Galerie">🏆</span>':'';
+            const flagBottom=m.flag?'<div class="sp-flag-b">'+m.flag+'</div>':'';
+            return '<div class="sa-sp '+(done?'full':'')+'" style="width:'+w+'px;background:linear-gradient(90deg,'+col+','+c2+' 45%,'+col+')" title="'+escapeHtml(m.famName)+'" data-id="'+m.id+'">'
+                +trophm+med+'<div class="ttl" style="font-size:'+fs+'">'+escapeHtml(m.famName)+'</div>'+flagBottom+'<div class="ct">'+ct+'</div></div>';
+        }
+        // Cover-Album-Karte (ausgebreitet) – spiegelt saAlbumCard: Meter bei Sammeln, 🏆-Trophäe bei Galerie
         function sa2CardCover(m){
             const col=((typeof taxaConfig!=='undefined'&&taxaConfig[m.group]||{}).color)||'#4a7c42';
             const c2=(typeof saDarken==='function')?saDarken(col,0.58):'#1f4536';
@@ -11159,9 +11186,10 @@
             })).join('');
             let albums=sa2LoadAlbums();
             if(sa2PvPlace!=='__all__') albums=albums.filter(a=>(a.place||'Weltweit')===sa2PvPlace);
+            const toggle='<button class="sa2pv-toggle" data-act="toggle">'+(sa2PvView==='spine'?'📖 Alben ausbreiten':'📚 Als Buchrücken')+'</button>';
             ov.innerHTML='<div class="sa2pv-top"><h2>📚 Sammelhefte <span style="font-size:.7rem;color:#7f9a84;font-weight:400">Vorschau</span></h2><button class="sa2pv-x" data-act="close">✕</button></div>'
-              +'<div class="sa2pv-filter">'+chips+'</div>'
-              +'<div class="sa-row sa-spread" id="sa2PvGrid">'+(albums.length?'<div class="sa2pv-empty" style="grid-column:1/-1">lädt …</div>':'<div class="sa2pv-empty" style="grid-column:1/-1">Noch keine Alben hier. (Dev: „➕ Test-Alben")</div>')+'</div>';
+              +'<div class="sa2pv-filter">'+chips+'</div>'+toggle
+              +'<div class="sa-row '+(sa2PvView==='cover'?'sa-spread':'')+'" id="sa2PvGrid">'+(albums.length?'<div class="sa2pv-empty" style="grid-column:1/-1;flex:1">lädt …</div>':'<div class="sa2pv-empty" style="grid-column:1/-1;flex:1">Noch keine Alben hier. (Dev: „➕ Test-Alben")</div>')+'</div>';
             if(!albums.length) return;
             const models=await Promise.all(albums.map(async a=>{
                 const mem=sa2AlbumMembers(a); const have=mem.length; const cover=(mem.find(x=>x.image)||{}).image||'';
@@ -11172,11 +11200,12 @@
                 const flag=(a.place==='Weltweit'||a.place==null)?'🌍':((typeof saFlagOf==='function'&&saFlagOf(a.place))||'');
                 return { id:a.id, group:(mem[0]||{}).group, famName:(a.rule&&a.rule.taxonName)||'Album', place:a.place, flag, have, Y, fillable, total, topImg:cover };
             }));
-            const grid=document.getElementById('sa2PvGrid'); if(grid) grid.innerHTML=models.map(sa2CardCover).join('');
+            const grid=document.getElementById('sa2PvGrid'); if(grid) grid.innerHTML=models.map(sa2PvView==='cover'?sa2CardCover:sa2CardSpine).join('');
         }
         function sa2PvSet(p){ sa2PvPlace=p; sa2PreviewRender(); }
         function sa2PvClick(e){
             const chip=e.target.closest('.sa2pv-chip'); if(chip){ sa2PvSet(chip.getAttribute('data-place')); return; }
+            if(e.target.closest('[data-act="toggle"]')){ sa2PvView=(sa2PvView==='spine'?'cover':'spine'); sa2PreviewRender(); return; }
             if(e.target.closest('[data-act="close"]')){ sa2PreviewClose(); return; }
         }
 
