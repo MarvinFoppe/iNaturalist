@@ -11212,6 +11212,7 @@
             ov.innerHTML='<div class="sa2pv-top"><h2>📚 Sammelhefte <span style="font-size:.7rem;color:#7f9a84;font-weight:400">Vorschau</span></h2><button class="sa2pv-x" data-act="close">✕</button></div>'
               +'<div class="sa2pv-filter">'+chips+'</div>'+toggle
               +'<button class="sa2cr-new" data-act="new">➕ Neues Album</button>'
+              +'<button class="sa2cr-new" style="background:linear-gradient(135deg,#e9c65a,#b8902f);color:#2a2008" data-act="fav">⭐ Meine Lieblingsbilder ('+sa2FavLoad().length+')</button>'
               +'<div class="sa-row '+(sa2PvView==='cover'?'sa-spread':'')+'" id="sa2PvGrid">'+(albums.length?'<div class="sa2pv-empty" style="grid-column:1/-1;flex:1">lädt …</div>':'<div class="sa2pv-empty" style="grid-column:1/-1;flex:1">Noch keine Alben hier. (Dev: „➕ Test-Alben")</div>')+'</div>';
             if(!albums.length) return;
             const models=await Promise.all(albums.map(async a=>{
@@ -11308,8 +11309,34 @@
             sa2PvPlace=(sa2CrPlace.name==='Weltweit')?'Weltweit':sa2CrPlace.name;   // Filter auf den neuen Ort
             sa2PreviewRender();
         }
+        // ---- Lieblingsbilder (freie Handauswahl von Foto-Beobachtungen) ----
+        const SA2_FAV_KEY='inat_sa2_favs_v1';
+        function sa2FavLoad(){ try{ return JSON.parse(localStorage.getItem(SA2_FAV_KEY))||[]; }catch(e){ return []; } }
+        function sa2FavSave(ids){ try{ localStorage.setItem(SA2_FAV_KEY, JSON.stringify(ids||[])); }catch(e){} }
+        function sa2FavToggle(obsId){ obsId=+obsId; let f=sa2FavLoad(); f = f.includes(obsId) ? f.filter(x=>x!==obsId) : f.concat(obsId); sa2FavSave(f); return f; }
+        function sa2ObsById(id){ id=+id; return (allObservations||[]).find(o=>+o.id===id); }
+        function sa2FavOpen(){
+            const ov=document.getElementById('sa2PvOv'); if(!ov) return;
+            const favs=sa2FavLoad().map(id=>sa2ObsById(id)).filter(Boolean);
+            const head='<div class="sa2pv-top"><button class="sa2pv-x" data-act="back">‹</button><h2>⭐ Lieblingsbilder</h2><button class="sa2pv-x" data-act="close">✕</button></div>';
+            const grid= favs.length? favs.map(o=>'<div class="sa2d-card" data-favtoggle="'+o.id+'">'+(o.image?'<img loading="lazy" src="'+String(o.image).replace(/"/g,'')+'" alt="">':'<div class="ph">❔</div>')+'<div class="nm">'+escapeHtml(o.name||'')+'</div><span class="chk" style="background:#e9c65a;color:#2a2008">★</span></div>').join('') : '<div class="sa2pv-empty" style="grid-column:1/-1">Noch keine Lieblingsbilder – tippe „Hinzufügen".</div>';
+            ov.innerHTML=head+'<button class="sa2cr-new" data-act="favadd">➕ Aus meinen Beobachtungen hinzufügen</button><div class="sa2d-sub" style="color:#8fae95;font-weight:400">Tippe ein Bild an, um es zu entfernen.</div><div class="sa2d-grid">'+grid+'</div>';
+        }
+        function sa2FavPicker(){
+            const ov=document.getElementById('sa2PvOv'); if(!ov) return;
+            const favSet=new Set(sa2FavLoad());
+            const obs=(allObservations||[]).filter(o=>o.image).slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))).slice(0,150);
+            const head='<div class="sa2pv-top"><button class="sa2pv-x" data-act="fav">‹</button><h2>Bilder hinzufügen</h2><button class="sa2pv-x" data-act="close">✕</button></div>';
+            const grid=obs.map(o=>{ const on=favSet.has(+o.id);
+                return '<div class="sa2d-card" style="'+(on?'outline:2px solid #e9c65a;outline-offset:-2px':'')+'" data-favtoggle="'+o.id+'" data-inpicker="1"><img loading="lazy" src="'+String(o.image).replace(/"/g,'')+'" alt=""><div class="nm">'+escapeHtml(o.name||'')+'</div>'+(on?'<span class="chk" style="background:#e9c65a;color:#2a2008">★</span>':'')+'</div>';
+            }).join('');
+            ov.innerHTML=head+'<div class="sa2d-sub" style="color:#8fae95;font-weight:400">Tippe Bilder an (⭐ = schon gesammelt). Neueste zuerst.</div><div class="sa2d-grid">'+grid+'</div>';
+        }
         function sa2PvClick(e){
             if(e.target.closest('[data-act="close"]')){ sa2PreviewClose(); return; }
+            if(e.target.closest('[data-act="fav"]')){ sa2FavOpen(); return; }
+            if(e.target.closest('[data-act="favadd"]')){ sa2FavPicker(); return; }
+            const ft=e.target.closest('[data-favtoggle]'); if(ft){ sa2FavToggle(ft.getAttribute('data-favtoggle')); if(ft.getAttribute('data-inpicker')) sa2FavPicker(); else sa2FavOpen(); return; }
             if(e.target.closest('[data-act="new"]')){ sa2CreateOpen(); return; }
             const cp=e.target.closest('[data-crplace]'); if(cp){ sa2CrPickPlace(cp.getAttribute('data-crplace'), cp.getAttribute('data-crpid')); return; }
             const cf=e.target.closest('[data-crfam]'); if(cf){ if(!cf.disabled) sa2CrCreate(cf.getAttribute('data-crfam')); return; }
