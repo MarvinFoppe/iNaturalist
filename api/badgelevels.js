@@ -64,6 +64,43 @@ export default async function handler(req, res) {
       return;
     }
 
+    // ----- Neues Sammelhefte-Modell (sa2): Alben + Lieblingsbilder (Last-Write-Wins per ts) -----
+    if (kind === 'sa2') {
+      const k2 = 'sa2:' + user;
+      if (req.method === 'GET') {
+        res.setHeader('Cache-Control', 'no-store');
+        const d = await redis.get(k2);
+        const o = (d && typeof d === 'object') ? d : {};
+        res.status(200).json({
+          albums: Array.isArray(o.albums) ? o.albums : [],
+          favs: Array.isArray(o.favs) ? o.favs : [],
+          ts: Number(o.ts) || 0
+        });
+        return;
+      }
+      if (req.method === 'POST') {
+        if (!isOwner(req)) { res.status(401).json({ error: 'unauthorized' }); return; }
+        const body = readBody(req);
+        const incoming = {
+          albums: Array.isArray(body.albums) ? body.albums : [],
+          favs: Array.isArray(body.favs) ? body.favs : [],
+          ts: Number(body.ts) || Date.now()
+        };
+        const cur = await redis.get(k2);
+        const curObj = (cur && typeof cur === 'object') ? cur : { ts: 0 };
+        const curTs = Number(curObj.ts) || 0;
+        // Last-Write-Wins: die neuere Fassung (ts) gewinnt – so greifen Löschen/Umbenennen geräteübergreifend.
+        const winner = (incoming.ts >= curTs)
+          ? incoming
+          : { albums: Array.isArray(curObj.albums) ? curObj.albums : [], favs: Array.isArray(curObj.favs) ? curObj.favs : [], ts: curTs };
+        await redis.set(k2, winner);
+        res.status(200).json({ ok: true, ts: winner.ts, albums: winner.albums.length });
+        return;
+      }
+      res.status(405).json({ error: 'method not allowed' });
+      return;
+    }
+
     // ----- Badge-Rang-Stände (Max-Merge) -----
     const key = 'badgelevels:' + user;
     if (req.method === 'GET') {

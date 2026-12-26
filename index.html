@@ -11059,7 +11059,40 @@
         // (iOS-5MB-Limit). localStorage + Server (Phase 2) sind nur Best-Effort-Persistenz.
         let sa2Mem = null, sa2WriteErr = '';
         function sa2LoadAlbums(){ if(sa2Mem) return sa2Mem; try{ sa2Mem = JSON.parse(localStorage.getItem(SA2_KEY)) || []; }catch(e){ sa2Mem = []; } return sa2Mem; }
-        function sa2SaveAlbums(a){ sa2Mem = a||[]; try{ localStorage.setItem(SA2_KEY, JSON.stringify(sa2Mem)); sa2WriteErr=''; }catch(e){ sa2WriteErr=(e&&e.name)||'write-fail'; } }   // TODO Phase 2: Server-Sync
+        function sa2SaveAlbums(a){ sa2Mem = a||[]; try{ localStorage.setItem(SA2_KEY, JSON.stringify(sa2Mem)); sa2WriteErr=''; }catch(e){ sa2WriteErr=(e&&e.name)||'write-fail'; } sa2SetTs(sa2Now()); sa2SchedulePush(); }
+        // ---- Geräteübergreifender Sync (Last-Write-Wins per ts; Server kind=sa2) ----
+        const SA2_TS_KEY='inat_sa2_ts';
+        function sa2Now(){ try{ return Date.now(); }catch(e){ return sa2Ts()+1; } }
+        function sa2Ts(){ try{ return +(localStorage.getItem(SA2_TS_KEY)||0)||0; }catch(e){ return 0; } }
+        function sa2SetTs(t){ try{ localStorage.setItem(SA2_TS_KEY, String(t)); }catch(e){} }
+        let sa2PushT=null;
+        function sa2SchedulePush(){ clearTimeout(sa2PushT); sa2PushT=setTimeout(sa2Push, 900); }
+        async function sa2Push(){
+            try{
+                if(typeof backendProbe!=='undefined'){ try{ await backendProbe; }catch(e){} }
+                if(typeof BACKEND_READY!=='undefined' && !BACKEND_READY) return;
+                const token=localStorage.getItem('inat_owner_token'); if(!token) return;
+                const user=(typeof USER_ID!=='undefined'?USER_ID:'').toString().toLowerCase();
+                await fetch('api/badgelevels?user='+encodeURIComponent(user)+'&kind=sa2',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({albums:sa2LoadAlbums(),favs:sa2FavLoad(),ts:sa2Ts()})});
+            }catch(e){}
+        }
+        async function sa2SyncOnLoad(){
+            try{
+                if(typeof backendProbe!=='undefined'){ try{ await backendProbe; }catch(e){} }
+                if(typeof BACKEND_READY!=='undefined' && !BACKEND_READY) return;
+                const user=(typeof USER_ID!=='undefined'?USER_ID:'').toString().toLowerCase();
+                const r=await fetch('api/badgelevels?user='+encodeURIComponent(user)+'&kind=sa2'); if(!r.ok) return;
+                const srv=await r.json(); const srvTs=Number(srv.ts)||0, locTs=sa2Ts();
+                if(srvTs>locTs){
+                    sa2Mem=Array.isArray(srv.albums)?srv.albums:[];
+                    try{ localStorage.setItem(SA2_KEY, JSON.stringify(sa2Mem)); }catch(e){}
+                    try{ localStorage.setItem(SA2_FAV_KEY, JSON.stringify(Array.isArray(srv.favs)?srv.favs:[])); }catch(e){}
+                    sa2SetTs(srvTs);
+                    try{ const ov=document.getElementById('sa2PvOv'); if(ov && ov.style.display!=='none') sa2PreviewRender(); }catch(e){}
+                    try{ if(SA2_LIVE && document.getElementById('tab-sammelalben') && document.getElementById('tab-sammelalben').classList.contains('active')) renderSa2Launcher(); }catch(e){}
+                } else if(locTs>srvTs){ sa2Push(); }
+            }catch(e){}
+        }
         function sa2NewId(){ return 'a' + Date.now().toString(36) + Math.floor(Math.random()*46656).toString(36); }
         function sa2CustomIds(album){
             const ids=new Set(((album.rule&&album.rule.species)||[]).map(s=>s.id));
@@ -11163,6 +11196,8 @@
                 #sa2PvOv .sa-album.troph .meter .pb i{background:linear-gradient(90deg,#b8902f,#e9c65a)}
                 #sa2PvOv .sa-seal{position:absolute;top:-8px;right:-6px;z-index:4;width:50px;height:50px;border-radius:50%;display:grid;place-items:center;text-align:center;line-height:1;font-family:var(--pserif,Georgia,serif);font-weight:800;font-size:.48rem;color:#2a2008;transform:rotate(-13deg);border:2px solid #f6de86;background:radial-gradient(circle at 35% 30%,#f0cf63,#b8902f);box-shadow:0 5px 14px rgba(0,0,0,.5)}
                 #sa2PvOv .sa-seal b{display:block;font-size:1.5em}
+                #sa2PvOv .sa2edit{position:absolute;top:5px;right:5px;z-index:6;width:24px;height:24px;border-radius:50%;border:none;background:rgba(0,0,0,.5);color:#fff;font-size:15px;line-height:1;cursor:pointer;padding:0}
+                #sa2PvOv .sa-sp .sa2edit{top:3px;right:3px;width:20px;height:20px;font-size:13px}
                 /* Buchrücken-Regal (Standardansicht) */
                 #sa2PvOv .sa-row{display:flex;align-items:flex-end;gap:6px;overflow-x:auto;padding:12px 2px 16px;-webkit-overflow-scrolling:touch;min-height:170px}
                 #sa2PvOv .sa-sp{position:relative;flex:0 0 auto;height:150px;border-radius:3px 3px 1px 1px;display:flex;flex-direction:column;align-items:center;padding:16px 5px 8px;cursor:pointer;overflow:hidden;box-shadow:0 8px 16px rgba(0,0,0,.45);transition:transform .16s;color:#f3e6c6}
@@ -11228,6 +11263,7 @@
             if(!ov){ ov=document.createElement('div'); ov.id='sa2PvOv'; ov.className='sa2pv-ov'; ov.addEventListener('click',sa2PvClick); document.body.appendChild(ov); }
             ov.style.display='block';
             sa2PreviewRender();
+            try{ sa2SyncOnLoad(); }catch(e){}   // beim Öffnen frischen Server-Stand holen
         }
         function sa2PreviewClose(){ const o=document.getElementById('sa2PvOv'); if(o) o.style.display='none'; }
         function sa2PvPlaces(){ const s=new Set(); sa2LoadAlbums().forEach(a=>s.add(a.place||'Weltweit')); return [...s]; }
@@ -11243,6 +11279,7 @@
             const trophm=(!m.fillable && m.total)?'<span class="trophm" title="Galerie">🏆</span>':'';
             const flagBottom=m.flag?'<div class="sp-flag-b">'+m.flag+'</div>':'';
             return '<div class="sa-sp '+(done?'full':'')+'" style="width:'+w+'px;background:linear-gradient(90deg,'+col+','+c2+' 45%,'+col+')" title="'+escapeHtml(m.famName)+'" data-id="'+m.id+'">'
+                +'<button class="sa2edit" data-edit="'+m.id+'">⋯</button>'
                 +trophm+med+'<div class="ttl" style="font-size:'+fs+'">'+escapeHtml(m.famName)+'</div>'+flagBottom+'<div class="ct">'+ct+'</div></div>';
         }
         // Cover-Album-Karte (ausgebreitet) – spiegelt saAlbumCard: Meter bei Sammeln, 🏆-Trophäe bei Galerie
@@ -11260,6 +11297,7 @@
             else cnt=m.have+' Arten';
             const seal=done?'<div class="sa-seal">VOLL<b>★</b></div>':'';
             return '<div class="sa-album '+(done?'done':'')+' '+(isTroph?'troph':'')+'" style="background:linear-gradient(165deg,'+col+','+c2+')" data-id="'+m.id+'">'+seal
+                +'<button class="sa2edit" data-edit="'+m.id+'">⋯</button>'
                 +'<span class="wm">'+emo+'</span>'
                 +'<div class="eb">'+(m.flag?m.flag+' ':'')+escapeHtml(m.place||'')+'</div>'
                 +(m.topImg?'<div class="sa-polc"><img src="'+String(m.topImg).replace(/"/g,'')+'" alt=""></div>':'<div class="emb">'+emo+'</div>')
@@ -11293,7 +11331,7 @@
                     try{ const mode=await sa2AlbumMode(a); const chk=await saFetchChecklist(a.placeId, a.rule.taxonId); total=(chk&&chk.total)||0; if(mode==='collect'&&total>0){ fillable=true; Y=total; } }catch(e){}
                 }
                 const flag=(a.place==='Weltweit'||a.place==null)?'🌍':((typeof saFlagOf==='function'&&saFlagOf(a.place))||'');
-                return { id:a.id, group:(mem[0]||{}).group, famName:(a.rule&&a.rule.taxonName)||'Album', place:a.place, flag, have, Y, fillable, total, topImg:cover };
+                return { id:a.id, group:(mem[0]||{}).group, famName:sa2AlbumName(a), place:a.place, flag, have, Y, fillable, total, topImg:cover };
             }));
             const grid=document.getElementById('sa2PvGrid'); if(grid) grid.innerHTML=sa2FavShelfHtml()+models.map(sa2PvView==='cover'?sa2CardCover:sa2CardSpine).join('');
         }
@@ -11302,9 +11340,9 @@
         // „Nächstes Ziel", Seiten. Eigene 600er-Schwelle (statt SA_MAX/80) für die Lücken-Darstellung.
         async function sa2DetailOpen(id){
             const a=sa2LoadAlbums().find(x=>x.id===id); if(!a) return;
-            const placeId=a.placeId, taxonId=a.rule&&a.rule.taxonId, nm=(a.rule&&a.rule.taxonName)||'Album';
+            const placeId=a.placeId, taxonId=a.rule&&a.rule.taxonId, nm=sa2AlbumName(a);
             const place=(a.place==='Weltweit'||a.place==null)?'🌍 Weltweit':a.place;
-            const group=(sa2AlbumMembers(a)[0]||{}).group;
+            const group=(sa2AlbumMembers(a)[0]||{}).group; void group;
             const ov=saEnsureBookOverlay(); ov.style.zIndex='100001'; ov.style.display='flex';   // über der Vorschau
             const album={ famName:nm, group, Y:null, total:null, fillable:false, have:0, got:[], trophy:true };
             saBook={ album, place, got:[], miss:[], loading:true }; saBookPage=0; saRenderBook();
@@ -11383,7 +11421,7 @@
         // ---- Lieblingsbilder (freie Handauswahl von Foto-Beobachtungen) ----
         const SA2_FAV_KEY='inat_sa2_favs_v1';
         function sa2FavLoad(){ try{ return JSON.parse(localStorage.getItem(SA2_FAV_KEY))||[]; }catch(e){ return []; } }
-        function sa2FavSave(ids){ try{ localStorage.setItem(SA2_FAV_KEY, JSON.stringify(ids||[])); }catch(e){} }
+        function sa2FavSave(ids){ try{ localStorage.setItem(SA2_FAV_KEY, JSON.stringify(ids||[])); }catch(e){} sa2SetTs(sa2Now()); sa2SchedulePush(); }
         function sa2FavToggle(obsId){ obsId=+obsId; let f=sa2FavLoad(); f = f.includes(obsId) ? f.filter(x=>x!==obsId) : f.concat(obsId); sa2FavSave(f); return f; }
         function sa2ObsById(id){ id=+id; return (allObservations||[]).find(o=>+o.id===id); }
         // CUTOVER: einmaliger frischer Start – altes Modell (kuratiert/Listen/abgelehnt) UND sa2-Testalben/-Favoriten leeren.
@@ -11395,10 +11433,11 @@
                 try{ sa2Mem=[]; }catch(e){}
                 try{ localStorage.removeItem(SA2_KEY); }catch(e){}
                 try{ localStorage.removeItem(SA2_FAV_KEY); }catch(e){}
+                try{ sa2SetTs(sa2Now()); }catch(e){}   // leerer Frischstart gewinnt den LWW-Abgleich
                 localStorage.setItem('inat_sa2_cutover_v1','1');
             }catch(e){}
         }
-        try{ window.addEventListener('load', ()=>{ try{ sa2CutoverCleanup(); }catch(e){} }); }catch(e){}
+        try{ window.addEventListener('load', ()=>{ try{ sa2CutoverCleanup(); }catch(e){} try{ sa2SyncOnLoad(); }catch(e){} }); }catch(e){}
         // Buchrücken/Cover fürs Regal (Konzept „Lichtgalerie")
         function sa2FavShelfHtml(){
             const favs=sa2FavLoad(); const n=favs.length;
@@ -11434,8 +11473,44 @@
             }).join('');
             ov.innerHTML=head+'<div class="sa2d-sub" style="color:#8fae95;font-weight:400">Tippe Bilder an (⭐ = schon gesammelt). Neueste zuerst.</div><div class="sa2d-grid">'+grid+'</div>';
         }
+        // Anzeigename eines sa2-Albums (eigener Name überschreibt den Taxon-Namen)
+        function sa2AlbumName(a){ return (a&&a.name) || (a&&a.rule&&a.rule.taxonName) || 'Album'; }
+        function sa2EditMenu(id){
+            const a=sa2LoadAlbums().find(x=>String(x.id)===String(id)); if(!a) return;
+            let m=document.getElementById('sa2EditOv');
+            if(!m){ m=document.createElement('div'); m.id='sa2EditOv'; document.body.appendChild(m); m.addEventListener('click',e=>{ if(e.target===m) m.remove(); }); }
+            m.style.cssText='position:fixed;inset:0;z-index:100002;background:rgba(5,9,7,.75);display:grid;place-items:center;padding:24px;font-family:system-ui,sans-serif';
+            const modeLbl=a.mode==='collect'?'Sammeln':a.mode==='gallery'?'Galerie':'Automatisch';
+            const B2='width:100%;font:inherit;font-weight:700;font-size:.9rem;border-radius:11px;padding:11px;cursor:pointer;text-align:center';
+            m.innerHTML='<div style="background:#16181d;border:1px solid rgba(155,204,95,.25);border-radius:16px;padding:18px;max-width:300px;width:100%;color:#eaf3ec">'
+              +'<div style="font-family:var(--pserif,Georgia,serif);font-size:1.15rem;margin-bottom:2px">'+escapeHtml(sa2AlbumName(a))+'</div>'
+              +'<div style="font-size:.8rem;color:#8fae95;margin-bottom:14px">'+escapeHtml(a.place||'')+' · Modus: '+modeLbl+'</div>'
+              +'<div style="display:flex;flex-direction:column;gap:8px">'
+              +'<button style="'+B2+';background:#1d2a20;color:#eaf3ec;border:1px solid rgba(155,204,95,.2)" data-em="rename">✎ Umbenennen</button>'
+              +'<button style="'+B2+';background:#1d2a20;color:#eaf3ec;border:1px solid rgba(155,204,95,.2)" data-em="mode">🔀 Modus: '+modeLbl+'</button>'
+              +'<button style="'+B2+';background:rgba(219,53,67,.16);color:#ffd9d2;border:1px solid rgba(219,53,67,.4)" data-em="del">🗑 Löschen</button>'
+              +'<button style="'+B2+';background:transparent;color:#8fae95;border:1px solid rgba(255,255,255,.12)" data-em="cancel">Abbrechen</button>'
+              +'</div></div>';
+            m.querySelectorAll('[data-em]').forEach(b=>b.onclick=(e)=>{ e.stopPropagation(); sa2EditAction(id, b.getAttribute('data-em')); });
+        }
+        function sa2EditAction(id, act){
+            const close=()=>{ const m=document.getElementById('sa2EditOv'); if(m) m.remove(); };
+            const list=sa2LoadAlbums(); const a=list.find(x=>String(x.id)===String(id)); if(!a){ close(); return; }
+            if(act==='cancel'){ close(); return; }
+            if(act==='rename'){
+                const nn=prompt('Albumname:', sa2AlbumName(a)); if(nn==null) return;
+                const v=(nn.trim()||'').slice(0,60); a.name = v || undefined; sa2SaveAlbums(list);
+            } else if(act==='mode'){
+                a.mode = (a.mode==='collect')?'gallery':(a.mode==='gallery')?'auto':'collect'; sa2SaveAlbums(list);
+            } else if(act==='del'){
+                if(!confirm('Album „'+sa2AlbumName(a)+'" löschen? (Deine Beobachtungen bleiben.)')) return;
+                sa2SaveAlbums(list.filter(x=>String(x.id)!==String(id)));
+            }
+            close(); try{ sa2PreviewRender(); }catch(e){}
+        }
         function sa2PvClick(e){
             if(e.target.closest('[data-act="close"]')){ sa2PreviewClose(); return; }
+            const ed=e.target.closest('[data-edit]'); if(ed){ sa2EditMenu(ed.getAttribute('data-edit')); return; }
             if(e.target.closest('[data-act="fav"]')){ sa2FavPage=0; sa2FavOpen(); return; }
             if(e.target.closest('[data-act="favprev"]')){ sa2FavPage--; sa2FavOpen(); return; }
             if(e.target.closest('[data-act="favnext"]')){ sa2FavPage++; sa2FavOpen(); return; }
