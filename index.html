@@ -10976,6 +10976,7 @@
               +'<button style="'+B+'" onclick="saExportBackup()">⬇︎ Backup herunterladen</button>'
               +'<button style="'+B+'" onclick="devAlbumReplay()">🎴 Reward-Replay (9)</button>'
               +'<button style="'+B+'" onclick="devAlbumSeed()">🧪 Testdaten laden (nur Speicher)</button>'
+              +'<button style="'+B+'" onclick="sa2DevStorage()">📦 Speicher-Analyse</button>'
               +'<button style="'+D+'" onclick="devAlbumCleanStart()">🗑 Sammelhefte leeren</button>'
               +'</div>'
               +'<div style="margin-top:10px;border-top:1px solid rgba(155,204,95,.25);padding-top:9px">'
@@ -11067,6 +11068,14 @@
                 return `<div style="padding:4px 0;border-top:1px solid rgba(255,255,255,.08)">${badge} <b>${escapeHtml(nm)}</b> · ${escapeHtml(a.place||'—')}<br><span style="color:#8fae95">${m} Art${m===1?'':'en'} · Modus <span data-mode="${a.id}">…</span></span></div>`;
             }).join('');
             for(const a of albums){ try{ const mode=await sa2AlbumMode(a); const s=el.querySelector('[data-mode="'+a.id+'"]'); if(s) s.textContent=mode; }catch(e){} }
+        }
+        // Speicher-Analyse: was frisst den localStorage (iOS-5MB-Limit)?
+        function sa2DevStorage(){
+            let rows=[], total=0;
+            try{ for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); const v=localStorage.getItem(k)||''; const kb=(k.length+v.length)/1024; total+=kb; rows.push([k,kb]); } }catch(e){}
+            rows.sort((a,b)=>b[1]-a[1]);
+            const top=rows.slice(0,12).map(r=>Math.round(r[1])+' KB  '+r[0]).join('\n');
+            alert('localStorage ~'+(total/1024).toFixed(2)+' MB · '+rows.length+' Keys\n\nGrößte Brocken:\n'+top);
         }
         function sa2DevSeedAlbums(){
             try{
