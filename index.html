@@ -8581,6 +8581,7 @@
         const CARD_BACK_SRC = 'card-back.png';
         const SPECIES_SEEN_PREFIX = 'inat_species_seen_v1_';
         let rewardActive = false, rewardMuted = false, rewardCollectionSize = 0;
+        let rwabSa2 = false;   // Phase 3: Belohnungs-Einordnung auf das neue sa2-Modell umstellen (Schalter; am Cutover dauerhaft an)
         let rewardPendingCards = null, rewardPendingIds = null;   // wartende neue Arten (Icon oben rechts)
 
         // --- Owner-Gerät: Belohnung & Push nur auf freigeschalteten Geräten (Fremde sehen nichts) ---
@@ -9242,7 +9243,13 @@
                     const book=ensureBook(), o=cards[idx];
                     const famName=(target&&target.famName)||albumSt.fam.de||albumSt.fam.name;
                     const emo=(typeof saGemoji==='function')?saGemoji(o.taxon):'🔖';
-                    let collected=[]; try{ collected=((target&&target.album&&target.album.got)||[]).filter(g=>String(g.taxonId)!==String(o.taxonId)).map(g=>({taxonId:g.taxonId,name:g.name,image:g.image||''})); }catch(e){}
+                    let collected=[]; try{
+                        if(rwabSa2 && target && target.album && typeof sa2AlbumMembers==='function'){
+                            collected=sa2AlbumMembers(target.album).filter(g=>String(g.taxonId)!==String(o.taxonId)).map(g=>({taxonId:g.taxonId,name:g.name,image:g.image||''}));
+                        } else {
+                            collected=((target&&target.album&&target.album.got)||[]).filter(g=>String(g.taxonId)!==String(o.taxonId)).map(g=>({taxonId:g.taxonId,name:g.name,image:g.image||''}));
+                        }
+                    }catch(e){}
                     const shown=collected.slice(0,7);
                     let slots=shown.map(s=>`<div class="rwab-slot filled"><div class="sph">${s.image?('<img src="'+rwEsc(s.image)+'">'):''}</div><span class="stk">✓</span><div class="snm">${rwEsc(s.name)}</div></div>`).join('');
                     slots += `<div class="rwab-slot target" id="rwabSlotTarget"><div class="sph">${emo}</div><div class="snm">${rwEsc(o.name)}</div></div>`;
@@ -9283,16 +9290,22 @@
                     const sg=document.getElementById('rwabSuggest'), fam=albumSt.fam, o=cards[idx];
                     const picked=[...sg.querySelectorAll('.rwab-scp.on')].map(b=>albumSt.targets[+b.dataset.j]).filter(Boolean);
                     const chosen = picked.length?picked:albumSt.targets.slice();
-                    chosen.forEach(t=>{ if(!saIsCurated(t.scope,t.place,t.famId)) saCurated.push({scope:t.scope,place:t.place,placeId:t.placeId,famId:t.famId,famName:t.famName,group:o.taxon}); });
-                    try{ saSaveCurated(); saAlbumsCache={}; }catch(e){}
-                    try{ if(document.getElementById('tab-sammelalben') && document.getElementById('tab-sammelalben').classList.contains('active')) renderSammelalben(); }catch(e){}
+                    if(rwabSa2){
+                        chosen.forEach(t=>{ try{ t.album=sa2CreateTaxonAlbum(t.place, (t.scope==='welt'?'world':t.placeId), t.famId, t.famName, t.rank); }catch(e){} });
+                    } else {
+                        chosen.forEach(t=>{ if(!saIsCurated(t.scope,t.place,t.famId)) saCurated.push({scope:t.scope,place:t.place,placeId:t.placeId,famId:t.famId,famName:t.famName,group:o.taxon}); });
+                        try{ saSaveCurated(); saAlbumsCache={}; }catch(e){}
+                        try{ if(document.getElementById('tab-sammelalben') && document.getElementById('tab-sammelalben').classList.contains('active')) renderSammelalben(); }catch(e){}
+                    }
                     sg.innerHTML='<div class="sh"><span class="i">✓</span><div class="t" style="color:#bfe08f">Album eröffnet: '+rwEsc(fam.de||fam.name)+'<small>Die Art wird jetzt eingeordnet …</small></div></div>';
                     awaitingChoice=false;
                     setTimeout(()=>{ sg.classList.remove('on'); rwabFlyInto(chosen[0]); }, 900);
                 }
                 function rwabSkip(){
-                    albumSt.targets.forEach(t=>{ if(!saIsRejected(t.scope,t.place,t.famId)) saRejected.push({scope:t.scope,place:t.place,famId:t.famId}); });
-                    try{ saSaveCurated(); }catch(e){}
+                    if(!rwabSa2){
+                        albumSt.targets.forEach(t=>{ if(!saIsRejected(t.scope,t.place,t.famId)) saRejected.push({scope:t.scope,place:t.place,famId:t.famId}); });
+                        try{ saSaveCurated(); }catch(e){}
+                    }
                     const sg=document.getElementById('rwabSuggest'); if(sg) sg.classList.remove('on');
                     animEl.style.transition='transform .5s ease,opacity .5s ease'; animEl.style.transform='scale(.7)'; animEl.style.opacity='0';
                     awaitingChoice=false; albumPhase=2;
@@ -10353,7 +10366,31 @@
             return albums.find(a => a.got && a.got.some(g=>String(g.taxonId)===String(o.taxonId))) || null;
         }
         // Album-Status einer Karte: pro Scope das passende Album + ob es dort schon kuratiert ist
+        // Phase 3: Album-Status einer Karte im NEUEN sa2-Modell (gleiche Rückgabeform wie die Alt-Variante,
+        // damit der restliche Flug-/Vorschlags-Flow unverändert bleibt).
+        function rwabSa2StateFor(o){
+            if(!o || !o.taxonId) return null;
+            const lin=(typeof nerdLineage!=='undefined')?nerdLineage[o.taxonId]:null;
+            const famNode = lin ? (lin.find(s=>s.rank==='family')||lin.find(s=>s.rank==='order')) : null;
+            const matching = (typeof sa2MatchingAlbums==='function')?sa2MatchingAlbums(o):[];
+            const myC=(typeof saMyCountries==='function')?saMyCountries():[];
+            const country=o.country||null;
+            const fam = famNode ? { id:famNode.id, de:famNode.de||famNode.name, name:famNode.name, rank:famNode.rank } : null;
+            const targets=[];
+            if(fam){
+                if(country){ const pid=(myC.find(c=>c.name===country)||{}).id||null; targets.push({scope:'land',place:country,placeId:pid,emo:'🗺️',famId:fam.id,famName:fam.de,rank:fam.rank,album:null}); }
+                targets.push({scope:'welt',place:'Weltweit',placeId:'world',emo:'🪐',famId:fam.id,famName:fam.de,rank:fam.rank,album:null});
+            }
+            let existing=null;
+            if(matching.length){
+                const pick = matching.slice().sort((a,b)=> ((a.place==='Weltweit')?1:0)-((b.place==='Weltweit')?1:0))[0];   // Land vor Welt
+                existing={ scope:(pick.place==='Weltweit'?'welt':'land'), place:pick.place, placeId:pick.placeId, emo:(pick.place==='Weltweit'?'🪐':'🗺️'), famId:(pick.rule&&pick.rule.taxonId), famName:(pick.rule&&pick.rule.taxonName)||'Album', album:pick };
+            }
+            if(!existing && !targets.length) return null;
+            return { fam:(fam||{id:null,de:'Album',name:'Album'}), targets, existing };
+        }
         function rwabAlbumStateFor(o){
+            if(rwabSa2) return rwabSa2StateFor(o);
             if(!o || !o.taxonId) return null;
             if(typeof nerdLineage==='undefined' || !nerdLineage[o.taxonId]) return null;   // Abstammung nötig
             const targets=[];
@@ -10945,6 +10982,7 @@
             el.innerHTML=`kuratiert ${(typeof saCurated!=='undefined'?saCurated.length:0)} · Listen ${(typeof saLists!=='undefined'?saLists.length:0)} · abgelehnt ${(typeof saRejected!=='undefined'?saRejected.length:0)}<br>Beob. ${nObs} · Owner ${own?'ja':'nein'} · ${tok?'Token':'kein Token'}`;
         }
         function devAlbumReplay(){ try{ if(typeof saReplayRewards==='function') saReplayRewards(9); else alert('saReplayRewards nicht verfügbar'); }catch(e){ alert('Replay-Fehler: '+e); } }
+        function devRwabToggle(){ rwabSa2=!rwabSa2; const b=document.getElementById('devRwabBtn'); if(b) b.textContent='🎴 Reward-Einordnen: '+(rwabSa2?'NEU (sa2)':'alt'); }
         function devAlbumCleanStart(){
             if(!confirm('Sammelhefte wirklich leeren?\n\nNur Sammelhefte (Reise/Monat bleiben). Mach vorher ein Backup!\nAndere Geräte dort ebenfalls leeren.')) return;
             if(saCleanStartSammelhefte()){ devAlbumStat(); alert('✓ Sammelhefte geleert.'); }
@@ -10975,6 +11013,7 @@
               +'<div style="display:flex;flex-direction:column;gap:6px">'
               +'<button style="'+B+'" onclick="saExportBackup()">⬇︎ Backup herunterladen</button>'
               +'<button style="'+B+'" onclick="devAlbumReplay()">🎴 Reward-Replay (9)</button>'
+              +'<button id="devRwabBtn" style="'+B+'" onclick="devRwabToggle()">🎴 Reward-Einordnen: alt</button>'
               +'<button style="'+B+'" onclick="devAlbumSeed()">🧪 Testdaten laden (nur Speicher)</button>'
               +'<button style="'+B+'" onclick="sa2DevStorage()">📦 Speicher-Analyse</button>'
               +'<button style="'+D+'" onclick="devAlbumCleanStart()">🗑 Sammelhefte leeren</button>'
