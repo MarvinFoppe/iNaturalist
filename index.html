@@ -11004,8 +11004,11 @@
         // Album = { id (stabil, fix), place ('Weltweit'|Land), placeId, rule, mode:'auto'|'collect'|'gallery', createdTs }
         //   rule: {type:'taxon', taxonId, taxonName, rank} | {type:'custom', species:[{id,...}], clades:[]} | {type:'favorites', taxa:[], obs:[]}
         const SA2_KEY = 'inat_sa2_albums_v1';
-        function sa2LoadAlbums(){ try{ return JSON.parse(localStorage.getItem(SA2_KEY)) || []; }catch(e){ return []; } }
-        function sa2SaveAlbums(a){ try{ localStorage.setItem(SA2_KEY, JSON.stringify(a||[])); }catch(e){} }   // TODO Phase 2: Server-Sync
+        // In-Memory-Vorrang: hält die Alben für die Sitzung aktuell, auch wenn localStorage voll/kaputt ist
+        // (iOS-5MB-Limit). localStorage + Server (Phase 2) sind nur Best-Effort-Persistenz.
+        let sa2Mem = null, sa2WriteErr = '';
+        function sa2LoadAlbums(){ if(sa2Mem) return sa2Mem; try{ sa2Mem = JSON.parse(localStorage.getItem(SA2_KEY)) || []; }catch(e){ sa2Mem = []; } return sa2Mem; }
+        function sa2SaveAlbums(a){ sa2Mem = a||[]; try{ localStorage.setItem(SA2_KEY, JSON.stringify(sa2Mem)); sa2WriteErr=''; }catch(e){ sa2WriteErr=(e&&e.name)||'write-fail'; } }   // TODO Phase 2: Server-Sync
         function sa2NewId(){ return 'a' + Date.now().toString(36) + Math.floor(Math.random()*46656).toString(36); }
         function sa2CustomIds(album){
             const ids=new Set(((album.rule&&album.rule.species)||[]).map(s=>s.id));
@@ -11073,7 +11076,7 @@
                 try{ sa2DevRealAlbum(); }catch(e){}   // zusätzlich ein ECHTES Album aus deinen Daten
                 const n=sa2LoadAlbums().length;
                 try{ sa2DevDump(); }catch(e){}
-                alert('✓ '+n+' Alben im neuen Modell angelegt. Falls die Liste leer wirkt: ↻ Anzeigen.');
+                alert('✓ '+n+' Alben im neuen Modell (In-Memory). '+(sa2WriteErr?('⚠️ localStorage schreibt NICHT: '+sa2WriteErr+' → Speicher voll. Das erklärt die alten Bugs.'):'localStorage ok.'));
             }catch(err){ alert('⚠️ Fehler Test-Alben: '+(err&&err.message?err.message:err)); }
         }
         // Echtes Weltweit-Album aus der artenreichsten Familie des Nutzers (für realen Members-/Modus-Test)
