@@ -11037,7 +11037,7 @@
                 if(!sa2Matches(album,o)) continue;
                 const key=o.taxon!=null?o.taxon:o.taxonId;
                 if(seen.has(key)) continue; seen.add(key);
-                out.push({taxonId:o.taxonId, name:o.name, image:o.image||'', obsId:o.id});
+                out.push({taxonId:o.taxonId, name:o.name, image:o.image||'', obsId:o.id, group:o.taxon});
             }
             return out;
         }
@@ -11091,17 +11091,29 @@
                 .sa2pv-filter{display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px;-webkit-overflow-scrolling:touch}
                 .sa2pv-chip{flex:0 0 auto;font:inherit;font-weight:600;font-size:.86rem;color:#a9c9ae;background:#17251a;border:1px solid rgba(155,204,95,.18);border-radius:999px;padding:8px 14px;cursor:pointer;white-space:nowrap}
                 .sa2pv-chip.on{background:linear-gradient(135deg,#9bcc5f,#4a7c42);color:#10231a;border-color:transparent}
-                .sa2pv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:6px}
-                .sa2pv-card{border-radius:14px;overflow:hidden;background:#15241a;border:1px solid rgba(155,204,95,.14);position:relative}
-                .sa2pv-cover{aspect-ratio:1/1;background:#0f1b14 center/cover no-repeat;position:relative;display:grid;place-items:center;font-size:2.4rem;color:#3a5a3f}
-                .sa2pv-badge{position:absolute;top:8px;left:8px;font-size:1.1rem;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
-                .sa2pv-mode{position:absolute;top:8px;right:8px;font-size:.62rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;padding:3px 7px;border-radius:999px;background:rgba(0,0,0,.55);color:#eaf3ec}
-                .sa2pv-body{padding:9px 10px 11px}
-                .sa2pv-nm{font-weight:700;font-size:.95rem;line-height:1.2;margin-bottom:5px}
-                .sa2pv-sub{font-size:.76rem;color:#8fae95}
-                .sa2pv-bar{height:6px;border-radius:4px;background:#0f1b14;margin-top:6px;overflow:hidden}
-                .sa2pv-bar>i{display:block;height:100%;background:linear-gradient(90deg,#9bcc5f,#bfe08f);width:0}
                 .sa2pv-empty{color:#7f9a84;text-align:center;padding:40px 10px;font-style:italic}
+                /* Cover-Album-Optik (re-scoped aus #tab-sammelalben) */
+                #sa2PvOv .sa-row.sa-spread{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:16px;align-items:stretch;padding:8px 2px}
+                #sa2PvOv .sa-album{position:relative;cursor:pointer;border-radius:5px 12px 12px 5px;padding:16px 15px 14px 23px;min-height:300px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 14px 34px rgba(0,0,0,.5);transition:transform .17s}
+                #sa2PvOv .sa-album::before{content:"";position:absolute;left:0;top:0;bottom:0;width:15px;background:linear-gradient(90deg,rgba(0,0,0,.45),transparent);box-shadow:inset -4px 0 7px rgba(0,0,0,.4)}
+                #sa2PvOv .sa-album:active{transform:translateY(-3px)}
+                #sa2PvOv .sa-album .wm{position:absolute;right:-18px;bottom:-24px;font-size:128px;opacity:.16;pointer-events:none}
+                #sa2PvOv .sa-album .eb{position:relative;z-index:1;font-family:var(--pmono,ui-monospace,monospace);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.72);padding-left:34px;min-height:17px;display:flex;align-items:center}
+                #sa2PvOv .sa-album .emb{position:relative;z-index:1;font-size:32px;margin:6px 0 auto;filter:drop-shadow(0 3px 6px rgba(0,0,0,.4))}
+                #sa2PvOv .sa-album .sa-polc{position:relative;z-index:2;align-self:center;background:#fff;padding:4px 4px 11px;border-radius:4px;box-shadow:0 8px 20px rgba(0,0,0,.55);transform:rotate(4deg);margin:8px 0 auto}
+                #sa2PvOv .sa-album .sa-polc img{width:96px;height:96px;object-fit:cover;display:block}
+                #sa2PvOv .sa-album .sa-cover-flag{position:relative;z-index:2;align-self:center;font-size:1.25rem;margin:6px 0 2px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.4))}
+                #sa2PvOv .sa-album h3{position:relative;z-index:1;font-family:var(--pserif,Georgia,serif);font-size:1.12rem;margin:0 0 9px;color:#fff;line-height:1.08;overflow-wrap:anywhere;text-shadow:0 2px 5px rgba(0,0,0,.4)}
+                #sa2PvOv .sa-album .meter{position:relative;z-index:1;display:flex;align-items:center;gap:9px}
+                #sa2PvOv .sa-album .meter .pb{flex:1;height:7px;border-radius:5px;background:rgba(0,0,0,.28);overflow:hidden}
+                #sa2PvOv .sa-album .meter .pb i{display:block;height:100%;border-radius:5px;background:rgba(255,255,255,.9)}
+                #sa2PvOv .sa-album .meter.troph{gap:7px}
+                #sa2PvOv .sa-album .meter.troph .troph-dots{flex:1;font-size:8px;letter-spacing:1px;color:#e9c65a;overflow:hidden;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.4)}
+                #sa2PvOv .sa-album .meter b{font-size:.82rem;color:#fff;font-variant-numeric:tabular-nums}
+                #sa2PvOv .sa-album.done .meter .pb i{background:linear-gradient(90deg,#f0cf63,#fff)}
+                #sa2PvOv .sa-album.troph .meter .pb i{background:linear-gradient(90deg,#b8902f,#e9c65a)}
+                #sa2PvOv .sa-seal{position:absolute;top:-8px;right:-6px;z-index:4;width:50px;height:50px;border-radius:50%;display:grid;place-items:center;text-align:center;line-height:1;font-family:var(--pserif,Georgia,serif);font-weight:800;font-size:.48rem;color:#2a2008;transform:rotate(-13deg);border:2px solid #f6de86;background:radial-gradient(circle at 35% 30%,#f0cf63,#b8902f);box-shadow:0 5px 14px rgba(0,0,0,.5)}
+                #sa2PvOv .sa-seal b{display:block;font-size:1.5em}
                 `;
                 document.head.appendChild(st);
             }
@@ -11112,7 +11124,32 @@
         }
         function sa2PreviewClose(){ const o=document.getElementById('sa2PvOv'); if(o) o.style.display='none'; }
         function sa2PvPlaces(){ const s=new Set(); sa2LoadAlbums().forEach(a=>s.add(a.place||'Weltweit')); return [...s]; }
-        function sa2PreviewRender(){
+        // Cover-Album-Karte für ein sa2-Album-Modell (spiegelt saAlbumCard: Meter bei Sammeln, 🏆-Trophäe bei Galerie)
+        function sa2CardCover(m){
+            const col=((typeof taxaConfig!=='undefined'&&taxaConfig[m.group]||{}).color)||'#4a7c42';
+            const c2=(typeof saDarken==='function')?saDarken(col,0.58):'#1f4536';
+            const emo=(typeof saGemoji==='function')?saGemoji(m.group):'📖';
+            const done=m.fillable && m.Y && m.have>=m.Y;
+            const frac=m.fillable? (m.Y? m.have/m.Y:0) : Math.min(m.have/12,.5);
+            const left=m.fillable? (m.Y-m.have):0;
+            const isTroph=!m.fillable && m.total;
+            let cnt;
+            if(m.fillable) cnt= done? m.have+'/'+m.Y+' Arten ★' : m.have+'/'+m.Y+' Arten'+((left<=3&&left>0)?(' · noch '+left):'');
+            else if(isTroph) cnt='🏆 '+m.have+' '+(m.have===1?'Art':'Arten')+' gesammelt';
+            else cnt=m.have+' Arten';
+            const seal=done?'<div class="sa-seal">VOLL<b>★</b></div>':'';
+            return '<div class="sa-album '+(done?'done':'')+' '+(isTroph?'troph':'')+'" style="background:linear-gradient(165deg,'+col+','+c2+')" data-id="'+m.id+'">'+seal
+                +'<span class="wm">'+emo+'</span>'
+                +'<div class="eb">'+(m.flag?m.flag+' ':'')+escapeHtml(m.place||'')+'</div>'
+                +(m.topImg?'<div class="sa-polc"><img src="'+String(m.topImg).replace(/"/g,'')+'" alt=""></div>':'<div class="emb">'+emo+'</div>')
+                +(m.flag?'<div class="sa-cover-flag">'+m.flag+'</div>':'')
+                +'<h3>'+escapeHtml(m.famName)+'</h3>'
+                +(isTroph
+                    ? '<div class="meter troph"><span class="troph-dots">'+'◆'.repeat(Math.max(1,Math.min(m.have,10)))+'</span><b>'+cnt+'</b></div>'
+                    : '<div class="meter"><div class="pb"><i style="width:'+Math.max(frac*100,4)+'%"></i></div><b>'+cnt+'</b></div>')
+                +'</div>';
+        }
+        async function sa2PreviewRender(){
             const ov=document.getElementById('sa2PvOv'); if(!ov) return;
             const places=sa2PvPlaces().sort((a,b)=> a==='Weltweit'?-1:b==='Weltweit'?1:a.localeCompare(b,'de'));
             const chip=(place,label)=>'<button class="sa2pv-chip '+(sa2PvPlace===place?'on':'')+'" data-place="'+escapeHtml(place)+'">'+label+'</button>';
@@ -11122,31 +11159,20 @@
             })).join('');
             let albums=sa2LoadAlbums();
             if(sa2PvPlace!=='__all__') albums=albums.filter(a=>(a.place||'Weltweit')===sa2PvPlace);
-            const grid = albums.length ? albums.map(a=>{
-                const mem=sa2AlbumMembers(a); const cover=(mem.find(m=>m.image)||{}).image||'';
-                const badge=(a.place==='Weltweit'||a.place==null)?'🌍':((typeof saFlagOf==='function'&&saFlagOf(a.place))||'📍');
-                const nm=(a.rule&&a.rule.taxonName)||'Album';
-                return '<div class="sa2pv-card" data-id="'+a.id+'">'
-                  +'<div class="sa2pv-cover" style="'+(cover?'background-image:url('+cover.replace(/["\\\\]/g,'')+')':'')+'">'+(cover?'':'📖')
-                  +'<span class="sa2pv-badge">'+badge+'</span><span class="sa2pv-mode" data-mode="'+a.id+'">…</span></div>'
-                  +'<div class="sa2pv-body"><div class="sa2pv-nm">'+escapeHtml(nm)+'</div>'
-                  +'<div class="sa2pv-sub" data-sub="'+a.id+'">'+mem.length+' Art'+(mem.length===1?'':'en')+'</div>'
-                  +'<div class="sa2pv-bar" data-bar="'+a.id+'" style="display:none"><i></i></div></div></div>';
-            }).join('') : '<div class="sa2pv-empty">Noch keine Alben hier. (Dev: „➕ Test-Alben" im Panel anlegen.)</div>';
             ov.innerHTML='<div class="sa2pv-top"><h2>📚 Sammelhefte <span style="font-size:.7rem;color:#7f9a84;font-weight:400">Vorschau</span></h2><button class="sa2pv-x" data-act="close">✕</button></div>'
-              +'<div class="sa2pv-filter">'+chips+'</div><div class="sa2pv-grid">'+grid+'</div>';
-            // Modus + Fortschritt asynchron nachtragen
-            albums.forEach(async a=>{ try{
-                const mode=await sa2AlbumMode(a);
-                const mEl=ov.querySelector('[data-mode="'+a.id+'"]'); if(mEl) mEl.textContent = mode==='collect'?'Sammeln':'Galerie';
-                if(mode==='collect' && a.rule && a.rule.type==='taxon'){
-                    const chk=await saFetchChecklist(a.placeId, a.rule.taxonId);
-                    const have=sa2AlbumMembers(a).length, total=(chk&&chk.total)||0;
-                    const subEl=ov.querySelector('[data-sub="'+a.id+'"]'); const barEl=ov.querySelector('[data-bar="'+a.id+'"]');
-                    if(total>0 && subEl){ subEl.textContent=have+' / '+total+(have<total?(' · noch '+(total-have)):' · komplett 🎉'); }
-                    if(total>0 && barEl){ barEl.style.display=''; barEl.firstChild.style.width=Math.min(100,Math.round(have/total*100))+'%'; }
+              +'<div class="sa2pv-filter">'+chips+'</div>'
+              +'<div class="sa-row sa-spread" id="sa2PvGrid">'+(albums.length?'<div class="sa2pv-empty" style="grid-column:1/-1">lädt …</div>':'<div class="sa2pv-empty" style="grid-column:1/-1">Noch keine Alben hier. (Dev: „➕ Test-Alben")</div>')+'</div>';
+            if(!albums.length) return;
+            const models=await Promise.all(albums.map(async a=>{
+                const mem=sa2AlbumMembers(a); const have=mem.length; const cover=(mem.find(x=>x.image)||{}).image||'';
+                let fillable=false, Y=0, total=0;
+                if(a.rule && a.rule.type==='taxon'){
+                    try{ const mode=await sa2AlbumMode(a); const chk=await saFetchChecklist(a.placeId, a.rule.taxonId); total=(chk&&chk.total)||0; if(mode==='collect'&&total>0){ fillable=true; Y=total; } }catch(e){}
                 }
-            }catch(e){} });
+                const flag=(a.place==='Weltweit'||a.place==null)?'🌍':((typeof saFlagOf==='function'&&saFlagOf(a.place))||'');
+                return { id:a.id, group:(mem[0]||{}).group, famName:(a.rule&&a.rule.taxonName)||'Album', place:a.place, flag, have, Y, fillable, total, topImg:cover };
+            }));
+            const grid=document.getElementById('sa2PvGrid'); if(grid) grid.innerHTML=models.map(sa2CardCover).join('');
         }
         function sa2PvSet(p){ sa2PvPlace=p; sa2PreviewRender(); }
         function sa2PvClick(e){
