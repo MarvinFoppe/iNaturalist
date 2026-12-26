@@ -8733,6 +8733,9 @@
         function showDemoBanner(){ const b = document.getElementById('demoBanner'); if(b) b.style.display = 'flex'; }
         function hideDemoBanner(){ const b = document.getElementById('demoBanner'); if(b) b.style.display = 'none'; }
         function demoEnterName(){ exitDemo(); showWelcome(); }   // aus dem Banner: eigenen Namen eintragen
+        // Dev-Modus GANZ früh sichern, BEVOR die Filter-Logik (updateURL) die URL neu schreibt und ?devalbum verwirft.
+        try{ const _dp=new URLSearchParams(location.search).get('devalbum'); if(_dp==='1') localStorage.setItem('inat_devalbum','1'); else if(_dp==='0') localStorage.removeItem('inat_devalbum'); }catch(e){}
+
         (async () => {
             try {
                 const u = new URL(location.href);
