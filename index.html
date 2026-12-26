@@ -11127,6 +11127,17 @@
                 #sa2PvOv .sa-sp .sp-flag-b{position:relative;z-index:1;font-size:13px;margin:4px 0 3px}
                 #sa2PvOv .sa-sp .trophm{position:absolute;top:3px;right:4px;font-size:10px;z-index:3}
                 #sa2PvOv .sa2pv-toggle{font:inherit;font-weight:600;font-size:.8rem;color:#a9c9ae;background:#17251a;border:1px solid rgba(155,204,95,.2);border-radius:999px;padding:7px 13px;cursor:pointer;margin-bottom:6px}
+                /* Album-Detail (gesammelt + ausgegraut fehlend) */
+                #sa2PvOv .sa2d-sub{color:#bfe08f;font-weight:600;margin:2px 2px 12px}
+                #sa2PvOv .sa2d-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:10px}
+                #sa2PvOv .sa2d-div{grid-column:1/-1;color:#8fae95;font-size:.82rem;margin:16px 2px 2px;border-top:1px solid rgba(255,255,255,.1);padding-top:10px}
+                #sa2PvOv .sa2d-card{position:relative;border-radius:10px;overflow:hidden;background:#15241a;aspect-ratio:3/4;display:flex;flex-direction:column}
+                #sa2PvOv .sa2d-card img{width:100%;flex:1;object-fit:cover;display:block;min-height:0}
+                #sa2PvOv .sa2d-card .ph{flex:1;display:grid;place-items:center;font-size:1.6rem;color:#3a5a3f}
+                #sa2PvOv .sa2d-card .nm{font-size:8.5px;font-weight:700;padding:3px 4px;background:rgba(10,18,13,.9);line-height:1.12;color:#eaf3ec}
+                #sa2PvOv .sa2d-card .chk{position:absolute;top:4px;right:4px;width:16px;height:16px;border-radius:50%;background:#4a9d43;color:#fff;font-size:10px;display:grid;place-items:center}
+                #sa2PvOv .sa2d-card.miss img{filter:grayscale(1) brightness(.55) contrast(.9);opacity:.5}
+                #sa2PvOv .sa2d-card.miss .nm{color:#8a9a8e;background:rgba(10,18,13,.8)}
                 `;
                 document.head.appendChild(st);
             }
@@ -11203,10 +11214,38 @@
             const grid=document.getElementById('sa2PvGrid'); if(grid) grid.innerHTML=models.map(sa2PvView==='cover'?sa2CardCover:sa2CardSpine).join('');
         }
         function sa2PvSet(p){ sa2PvPlace=p; sa2PreviewRender(); }
+        // Album-Detail: gesammelte Arten (farbig) + bei Sammelmodus (≤600) ausgegraute fehlende via Checkliste
+        async function sa2DetailOpen(id){
+            const a=sa2LoadAlbums().find(x=>x.id===id); if(!a) return;
+            const ov=document.getElementById('sa2PvOv'); if(!ov) return;
+            const place=a.place, placeId=a.placeId, taxonId=a.rule&&a.rule.taxonId, nm=(a.rule&&a.rule.taxonName)||'Album';
+            const flag=(place==='Weltweit'||place==null)?'🌍':((typeof saFlagOf==='function'&&saFlagOf(place))||'');
+            const head='<div class="sa2pv-top"><button class="sa2pv-x" data-act="back">‹</button><h2>'+flag+' '+escapeHtml(nm)+'</h2><button class="sa2pv-x" data-act="close">✕</button></div>';
+            ov.innerHTML=head+'<div class="sa2pv-empty">lädt …</div>';
+            const owned=(typeof saOwnedGlobal==='function')?saOwnedGlobal():new Set();
+            let rows=[], total=0;
+            try{ const res=(placeId!=null && taxonId)?await saFetchChecklist(placeId, taxonId):null; if(res){ rows=res.rows||[]; total=res.total||rows.length; } }catch(e){}
+            const collectMode = total>0 && total<=600;
+            let collected, missing=[];
+            if(rows.length){
+                collected = rows.filter(t=>owned.has(t.id)).map(t=>({id:t.id,name:t.name,img:((typeof saOwnImg==='function'&&saOwnImg(t.id))||t.img)}));
+                if(collectMode) missing = rows.filter(t=>!owned.has(t.id)).sort((x,y)=>(y.c||0)-(x.c||0)).map(t=>({id:t.id,name:t.name,img:t.img}));
+            } else {
+                collected = sa2AlbumMembers(a).map(m=>({id:m.taxonId,name:m.name,img:m.image}));
+            }
+            const sub = collectMode ? (collected.length+' / '+total+(collected.length<total?(' · noch '+(total-collected.length)):' · komplett 🎉')) : (collected.length+' '+(collected.length===1?'Art':'Arten')+(total>600?' · 🏆 Galerie':''));
+            const card=(s,miss)=> '<div class="sa2d-card'+(miss?' miss':'')+'">'+(s.img?'<img loading="lazy" src="'+String(s.img).replace(/"/g,'')+'" alt="">':'<div class="ph">❔</div>')+'<div class="nm">'+escapeHtml(s.name||'')+'</div>'+(miss?'':'<span class="chk">✓</span>')+'</div>';
+            ov.innerHTML=head+'<div class="sa2d-sub">'+sub+'</div><div class="sa2d-grid">'
+                +collected.map(s=>card(s,false)).join('')
+                +(missing.length?('<div class="sa2d-div">Noch zu finden ('+missing.length+')</div>'+missing.map(s=>card(s,true)).join('')):'')
+                +'</div>';
+        }
         function sa2PvClick(e){
-            const chip=e.target.closest('.sa2pv-chip'); if(chip){ sa2PvSet(chip.getAttribute('data-place')); return; }
-            if(e.target.closest('[data-act="toggle"]')){ sa2PvView=(sa2PvView==='spine'?'cover':'spine'); sa2PreviewRender(); return; }
             if(e.target.closest('[data-act="close"]')){ sa2PreviewClose(); return; }
+            if(e.target.closest('[data-act="back"]')){ sa2PreviewRender(); return; }
+            if(e.target.closest('[data-act="toggle"]')){ sa2PvView=(sa2PvView==='spine'?'cover':'spine'); sa2PreviewRender(); return; }
+            const chip=e.target.closest('.sa2pv-chip'); if(chip){ sa2PvSet(chip.getAttribute('data-place')); return; }
+            const card=e.target.closest('.sa-album[data-id],.sa-sp[data-id]'); if(card){ sa2DetailOpen(card.getAttribute('data-id')); return; }
         }
 
         function sa2DevSeedAlbums(){
