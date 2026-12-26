@@ -11149,6 +11149,29 @@
                 #sa2PvOv .sa2cr-fam .dot{width:24px;height:24px;border-radius:7px;flex:none;display:grid;place-items:center;background:#17251a;font-size:14px}
                 #sa2PvOv .sa2cr-fam .nm{font-weight:700;flex:1;min-width:0}
                 #sa2PvOv .sa2cr-fam .ct{font-size:.76rem;color:#8fae95;flex:none}
+                /* Lieblingsbilder-Buch · Konzept „Lichtgalerie" */
+                #sa2PvOv .sa2fav-spine{position:relative;flex:0 0 auto;width:54px;height:150px;border-radius:3px 3px 1px 1px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:12px 5px;color:#e7e3d8;background:linear-gradient(90deg,#20232a,#2c3038 46%,#171a20);box-shadow:inset 0 0 0 1px rgba(201,162,74,.4),0 8px 16px rgba(0,0,0,.5)}
+                #sa2PvOv .sa2fav-spine .star{color:#eccd7f;font-size:13px}
+                #sa2PvOv .sa2fav-spine .frame{width:30px;height:30px;border:1.5px solid rgba(201,162,74,.6);border-radius:2px;overflow:hidden;background:#11131a}
+                #sa2PvOv .sa2fav-spine .frame img{width:100%;height:100%;object-fit:cover}
+                #sa2PvOv .sa2fav-spine .vt{writing-mode:vertical-rl;transform:rotate(180deg);font-family:var(--pserif,Georgia,serif);font-weight:700;font-size:.78rem;flex:1;display:flex;align-items:center;letter-spacing:.04em}
+                #sa2PvOv .sa2fav-spine .ct{font-family:var(--pmono,monospace);font-size:8px;color:#c9a24a}
+                #sa2PvOv .sa2fav-cover{position:relative;cursor:pointer;border-radius:5px 11px 11px 5px;overflow:hidden;min-height:300px;background:linear-gradient(150deg,#262a31,#171a20);box-shadow:0 14px 34px rgba(0,0,0,.5)}
+                #sa2PvOv .sa2fav-cover .mat{position:absolute;inset:14% 13% 28%;border:7px solid #11131a;outline:2px solid #c9a24a;box-shadow:0 10px 26px rgba(0,0,0,.6);overflow:hidden;background:#11131a;display:grid;place-items:center;font-size:2rem}
+                #sa2PvOv .sa2fav-cover .mat img{width:100%;height:100%;object-fit:cover}
+                #sa2PvOv .sa2fav-cover .ttl{position:absolute;left:0;right:0;bottom:12%;text-align:center;font-family:var(--pserif,Georgia,serif);color:#eccd7f;font-size:1.1rem}
+                #sa2PvOv .sa2fav-cover .sub{position:absolute;left:0;right:0;bottom:7%;text-align:center;font-family:var(--pmono,monospace);font-size:.56rem;letter-spacing:.26em;text-transform:uppercase;color:rgba(201,162,74,.75)}
+                #sa2PvOv .sa2gal{border-radius:6px;padding:16px;background:radial-gradient(120% 90% at 50% 0,rgba(255,255,255,.05),transparent 60%),#191c22;box-shadow:0 18px 40px rgba(0,0,0,.5)}
+                #sa2PvOv .sa2gal-wall{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:46px;gap:10px}
+                #sa2PvOv .sa2gal-fr{border:3px solid #0e1015;outline:1.5px solid rgba(201,162,74,.55);box-shadow:0 5px 12px rgba(0,0,0,.5);overflow:hidden;background:#0e1015}
+                #sa2PvOv .sa2gal-fr img{width:100%;height:100%;object-fit:cover;display:block}
+                #sa2PvOv .sa2gal-fr.hero{grid-column:span 2;grid-row:span 2}
+                #sa2PvOv .sa2gal-nav{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:14px}
+                #sa2PvOv .sa2gal-nav button{width:40px;height:40px;border-radius:50%;border:1px solid #4a3420;background:linear-gradient(160deg,#6d4e2c,#22150a);color:#eccd7f;font-size:1.1rem;cursor:pointer}
+                #sa2PvOv .sa2gal-nav button:disabled{opacity:.3}
+                #sa2PvOv .sa2gal-dots{display:flex;gap:6px}
+                #sa2PvOv .sa2gal-dots i{width:7px;height:7px;border-radius:50%;background:#4a4330}
+                #sa2PvOv .sa2gal-dots i.on{background:#c9a24a}
                 `;
                 document.head.appendChild(st);
             }
@@ -11212,8 +11235,7 @@
             ov.innerHTML='<div class="sa2pv-top"><h2>📚 Sammelhefte <span style="font-size:.7rem;color:#7f9a84;font-weight:400">Vorschau</span></h2><button class="sa2pv-x" data-act="close">✕</button></div>'
               +'<div class="sa2pv-filter">'+chips+'</div>'+toggle
               +'<button class="sa2cr-new" data-act="new">➕ Neues Album</button>'
-              +'<button class="sa2cr-new" style="background:linear-gradient(135deg,#e9c65a,#b8902f);color:#2a2008" data-act="fav">⭐ Meine Lieblingsbilder ('+sa2FavLoad().length+')</button>'
-              +'<div class="sa-row '+(sa2PvView==='cover'?'sa-spread':'')+'" id="sa2PvGrid">'+(albums.length?'<div class="sa2pv-empty" style="grid-column:1/-1;flex:1">lädt …</div>':'<div class="sa2pv-empty" style="grid-column:1/-1;flex:1">Noch keine Alben hier. (Dev: „➕ Test-Alben")</div>')+'</div>';
+              +'<div class="sa-row '+(sa2PvView==='cover'?'sa-spread':'')+'" id="sa2PvGrid">'+sa2FavShelfHtml()+(albums.length?'<div class="sa2pv-empty" style="align-self:center">lädt …</div>':'<div class="sa2pv-empty" style="align-self:center">Noch keine Sammelhefte-Alben – „➕ Neues Album".</div>')+'</div>';
             if(!albums.length) return;
             const models=await Promise.all(albums.map(async a=>{
                 const mem=sa2AlbumMembers(a); const have=mem.length; const cover=(mem.find(x=>x.image)||{}).image||'';
@@ -11224,7 +11246,7 @@
                 const flag=(a.place==='Weltweit'||a.place==null)?'🌍':((typeof saFlagOf==='function'&&saFlagOf(a.place))||'');
                 return { id:a.id, group:(mem[0]||{}).group, famName:(a.rule&&a.rule.taxonName)||'Album', place:a.place, flag, have, Y, fillable, total, topImg:cover };
             }));
-            const grid=document.getElementById('sa2PvGrid'); if(grid) grid.innerHTML=models.map(sa2PvView==='cover'?sa2CardCover:sa2CardSpine).join('');
+            const grid=document.getElementById('sa2PvGrid'); if(grid) grid.innerHTML=sa2FavShelfHtml()+models.map(sa2PvView==='cover'?sa2CardCover:sa2CardSpine).join('');
         }
         function sa2PvSet(p){ sa2PvPlace=p; sa2PreviewRender(); }
         // Album-Detail: nutzt die bestehende Buchansicht (saRenderBook) – gesammelt + ausgegraut fehlend,
@@ -11315,12 +11337,30 @@
         function sa2FavSave(ids){ try{ localStorage.setItem(SA2_FAV_KEY, JSON.stringify(ids||[])); }catch(e){} }
         function sa2FavToggle(obsId){ obsId=+obsId; let f=sa2FavLoad(); f = f.includes(obsId) ? f.filter(x=>x!==obsId) : f.concat(obsId); sa2FavSave(f); return f; }
         function sa2ObsById(id){ id=+id; return (allObservations||[]).find(o=>+o.id===id); }
+        // Buchrücken/Cover fürs Regal (Konzept „Lichtgalerie")
+        function sa2FavShelfHtml(){
+            const favs=sa2FavLoad(); const n=favs.length;
+            const cover=(favs.map(id=>sa2ObsById(id)).filter(Boolean).find(o=>o.image)||{}).image||'';
+            if(sa2PvView==='cover'){
+                return '<div class="sa2fav-cover" data-act="fav"><div class="mat">'+(cover?'<img src="'+String(cover).replace(/"/g,'')+'" alt="">':'⭐')+'</div><div class="ttl">Lieblingsbilder</div><div class="sub">Best of · '+n+'</div></div>';
+            }
+            return '<div class="sa2fav-spine" data-act="fav"><span class="star">★</span><div class="frame">'+(cover?'<img src="'+String(cover).replace(/"/g,'')+'" alt="">':'')+'</div><span class="vt">Lieblingsbilder</span><span class="ct">'+n+'</span></div>';
+        }
+        // Durchblätterbares Galerie-Buch (gerahmte Prints an dunkler Wand, Hero je Seite)
+        let sa2FavPage=0;
         function sa2FavOpen(){
             const ov=document.getElementById('sa2PvOv'); if(!ov) return;
             const favs=sa2FavLoad().map(id=>sa2ObsById(id)).filter(Boolean);
             const head='<div class="sa2pv-top"><button class="sa2pv-x" data-act="back">‹</button><h2>⭐ Lieblingsbilder</h2><button class="sa2pv-x" data-act="close">✕</button></div>';
-            const grid= favs.length? favs.map(o=>'<div class="sa2d-card" data-favtoggle="'+o.id+'">'+(o.image?'<img loading="lazy" src="'+String(o.image).replace(/"/g,'')+'" alt="">':'<div class="ph">❔</div>')+'<div class="nm">'+escapeHtml(o.name||'')+'</div><span class="chk" style="background:#e9c65a;color:#2a2008">★</span></div>').join('') : '<div class="sa2pv-empty" style="grid-column:1/-1">Noch keine Lieblingsbilder – tippe „Hinzufügen".</div>';
-            ov.innerHTML=head+'<button class="sa2cr-new" data-act="favadd">➕ Aus meinen Beobachtungen hinzufügen</button><div class="sa2d-sub" style="color:#8fae95;font-weight:400">Tippe ein Bild an, um es zu entfernen.</div><div class="sa2d-grid">'+grid+'</div>';
+            const add='<button class="sa2cr-new" data-act="favadd">➕ Aus meinen Beobachtungen hinzufügen</button>';
+            if(!favs.length){ ov.innerHTML=head+add+'<div class="sa2pv-empty" style="padding:50px 12px">Noch keine Lieblingsbilder.<br>Tippe „Hinzufügen" und wähle deine schönsten Fotos.</div>'; return; }
+            const per=7, pages=Math.max(1,Math.ceil(favs.length/per));
+            if(sa2FavPage>=pages) sa2FavPage=pages-1; if(sa2FavPage<0) sa2FavPage=0;
+            const pg=favs.slice(sa2FavPage*per,(sa2FavPage+1)*per);
+            const wall=pg.map((o,i)=>'<div class="sa2gal-fr'+(i===0?' hero':'')+'">'+(o.image?'<img loading="lazy" src="'+String(o.image).replace(/"/g,'')+'" alt="">':'')+'</div>').join('');
+            let dots=''; for(let i=0;i<pages;i++) dots+='<i class="'+(i===sa2FavPage?'on':'')+'"></i>';
+            const nav='<div class="sa2gal-nav"><button data-act="favprev" '+(sa2FavPage===0?'disabled':'')+'>‹</button><div class="sa2gal-dots">'+dots+'</div><span style="font-family:var(--pmono,monospace);font-size:10px;color:#8d7d5f">Seite '+(sa2FavPage+1)+'/'+pages+'</span><button data-act="favnext" '+(sa2FavPage>=pages-1?'disabled':'')+'>›</button></div>';
+            ov.innerHTML=head+add+'<div class="sa2gal"><div class="sa2gal-wall">'+wall+'</div></div>'+nav;
         }
         function sa2FavPicker(){
             const ov=document.getElementById('sa2PvOv'); if(!ov) return;
@@ -11334,7 +11374,9 @@
         }
         function sa2PvClick(e){
             if(e.target.closest('[data-act="close"]')){ sa2PreviewClose(); return; }
-            if(e.target.closest('[data-act="fav"]')){ sa2FavOpen(); return; }
+            if(e.target.closest('[data-act="fav"]')){ sa2FavPage=0; sa2FavOpen(); return; }
+            if(e.target.closest('[data-act="favprev"]')){ sa2FavPage--; sa2FavOpen(); return; }
+            if(e.target.closest('[data-act="favnext"]')){ sa2FavPage++; sa2FavOpen(); return; }
             if(e.target.closest('[data-act="favadd"]')){ sa2FavPicker(); return; }
             const ft=e.target.closest('[data-favtoggle]'); if(ft){ sa2FavToggle(ft.getAttribute('data-favtoggle')); if(ft.getAttribute('data-inpicker')) sa2FavPicker(); else sa2FavOpen(); return; }
             if(e.target.closest('[data-act="new"]')){ sa2CreateOpen(); return; }
