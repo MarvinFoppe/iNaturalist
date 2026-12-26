@@ -10985,6 +10985,7 @@
               +'<button style="'+B+';flex:1;text-align:center" onclick="sa2DevSeedAlbums()">➕ Test-Alben</button>'
               +'<button style="'+B+';flex:1;text-align:center" onclick="sa2DevDump()">↻ Anzeigen</button>'
               +'</div>'
+              +'<button style="'+B+';width:100%;text-align:center;margin-bottom:7px" onclick="sa2PreviewOpen()">🆕 Neue Ansicht (Vorschau)</button>'
               +'<div id="devAlbumDump" style="font-family:ui-monospace,monospace;font-size:10px;color:#a9c9ae;max-height:160px;overflow:auto"></div>'
               +'</div>'
               +'<div style="font-size:9.5px;color:#7f9a84;margin-top:8px;line-height:1.4">Leeren betrifft nur Sammelhefte, nicht Reise/Monat. Dev-Modus.</div>';
@@ -11077,6 +11078,82 @@
             const top=rows.slice(0,12).map(r=>Math.round(r[1])+' KB  '+r[0]).join('\n');
             alert('localStorage ~'+(total/1024).toFixed(2)+' MB · '+rows.length+' Keys\n\nGrößte Brocken:\n'+top);
         }
+        // ============ Phase 2a: Vorschau der NEUEN Sammelhefte-Ansicht (isoliert, aus sa2-Modell) ============
+        let sa2PvPlace = '__all__';
+        function sa2PreviewOpen(){
+            if(!document.getElementById('sa2PvStyle')){
+                const st=document.createElement('style'); st.id='sa2PvStyle';
+                st.textContent=`
+                .sa2pv-ov{position:fixed;inset:0;z-index:100000;background:#0d1611;overflow:auto;padding:16px 14px 60px;color:#eaf3ec;font-family:system-ui,sans-serif}
+                .sa2pv-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+                .sa2pv-top h2{font-family:'Playfair Display',Georgia,serif;font-size:1.5rem;color:#bfe08f;margin:0}
+                .sa2pv-x{width:40px;height:40px;border-radius:50%;border:1px solid #3a5a3f;background:#17251a;color:#eaf3ec;font-size:1.1rem;cursor:pointer}
+                .sa2pv-filter{display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px;-webkit-overflow-scrolling:touch}
+                .sa2pv-chip{flex:0 0 auto;font:inherit;font-weight:600;font-size:.86rem;color:#a9c9ae;background:#17251a;border:1px solid rgba(155,204,95,.18);border-radius:999px;padding:8px 14px;cursor:pointer;white-space:nowrap}
+                .sa2pv-chip.on{background:linear-gradient(135deg,#9bcc5f,#4a7c42);color:#10231a;border-color:transparent}
+                .sa2pv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:6px}
+                .sa2pv-card{border-radius:14px;overflow:hidden;background:#15241a;border:1px solid rgba(155,204,95,.14);position:relative}
+                .sa2pv-cover{aspect-ratio:1/1;background:#0f1b14 center/cover no-repeat;position:relative;display:grid;place-items:center;font-size:2.4rem;color:#3a5a3f}
+                .sa2pv-badge{position:absolute;top:8px;left:8px;font-size:1.1rem;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
+                .sa2pv-mode{position:absolute;top:8px;right:8px;font-size:.62rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;padding:3px 7px;border-radius:999px;background:rgba(0,0,0,.55);color:#eaf3ec}
+                .sa2pv-body{padding:9px 10px 11px}
+                .sa2pv-nm{font-weight:700;font-size:.95rem;line-height:1.2;margin-bottom:5px}
+                .sa2pv-sub{font-size:.76rem;color:#8fae95}
+                .sa2pv-bar{height:6px;border-radius:4px;background:#0f1b14;margin-top:6px;overflow:hidden}
+                .sa2pv-bar>i{display:block;height:100%;background:linear-gradient(90deg,#9bcc5f,#bfe08f);width:0}
+                .sa2pv-empty{color:#7f9a84;text-align:center;padding:40px 10px;font-style:italic}
+                `;
+                document.head.appendChild(st);
+            }
+            let ov=document.getElementById('sa2PvOv');
+            if(!ov){ ov=document.createElement('div'); ov.id='sa2PvOv'; ov.className='sa2pv-ov'; ov.addEventListener('click',sa2PvClick); document.body.appendChild(ov); }
+            ov.style.display='block';
+            sa2PreviewRender();
+        }
+        function sa2PreviewClose(){ const o=document.getElementById('sa2PvOv'); if(o) o.style.display='none'; }
+        function sa2PvPlaces(){ const s=new Set(); sa2LoadAlbums().forEach(a=>s.add(a.place||'Weltweit')); return [...s]; }
+        function sa2PreviewRender(){
+            const ov=document.getElementById('sa2PvOv'); if(!ov) return;
+            const places=sa2PvPlaces().sort((a,b)=> a==='Weltweit'?-1:b==='Weltweit'?1:a.localeCompare(b,'de'));
+            const chip=(place,label)=>'<button class="sa2pv-chip '+(sa2PvPlace===place?'on':'')+'" data-place="'+escapeHtml(place)+'">'+label+'</button>';
+            const chips=[chip('__all__','Alle Alben')].concat(places.map(p=>{
+                const badge=(p==='Weltweit')?'🌍':((typeof saFlagOf==='function'&&saFlagOf(p))||'📍');
+                return chip(p, badge+' '+escapeHtml(p));
+            })).join('');
+            let albums=sa2LoadAlbums();
+            if(sa2PvPlace!=='__all__') albums=albums.filter(a=>(a.place||'Weltweit')===sa2PvPlace);
+            const grid = albums.length ? albums.map(a=>{
+                const mem=sa2AlbumMembers(a); const cover=(mem.find(m=>m.image)||{}).image||'';
+                const badge=(a.place==='Weltweit'||a.place==null)?'🌍':((typeof saFlagOf==='function'&&saFlagOf(a.place))||'📍');
+                const nm=(a.rule&&a.rule.taxonName)||'Album';
+                return '<div class="sa2pv-card" data-id="'+a.id+'">'
+                  +'<div class="sa2pv-cover" style="'+(cover?'background-image:url('+cover.replace(/["\\\\]/g,'')+')':'')+'">'+(cover?'':'📖')
+                  +'<span class="sa2pv-badge">'+badge+'</span><span class="sa2pv-mode" data-mode="'+a.id+'">…</span></div>'
+                  +'<div class="sa2pv-body"><div class="sa2pv-nm">'+escapeHtml(nm)+'</div>'
+                  +'<div class="sa2pv-sub" data-sub="'+a.id+'">'+mem.length+' Art'+(mem.length===1?'':'en')+'</div>'
+                  +'<div class="sa2pv-bar" data-bar="'+a.id+'" style="display:none"><i></i></div></div></div>';
+            }).join('') : '<div class="sa2pv-empty">Noch keine Alben hier. (Dev: „➕ Test-Alben" im Panel anlegen.)</div>';
+            ov.innerHTML='<div class="sa2pv-top"><h2>📚 Sammelhefte <span style="font-size:.7rem;color:#7f9a84;font-weight:400">Vorschau</span></h2><button class="sa2pv-x" data-act="close">✕</button></div>'
+              +'<div class="sa2pv-filter">'+chips+'</div><div class="sa2pv-grid">'+grid+'</div>';
+            // Modus + Fortschritt asynchron nachtragen
+            albums.forEach(async a=>{ try{
+                const mode=await sa2AlbumMode(a);
+                const mEl=ov.querySelector('[data-mode="'+a.id+'"]'); if(mEl) mEl.textContent = mode==='collect'?'Sammeln':'Galerie';
+                if(mode==='collect' && a.rule && a.rule.type==='taxon'){
+                    const chk=await saFetchChecklist(a.placeId, a.rule.taxonId);
+                    const have=sa2AlbumMembers(a).length, total=(chk&&chk.total)||0;
+                    const subEl=ov.querySelector('[data-sub="'+a.id+'"]'); const barEl=ov.querySelector('[data-bar="'+a.id+'"]');
+                    if(total>0 && subEl){ subEl.textContent=have+' / '+total+(have<total?(' · noch '+(total-have)):' · komplett 🎉'); }
+                    if(total>0 && barEl){ barEl.style.display=''; barEl.firstChild.style.width=Math.min(100,Math.round(have/total*100))+'%'; }
+                }
+            }catch(e){} });
+        }
+        function sa2PvSet(p){ sa2PvPlace=p; sa2PreviewRender(); }
+        function sa2PvClick(e){
+            const chip=e.target.closest('.sa2pv-chip'); if(chip){ sa2PvSet(chip.getAttribute('data-place')); return; }
+            if(e.target.closest('[data-act="close"]')){ sa2PreviewClose(); return; }
+        }
+
         function sa2DevSeedAlbums(){
             try{
                 try{ devAlbumSeed(true); }catch(e){}
