@@ -8581,7 +8581,8 @@
         const CARD_BACK_SRC = 'card-back.png';
         const SPECIES_SEEN_PREFIX = 'inat_species_seen_v1_';
         let rewardActive = false, rewardMuted = false, rewardCollectionSize = 0;
-        let rwabSa2 = false;   // Phase 3: Belohnungs-Einordnung auf das neue sa2-Modell umstellen (Schalter; am Cutover dauerhaft an)
+        const SA2_LIVE = true;   // CUTOVER: neues sa2-Sammelhefte-System ist scharf (Tab, Belohnung, Clean-Start)
+        let rwabSa2 = SA2_LIVE;   // Belohnungs-Einordnung läuft im Cutover aufs neue sa2-Modell
         let rewardPendingCards = null, rewardPendingIds = null;   // wartende neue Arten (Icon oben rechts)
 
         // --- Owner-Gerät: Belohnung & Push nur auf freigeschalteten Geräten (Fremde sehen nichts) ---
@@ -10210,7 +10211,7 @@
         async function renderSammelalben(){
             saOwnedGlobalCache = null; saOwnImgCache = null; saOwnGroupCache = null;
             saRenderSyncStatus();
-            if (!saSynced && typeof BACKEND_READY !== 'undefined' && BACKEND_READY) saSyncOnLoad();
+            if (!SA2_LIVE && !saSynced && typeof BACKEND_READY !== 'undefined' && BACKEND_READY) saSyncOnLoad();   // alten Kuratiert/Listen-Sync im Cutover aus
             saRenderReiseShelf(); saRenderMonatShelf();
             saRenderScopeBar(); saApplyScopeUI();
             const mine = saMyCountries();
@@ -10243,7 +10244,7 @@
               <div class="sa-spine ${saCat==='monat'?'on':''}" style="height:238px;background:linear-gradient(90deg,#c3b07a,#ddc98e 42%,#a8945e);color:#3a2f12" onclick="saSwitchCat('monat')">
                 <div class="emb">📅</div><div class="ttl">Monate</div><div class="sub">Feldbuch</div></div>
               <div class="sa-spine ${saCat==='land'?'on':''}" style="height:226px;background:linear-gradient(90deg,#2f6a52,#3f8160 42%,#1f4536);color:#eaf6ec" onclick="saSwitchCat('land')">
-                <span class="hbadge">neu</span><div class="emb">🗺️</div><div class="ttl">Länder</div><div class="sub">${mine.length} Länder</div></div>`;
+                <span class="hbadge">neu</span><div class="emb">📚</div><div class="ttl">${SA2_LIVE?'Sammelhefte':'Länder'}</div><div class="sub">${SA2_LIVE?'nach Art &amp; Ort':(mine.length+' Länder')}</div></div>`;
         }
 
         function saSwitchCat(c){
@@ -10252,7 +10253,7 @@
             ['reise','monat','land'].forEach(k => { const el = document.getElementById('sa-cat-'+k); if(el) el.classList.toggle('on', k===c); });
             saRenderHub();
             if (c === 'reise') saRenderReiseShelf();
-            if (c === 'land') renderSammelalben();
+            if (c === 'land'){ renderSammelalben(); if(SA2_LIVE){ try{ sa2PreviewOpen(); }catch(e){} } }
         }
 
         let saReiseCountry = '', saReiseYear = '';
@@ -10528,7 +10529,7 @@
             [...el.querySelectorAll('button')].forEach(b => b.classList.toggle('on', b.dataset.scope === saScope));
         }
         function saApplyScopeUI(){
-            const tb = document.getElementById('saToolbar'); if(tb) tb.style.display = '';
+            const tb = document.getElementById('saToolbar'); if(tb) tb.style.display = SA2_LIVE ? 'none' : '';   // alte Filter-Leiste im Cutover aus
             const fa = document.getElementById('saFavActions'); if(fa) fa.style.display = 'none';
         }
         function saSetScope(s){ saScope = s; saFGroup = 'Alle'; saRenderScopeBar(); renderSammelalben(); }
@@ -10608,7 +10609,16 @@
             if (scope==='individuell') return blocks.length===0;
             return blocks.some(b => b.scope===scope && (scope==='welt' || !place || place==='__ALL__' || b.place===place));
         }
+        // CUTOVER: die „Sammelhefte"-Sektion zeigt einen Launcher in die neue sa2-Ansicht (altes Raster abgelöst)
+        function renderSa2Launcher(){
+            const row=document.getElementById('saLandRow'); if(!row) return;
+            const n=(typeof sa2LoadAlbums==='function')?sa2LoadAlbums().length:0;
+            const nl=document.getElementById('saLandN'); if(nl) nl.textContent = n+(n===1?' Album':' Alben');
+            row.className='sa-row'; row.style.display='block';
+            row.innerHTML='<div onclick="try{sa2PreviewOpen()}catch(e){}" style="cursor:pointer;border-radius:12px;padding:20px;background:linear-gradient(135deg,#2f6a52,#1f4536);color:#eaf6ec;display:flex;align-items:center;gap:14px;box-shadow:0 10px 26px rgba(0,0,0,.4)"><span style="font-size:2rem">📚</span><div style="flex:1"><div style="font-family:var(--pserif,Georgia,serif);font-size:1.2rem;font-weight:700">Deine Sammelhefte</div><div style="font-size:.86rem;opacity:.85">'+n+(n===1?' Album':' Alben')+' · nach Art &amp; Ort · tippen zum Öffnen</div></div><span style="font-size:1.4rem">›</span></div>';
+        }
         function saRenderGrid(){
+            if(SA2_LIVE){ try{ renderSa2Launcher(); return; }catch(e){} }   // neues System; bei Fehler Fallback aufs alte Raster
             const row = document.getElementById('saLandRow'), nEl = document.getElementById('saLandN'), note = document.getElementById('saCount'); if(!row) return;
             const _savedScrollLeft = row.scrollLeft;   // Buchregal-Scrollposition über Re-Renders (z.B. beim Laden) bewahren
             row.className = (saLandView==='cover') ? 'sa-row sa-spread' : 'sa-row';
@@ -11013,7 +11023,7 @@
               +'<div style="display:flex;flex-direction:column;gap:6px">'
               +'<button style="'+B+'" onclick="saExportBackup()">⬇︎ Backup herunterladen</button>'
               +'<button style="'+B+'" onclick="devAlbumReplay()">🎴 Reward-Replay (9)</button>'
-              +'<button id="devRwabBtn" style="'+B+'" onclick="devRwabToggle()">🎴 Reward-Einordnen: alt</button>'
+              +'<button id="devRwabBtn" style="'+B+'" onclick="devRwabToggle()">🎴 Reward-Einordnen: '+(rwabSa2?'NEU (sa2)':'alt')+'</button>'
               +'<button style="'+B+'" onclick="devAlbumSeed()">🧪 Testdaten laden (nur Speicher)</button>'
               +'<button style="'+B+'" onclick="sa2DevStorage()">📦 Speicher-Analyse</button>'
               +'<button style="'+D+'" onclick="devAlbumCleanStart()">🗑 Sammelhefte leeren</button>'
@@ -11376,6 +11386,19 @@
         function sa2FavSave(ids){ try{ localStorage.setItem(SA2_FAV_KEY, JSON.stringify(ids||[])); }catch(e){} }
         function sa2FavToggle(obsId){ obsId=+obsId; let f=sa2FavLoad(); f = f.includes(obsId) ? f.filter(x=>x!==obsId) : f.concat(obsId); sa2FavSave(f); return f; }
         function sa2ObsById(id){ id=+id; return (allObservations||[]).find(o=>+o.id===id); }
+        // CUTOVER: einmaliger frischer Start – altes Modell (kuratiert/Listen/abgelehnt) UND sa2-Testalben/-Favoriten leeren.
+        function sa2CutoverCleanup(){
+            if(!SA2_LIVE) return;
+            try{ if(localStorage.getItem('inat_sa2_cutover_v1')==='1') return; }catch(e){ return; }
+            try{
+                if(typeof saCleanStartSammelhefte==='function') saCleanStartSammelhefte();   // alt leeren (lokal) + Server best-effort
+                try{ sa2Mem=[]; }catch(e){}
+                try{ localStorage.removeItem(SA2_KEY); }catch(e){}
+                try{ localStorage.removeItem(SA2_FAV_KEY); }catch(e){}
+                localStorage.setItem('inat_sa2_cutover_v1','1');
+            }catch(e){}
+        }
+        try{ window.addEventListener('load', ()=>{ try{ sa2CutoverCleanup(); }catch(e){} }); }catch(e){}
         // Buchrücken/Cover fürs Regal (Konzept „Lichtgalerie")
         function sa2FavShelfHtml(){
             const favs=sa2FavLoad(); const n=favs.length;
