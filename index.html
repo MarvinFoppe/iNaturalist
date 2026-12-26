@@ -11142,10 +11142,11 @@
                 #sa2PvOv .sa2cr-new{width:100%;font:inherit;font-weight:700;font-size:.9rem;color:#10231a;background:linear-gradient(135deg,#9bcc5f,#4a7c42);border:none;border-radius:11px;padding:11px;cursor:pointer;margin-bottom:10px}
                 #sa2PvOv .sa2cr-lbl{font-size:.74rem;text-transform:uppercase;letter-spacing:.1em;color:#7f9a84;margin:12px 2px 6px;font-weight:700}
                 #sa2PvOv .sa2cr-search{width:100%;box-sizing:border-box;background:#17251a;border:1px solid rgba(155,204,95,.2);border-radius:10px;padding:10px 12px;color:#eaf3ec;font:inherit;margin-bottom:8px}
+                #sa2PvOv .sa2cr-sel{width:100%;box-sizing:border-box;background:#17251a;border:1px solid rgba(155,204,95,.22);border-radius:10px;padding:11px 12px;color:#eaf3ec;font:inherit;font-weight:600}
                 #sa2PvOv .sa2cr-list{display:flex;flex-direction:column;gap:6px}
                 #sa2PvOv .sa2cr-fam{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:#15241a;border:1px solid rgba(155,204,95,.14);border-radius:10px;padding:10px 12px;cursor:pointer;color:#eaf3ec;font:inherit}
                 #sa2PvOv .sa2cr-fam:disabled{opacity:.45;cursor:default}
-                #sa2PvOv .sa2cr-fam .dot{width:12px;height:12px;border-radius:50%;flex:none}
+                #sa2PvOv .sa2cr-fam .dot{width:24px;height:24px;border-radius:7px;flex:none;display:grid;place-items:center;background:#17251a;font-size:14px}
                 #sa2PvOv .sa2cr-fam .nm{font-weight:700;flex:1;min-width:0}
                 #sa2PvOv .sa2cr-fam .ct{font-size:.76rem;color:#8fae95;flex:none}
                 `;
@@ -11275,29 +11276,35 @@
         let sa2CrPlace={name:'Weltweit',id:'world'}, sa2CrFilter='';
         function sa2CreateOpen(){ sa2CrFilter=''; sa2CreateRender(); }
         function sa2CrPlaces(){ const cs=(typeof saMyCountries==='function')?saMyCountries():[]; return [{name:'Weltweit',id:'world',badge:'🌍'}].concat(cs.map(c=>({name:c.name,id:c.id,badge:((typeof saFlagOf==='function'&&saFlagOf(c.name))||'📍')}))); }
+        // Alle Gruppen, in denen du Arten hast (JEDE Ebene: Familie, Ordnung, Klade wie „Haie"/„Wale")
+        function sa2EnsureClades(){ try{ if((typeof cladeIndex==='undefined'||!cladeIndex.length) && typeof cladeBuildFromCache==='function') cladeBuildFromCache(); }catch(e){} return (typeof cladeIndex!=='undefined')?cladeIndex:[]; }
+        const SA2_RANK_DE={superfamily:'Überfamilie',family:'Familie',subfamily:'Unterfamilie',tribe:'Tribus',genus:'Gattung',suborder:'Unterordnung',infraorder:'Teilordnung',order:'Ordnung',superorder:'Überordnung',parvorder:'Parvordnung',class:'Klasse',subclass:'Unterklasse',infraclass:'Teilklasse',subphylum:'Unterstamm',phylum:'Stamm',kingdom:'Reich',epifamily:'Epifamilie',zoosection:'Sektion',zoosubsection:'Subsektion'};
+        function sa2RankDe(r){ return SA2_RANK_DE[r]||r||'Klade'; }
         function sa2CreateListHtml(){
             const existing=new Set(sa2LoadAlbums().filter(a=>(a.place||'Weltweit')===sa2CrPlace.name && a.rule&&a.rule.type==='taxon').map(a=>a.rule.taxonId));
-            let fams=sa2MyFamilies();
-            if(sa2CrFilter) fams=fams.filter(f=>String(f.name).toLowerCase().includes(sa2CrFilter.toLowerCase()));
-            if(!fams.length) return '<div class="sa2pv-empty">Keine Familie gefunden.</div>';
-            return fams.map(f=>{ const col=((typeof taxaConfig!=='undefined'&&taxaConfig[f.group]||{}).color)||'#4a7c42'; const have=existing.has(f.id);
-                return '<button class="sa2cr-fam" data-crfam="'+f.id+'" '+(have?'disabled':'')+'><span class="dot" style="background:'+col+'"></span><span class="nm">'+escapeHtml(f.name)+'</span><span class="ct">'+f.count+' Art'+(f.count===1?'':'en')+(have?' · ✓ da':'')+'</span></button>';
+            let items=sa2EnsureClades().map(c=>({id:c.id,name:c.de||c.name,rank:c.rank,count:(c.species&&c.species.size)||0,emoji:c.emoji||'🌳'}));
+            items.sort((a,b)=>b.count-a.count);
+            const f=sa2CrFilter.trim().toLowerCase();
+            if(f) items=items.filter(c=>String(c.name).toLowerCase().includes(f)); else items=items.slice(0,40);
+            if(!items.length) return '<div class="sa2pv-empty">'+(f?'Keine Gruppe gefunden.':'Noch keine Gruppen – lädt …')+'</div>';
+            return items.map(c=>{ const have=existing.has(c.id);
+                return '<button class="sa2cr-fam" data-crfam="'+c.id+'" '+(have?'disabled':'')+'><span class="dot">'+c.emoji+'</span><span class="nm">'+escapeHtml(c.name)+'<span style="font-weight:400;color:#7f9a84;font-size:.72rem"> · '+sa2RankDe(c.rank)+'</span></span><span class="ct">'+c.count+(have?' · ✓':'')+'</span></button>';
             }).join('');
         }
         function sa2CreateRender(){
             const ov=document.getElementById('sa2PvOv'); if(!ov) return;
-            const placeChips=sa2CrPlaces().map(p=>'<button class="sa2pv-chip '+(sa2CrPlace.name===p.name?'on':'')+'" data-crplace="'+escapeHtml(p.name)+'" data-crpid="'+escapeHtml(String(p.id))+'">'+p.badge+' '+escapeHtml(p.name)+'</button>').join('');
+            const opts=sa2CrPlaces().map(p=>'<option value="'+escapeHtml(p.name+'|'+p.id)+'" '+(sa2CrPlace.name===p.name?'selected':'')+'>'+p.badge+' '+escapeHtml(p.name)+'</option>').join('');
             ov.innerHTML='<div class="sa2pv-top"><button class="sa2pv-x" data-act="back">‹</button><h2>Neues Album</h2><button class="sa2pv-x" data-act="close">✕</button></div>'
-              +'<div class="sa2cr-lbl">Ort</div><div class="sa2pv-filter">'+placeChips+'</div>'
-              +'<div class="sa2cr-lbl">Gruppe · deine Familien</div>'
-              +'<input class="sa2cr-search" placeholder="🔍 Familie suchen …" oninput="sa2CrSetFilter(this.value)" value="'+escapeHtml(sa2CrFilter)+'">'
+              +'<div class="sa2cr-lbl">Ort</div><select class="sa2cr-sel" onchange="sa2CrPickPlaceSel(this.value)">'+opts+'</select>'
+              +'<div class="sa2cr-lbl">Gruppe · beliebige Ebene (Familie, Ordnung, Klade …)</div>'
+              +'<input class="sa2cr-search" placeholder="🔍 Gruppe suchen (z. B. Haie, Wale, Spechte) …" oninput="sa2CrSetFilter(this.value)" value="'+escapeHtml(sa2CrFilter)+'">'
               +'<div class="sa2cr-list" id="sa2CrList">'+sa2CreateListHtml()+'</div>';
         }
         function sa2CrSetFilter(v){ sa2CrFilter=v||''; const el=document.getElementById('sa2CrList'); if(el) el.innerHTML=sa2CreateListHtml(); }
-        function sa2CrPickPlace(name,pid){ sa2CrPlace={name:name,id:(pid==='world'?'world':(/^\d+$/.test(pid)?+pid:pid))}; sa2CreateRender(); }
-        function sa2CrCreate(famId){
-            const f=sa2MyFamilies().find(x=>String(x.id)===String(famId)); if(!f) return;
-            sa2CreateTaxonAlbum(sa2CrPlace.name, (sa2CrPlace.id==='world'?'world':sa2CrPlace.id), f.id, f.name, f.rank);
+        function sa2CrPickPlaceSel(v){ const i=String(v).lastIndexOf('|'); const name=v.slice(0,i), id=v.slice(i+1); sa2CrPlace={name:name,id:(id==='world'?'world':(/^\d+$/.test(id)?+id:id))}; const el=document.getElementById('sa2CrList'); if(el) el.innerHTML=sa2CreateListHtml(); }
+        function sa2CrCreate(taxonId){
+            const c=sa2EnsureClades().find(x=>String(x.id)===String(taxonId)); if(!c) return;
+            sa2CreateTaxonAlbum(sa2CrPlace.name, (sa2CrPlace.id==='world'?'world':sa2CrPlace.id), c.id, c.de||c.name, c.rank);
             sa2PvPlace=(sa2CrPlace.name==='Weltweit')?'Weltweit':sa2CrPlace.name;   // Filter auf den neuen Ort
             sa2PreviewRender();
         }
