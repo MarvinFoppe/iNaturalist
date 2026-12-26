@@ -10950,8 +10950,8 @@
             if(saCleanStartSammelhefte()){ devAlbumStat(); alert('✓ Sammelhefte geleert.'); }
         }
         // Rein im Speicher (NICHT gespeichert): ein paar Testarten, um den Flow am Rechner zu prüfen.
-        function devAlbumSeed(){
-            if(typeof allObservations==='undefined'||!Array.isArray(allObservations)){ alert('Keine allObservations – Seed nicht möglich'); return; }
+        function devAlbumSeed(silent){
+            if(typeof allObservations==='undefined'||!Array.isArray(allObservations)){ if(!silent) alert('Keine allObservations – Seed nicht möglich'); return; }
             if(typeof nerdLineage==='undefined'){ try{ window.nerdLineage={}; }catch(e){} }
             const lin=(fId,fDe,oId,oDe)=>[{id:fId,rank:'family',name:fDe,de:fDe},{id:oId,rank:'order',name:oDe,de:oDe}];
             const seed=[
@@ -10962,7 +10962,7 @@
             let added=0;
             seed.forEach(o=>{ if(allObservations.some(x=>x.taxonId===o.taxonId)) return; nerdLineage[o.taxonId]=o._l; delete o._l; allObservations.push(o); added++; });
             devAlbumStat();
-            alert(added+' Testarten im Speicher (NICHT gespeichert, Reload löscht sie). Jetzt „Reward-Replay (9)".');
+            if(!silent) alert(added+' Testarten im Speicher (NICHT gespeichert, Reload löscht sie). Jetzt „Reward-Replay (9)".');
         }
         function devAlbumInit(){
             if(document.getElementById('devAlbumPanel')) return;
@@ -10978,8 +10978,16 @@
               +'<button style="'+B+'" onclick="devAlbumSeed()">🧪 Testdaten laden (nur Speicher)</button>'
               +'<button style="'+D+'" onclick="devAlbumCleanStart()">🗑 Sammelhefte leeren</button>'
               +'</div>'
-              +'<div style="font-size:9.5px;color:#7f9a84;margin-top:8px;line-height:1.4">Leeren betrifft nur Sammelhefte, nicht Reise/Monat. Phase 0 (Dev-Modus).</div>';
-            document.body.appendChild(p); devAlbumStat();
+              +'<div style="margin-top:10px;border-top:1px solid rgba(155,204,95,.25);padding-top:9px">'
+              +'<div style="font-weight:700;color:#bfe08f;margin-bottom:6px">📚 Alben (neues Modell)</div>'
+              +'<div style="display:flex;gap:6px;margin-bottom:7px">'
+              +'<button style="'+B+';flex:1;text-align:center" onclick="sa2DevSeedAlbums()">➕ Test-Alben</button>'
+              +'<button style="'+B+';flex:1;text-align:center" onclick="sa2DevDump()">↻ Anzeigen</button>'
+              +'</div>'
+              +'<div id="devAlbumDump" style="font-family:ui-monospace,monospace;font-size:10px;color:#a9c9ae;max-height:160px;overflow:auto"></div>'
+              +'</div>'
+              +'<div style="font-size:9.5px;color:#7f9a84;margin-top:8px;line-height:1.4">Leeren betrifft nur Sammelhefte, nicht Reise/Monat. Dev-Modus.</div>';
+            document.body.appendChild(p); devAlbumStat(); try{ sa2DevDump(); }catch(e){}
         }
         // Dev-Modus merken (installierte PWA ignoriert getippte ?params): einmal mit ?devalbum=1 in Safari
         // öffnen -> bleibt an, bis ?devalbum=0. So erscheint das Panel zuverlässig, auch beim nächsten Start.
@@ -10990,6 +10998,79 @@
             if(q.get('devalbum')==='0'){ on=false; try{ localStorage.removeItem('inat_devalbum'); }catch(e){} }
             if(on) devAlbumInit();
         }catch(e){} }); }catch(e){}
+
+        // ============ Phase 1 (Sammelhefte-Umbau): neues, STABILES Album-Datenmodell (sa2_*) ============
+        // Additiv & isoliert – noch NICHT in die sichtbare Oberfläche/Belohnung verdrahtet (Phase 2/3).
+        // Album = { id (stabil, fix), place ('Weltweit'|Land), placeId, rule, mode:'auto'|'collect'|'gallery', createdTs }
+        //   rule: {type:'taxon', taxonId, taxonName, rank} | {type:'custom', species:[{id,...}], clades:[]} | {type:'favorites', taxa:[], obs:[]}
+        const SA2_KEY = 'inat_sa2_albums_v1';
+        function sa2LoadAlbums(){ try{ return JSON.parse(localStorage.getItem(SA2_KEY)) || []; }catch(e){ return []; } }
+        function sa2SaveAlbums(a){ try{ localStorage.setItem(SA2_KEY, JSON.stringify(a||[])); }catch(e){} }   // TODO Phase 2: Server-Sync
+        function sa2NewId(){ return 'a' + Date.now().toString(36) + Math.floor(Math.random()*46656).toString(36); }
+        function sa2CustomIds(album){
+            const ids=new Set(((album.rule&&album.rule.species)||[]).map(s=>s.id));
+            if(typeof cladeIndex!=='undefined') ((album.rule&&album.rule.clades)||[]).forEach(cid=>{ const c=cladeIndex.find(x=>x.id===cid); if(c&&c.species) c.species.forEach(t=>ids.add(t)); });
+            return ids;
+        }
+        // Gehört eine Beobachtung in dieses Album? (Regel + Ort) – STABIL, unabhängig von Artenzahl
+        function sa2Matches(album, o){
+            if(!o||!o.taxonId) return false;
+            const isWorld = (album.place==='Weltweit' || album.place==null);
+            if(!isWorld && o.country!==album.place) return false;
+            const r=album.rule||{};
+            if(r.type==='taxon'){ const lin=(typeof nerdLineage!=='undefined')?nerdLineage[o.taxonId]:null; return !!(lin && lin.some(s=>s.id===r.taxonId)); }
+            if(r.type==='custom'){ return sa2CustomIds(album).has(o.taxonId); }
+            if(r.type==='favorites'){ return (r.taxa||[]).includes(o.taxonId) || (r.obs||[]).includes(o.id); }
+            return false;
+        }
+        // EINE Gruppierungs-Funktion: meine Art-Mitglieder eines Albums – künftig genutzt von Reiter UND Belohnung
+        function sa2AlbumMembers(album){
+            const out=[]; const seen=new Set();
+            for(const o of (allObservations||[])){
+                if(o.quality!=='research' || !o.taxonId) continue;
+                if(!(o.rankLevel==null || o.rankLevel<=10)) continue;
+                if(!sa2Matches(album,o)) continue;
+                const key=o.taxon!=null?o.taxon:o.taxonId;
+                if(seen.has(key)) continue; seen.add(key);
+                out.push({taxonId:o.taxonId, name:o.name, image:o.image||'', obsId:o.id});
+            }
+            return out;
+        }
+        // Modus: 'collect' (Vervollständigung sinnvoll) oder 'gallery' – Override gewinnt, sonst Artenzahl via Checkliste (≤600)
+        async function sa2AlbumMode(album){
+            if(album.mode==='collect' || album.mode==='gallery') return album.mode;
+            if(!album.rule || album.rule.type!=='taxon') return 'gallery';
+            try{ const chk=await saFetchChecklist(album.placeId, album.rule.taxonId); if(chk && typeof chk.total==='number') return chk.total<=600 ? 'collect' : 'gallery'; }catch(e){}
+            return 'gallery';
+        }
+        // Bestehende Alben, in die eine neue Art gehört (Auto-Einordnen in Phase 3)
+        function sa2MatchingAlbums(o){ return sa2LoadAlbums().filter(a=>sa2Matches(a,o)); }
+        // Stabiles Taxon-Album anlegen (idempotent je place+taxon; ID verschiebt sich NIE wieder)
+        function sa2CreateTaxonAlbum(place, placeId, taxonId, taxonName, rank){
+            const albums=sa2LoadAlbums();
+            const exist=albums.find(a=>a.place===place && a.rule && a.rule.type==='taxon' && a.rule.taxonId===taxonId);
+            if(exist) return exist;
+            const alb={ id:sa2NewId(), place, placeId:(placeId!=null?placeId:null), rule:{type:'taxon', taxonId, taxonName:taxonName||('Taxon '+taxonId), rank:rank||''}, mode:'auto', createdTs:Date.now() };
+            albums.push(alb); sa2SaveAlbums(albums); return alb;
+        }
+
+        // --- Phase-1-Dev: Inspektor ---
+        async function sa2DevDump(){
+            const el=document.getElementById('devAlbumDump'); if(!el) return;
+            const albums=sa2LoadAlbums();
+            if(!albums.length){ el.innerHTML='<i style="color:#7f9a84">Noch keine (neuen) Alben.</i>'; return; }
+            el.innerHTML = albums.map(a=>{ const m=sa2AlbumMembers(a).length; const badge=(a.place==='Weltweit'||a.place==null)?'🌍':((typeof saFlagOf==='function'&&saFlagOf(a.place))||'📍');
+                const nm=(a.rule&&a.rule.taxonName)||(a.rule&&a.rule.type)||'Album';
+                return `<div style="padding:4px 0;border-top:1px solid rgba(255,255,255,.08)">${badge} <b>${escapeHtml(nm)}</b> · ${escapeHtml(a.place||'—')}<br><span style="color:#8fae95">${m} Art${m===1?'':'en'} · Modus <span data-mode="${a.id}">…</span></span></div>`;
+            }).join('');
+            for(const a of albums){ try{ const mode=await sa2AlbumMode(a); const s=el.querySelector('[data-mode="'+a.id+'"]'); if(s) s.textContent=mode; }catch(e){} }
+        }
+        function sa2DevSeedAlbums(){
+            try{ devAlbumSeed(true); }catch(e){}
+            sa2CreateTaxonAlbum('Argentinien', null, 770001, 'Spechte', 'family');
+            sa2CreateTaxonAlbum('Weltweit', 'world', 770002, 'Nacktkiemer', 'family');
+            sa2DevDump();
+        }
 
         function saRemoveCurated(famId, scope){ const sc=scope||saScope, place=saActiveName(); saCurated=saCurated.filter(c=>!(c.scope===sc&&c.place===place&&c.famId===famId)); saSaveCurated(); saRenderGrid(); }
         function saRemoveCuratedAt(famId, place, scope){ const sc=scope||saScope; const pl=place||saActiveName(); saCurated=saCurated.filter(c=>!(c.scope===sc&&c.place===pl&&c.famId===famId)); saSaveCurated(); saRenderGrid(); }
