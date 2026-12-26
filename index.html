@@ -11069,7 +11069,17 @@
             try{ devAlbumSeed(true); }catch(e){}
             sa2CreateTaxonAlbum('Argentinien', null, 770001, 'Spechte', 'family');
             sa2CreateTaxonAlbum('Weltweit', 'world', 770002, 'Nacktkiemer', 'family');
+            try{ sa2DevRealAlbum(); }catch(e){}   // zusätzlich ein ECHTES Album aus deinen Daten
             sa2DevDump();
+        }
+        // Echtes Weltweit-Album aus der artenreichsten Familie des Nutzers (für realen Members-/Modus-Test)
+        function sa2DevRealAlbum(){
+            if(typeof nerdLineage==='undefined' || !Array.isArray(allObservations)) return null;
+            const fam={};
+            for(const o of allObservations){ if(o.quality!=='research'||!o.taxonId) continue; const lin=nerdLineage[o.taxonId]; if(!lin) continue; const f=lin.find(s=>s.rank==='family'); if(!f) continue; (fam[f.id]||(fam[f.id]={f,sp:new Set()})).sp.add(o.taxonId); }
+            const best=Object.values(fam).sort((a,b)=>b.sp.size-a.sp.size)[0];
+            if(!best || best.sp.size<1) return null;
+            return sa2CreateTaxonAlbum('Weltweit','world', best.f.id, best.f.de||best.f.name, 'family');
         }
 
         function saRemoveCurated(famId, scope){ const sc=scope||saScope, place=saActiveName(); saCurated=saCurated.filter(c=>!(c.scope===sc&&c.place===place&&c.famId===famId)); saSaveCurated(); saRenderGrid(); }
