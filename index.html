@@ -11066,11 +11066,15 @@
             for(const a of albums){ try{ const mode=await sa2AlbumMode(a); const s=el.querySelector('[data-mode="'+a.id+'"]'); if(s) s.textContent=mode; }catch(e){} }
         }
         function sa2DevSeedAlbums(){
-            try{ devAlbumSeed(true); }catch(e){}
-            sa2CreateTaxonAlbum('Argentinien', null, 770001, 'Spechte', 'family');
-            sa2CreateTaxonAlbum('Weltweit', 'world', 770002, 'Nacktkiemer', 'family');
-            try{ sa2DevRealAlbum(); }catch(e){}   // zusätzlich ein ECHTES Album aus deinen Daten
-            sa2DevDump();
+            try{
+                try{ devAlbumSeed(true); }catch(e){}
+                sa2CreateTaxonAlbum('Argentinien', null, 770001, 'Spechte', 'family');
+                sa2CreateTaxonAlbum('Weltweit', 'world', 770002, 'Nacktkiemer', 'family');
+                try{ sa2DevRealAlbum(); }catch(e){}   // zusätzlich ein ECHTES Album aus deinen Daten
+                const n=sa2LoadAlbums().length;
+                try{ sa2DevDump(); }catch(e){}
+                alert('✓ '+n+' Alben im neuen Modell angelegt. Falls die Liste leer wirkt: ↻ Anzeigen.');
+            }catch(err){ alert('⚠️ Fehler Test-Alben: '+(err&&err.message?err.message:err)); }
         }
         // Echtes Weltweit-Album aus der artenreichsten Familie des Nutzers (für realen Members-/Modus-Test)
         function sa2DevRealAlbum(){
