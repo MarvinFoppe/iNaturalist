@@ -11838,9 +11838,33 @@
         }
 
         // Abstammungs-Cache (localStorage): taxonId -> [{id,name,de,rank}, … , self]
+        // ===== IndexedDB-KV-Speicher (großer Browser-Speicher) für die beiden fetten Caches =====
+        // Verlagert Beobachtungs-Cache + Taxonomie-Baum aus dem vollen localStorage (iOS-5MB) hierher,
+        // damit echte Daten (Reisen, Alben, Tagesüberschriften …) app-weit wieder zuverlässig schreiben.
+        const IDB_DB='inatcache', IDB_STORE='kv'; let _idbP=null;
+        function idbOpen(){ if(_idbP) return _idbP; _idbP=new Promise((res,rej)=>{ try{ const r=indexedDB.open(IDB_DB,1); r.onupgradeneeded=()=>{ try{ r.result.createObjectStore(IDB_STORE); }catch(e){} }; r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }catch(e){ rej(e); } }); return _idbP; }
+        async function idbGet(key){ try{ const db=await idbOpen(); return await new Promise((res,rej)=>{ const rq=db.transaction(IDB_STORE,'readonly').objectStore(IDB_STORE).get(key); rq.onsuccess=()=>res(rq.result); rq.onerror=()=>rej(rq.error); }); }catch(e){ return undefined; } }
+        async function idbSet(key,val){ try{ const db=await idbOpen(); return await new Promise((res,rej)=>{ const rq=db.transaction(IDB_STORE,'readwrite').objectStore(IDB_STORE).put(val,key); rq.onsuccess=()=>res(true); rq.onerror=()=>rej(rq.error); }); }catch(e){ return false; } }
+        async function idbDel(key){ try{ const db=await idbOpen(); return await new Promise((res)=>{ const rq=db.transaction(IDB_STORE,'readwrite').objectStore(IDB_STORE).delete(key); rq.onsuccess=()=>res(true); rq.onerror=()=>res(false); }); }catch(e){ return false; } }
+
         const NERD_LINEAGE_KEY = 'inat_nerd_lineage_v1';
-        let nerdLineage = (() => { try { return JSON.parse(localStorage.getItem(NERD_LINEAGE_KEY)) || {}; } catch(e){ return {}; } })();
-        function nerdSaveLineage(){ try { localStorage.setItem(NERD_LINEAGE_KEY, JSON.stringify(nerdLineage)); } catch(e){} }
+        let nerdLineage = {};   // in-memory (synchron lesbar); Persistenz jetzt in IndexedDB
+        (async () => {
+            try {
+                const ls = localStorage.getItem(NERD_LINEAGE_KEY);
+                if (ls) {   // einmalige Migration localStorage -> IndexedDB (gibt ~2 MB frei)
+                    try { Object.assign(nerdLineage, JSON.parse(ls) || {}); } catch(e){}
+                    const ok = await idbSet(NERD_LINEAGE_KEY, nerdLineage);
+                    if (ok) { try { localStorage.removeItem(NERD_LINEAGE_KEY); } catch(e){} }
+                } else {
+                    const idb = await idbGet(NERD_LINEAGE_KEY);
+                    if (idb && typeof idb==='object') Object.assign(nerdLineage, idb);
+                }
+                try { if (document.getElementById('tab-sammelalben') && document.getElementById('tab-sammelalben').classList.contains('active') && typeof renderSammelalben==='function') renderSammelalben(); } catch(e){}
+            } catch(e){}
+        })();
+        let _nerdSaveT=null;
+        function nerdSaveLineage(){ clearTimeout(_nerdSaveT); _nerdSaveT=setTimeout(()=>{ try{ idbSet(NERD_LINEAGE_KEY, nerdLineage); }catch(e){} }, 400); }
 
         const nerdState = { metric:'species', mode:'major', sort:'count', query:'', onlyRG:false, expanded:new Set() };
         let nerdRoot = null, nerdSpecies = [], nerdBusy = false, nerdBuiltOnce = false, nerdSearchTimer = null, nerdEnriching = false;
@@ -13107,7 +13131,7 @@
             if (!skipProfile) {
                 loadUserProfile(USER_ID).then(u => applyUserChrome(u, USER_ID));
             }
-            const cache = loadCacheRaw();
+            const cache = await loadCacheRaw();
             if (cache) {
                 // 1) Cache SOFORT anzeigen (kein Wartebildschirm)
                 allObservations = cache.observations;
@@ -13620,24 +13644,24 @@
         }
         function saveToCache(data) {
             let payload;
-            try { payload = JSON.stringify({ timestamp: Date.now(), rows: encodeObs(data) }); }
+            try { payload = { timestamp: Date.now(), rows: encodeObs(data) }; }
             catch (e) { console.warn('Cache serialize failed:', e); return; }
-            try {
-                localStorage.setItem(cacheKey(), payload);
-            } catch (e) {
-                // Wahrscheinlich Quota überschritten -> Platz schaffen und einmal erneut versuchen
-                freeCacheSpace();
-                try { localStorage.setItem(cacheKey(), payload); }
-                catch (e2) { console.warn('Cache save failed (Quota?) – Größe≈' + Math.round(payload.length / 1024) + ' KB, Beobachtungen werden bei jedem Start neu geladen:', e2); }
-            }
+            idbSet(cacheKey(), payload);   // IndexedDB (groß genug) – fire & forget, kein Quota-Problem mehr
         }
 
         // Cache unabhängig vom Alter lesen (mit Metadaten für Delta-Entscheidung)
-        function loadCacheRaw() {
+        async function loadCacheRaw() {
             try {
-                const cached = localStorage.getItem(cacheKey());
-                if (!cached) return null;
-                const cacheData = JSON.parse(cached);
+                let cacheData = await idbGet(cacheKey());
+                if (cacheData == null) {
+                    // einmalige Migration aus localStorage -> IndexedDB (gibt ~2.7 MB frei)
+                    const ls = localStorage.getItem(cacheKey());
+                    if (ls) {
+                        try { cacheData = JSON.parse(ls); } catch(e){ cacheData = null; }
+                        if (cacheData != null) { const ok = await idbSet(cacheKey(), cacheData); if (ok) { try { localStorage.removeItem(cacheKey()); } catch(e){} } }
+                    }
+                }
+                if (cacheData == null) return null;
                 // Neues Zeilenformat (rows) bevorzugt; altes Objektformat (observations) als Rückfall
                 const observations = Array.isArray(cacheData.rows) ? decodeObs(cacheData.rows)
                     : (Array.isArray(cacheData.observations) ? cacheData.observations : null);
