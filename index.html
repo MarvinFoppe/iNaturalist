@@ -10166,18 +10166,33 @@
 
         async function saFetchChecklist(pid, famId){
             const cached = saChkGet(pid, famId);
-            if (cached) return cached;
+            // Alt-Cache (nur die ersten 200 Zeilen) für sammelbare Kladen als unvollständig behandeln →
+            // neu laden, damit das Buch den VOLLEN Bestand (z. B. 382) zeigt statt der ersten 200.
+            if (cached && !(cached.total > (cached.rows||[]).length && cached.total <= 600)) return cached;
             try {
                 const place = (pid === 'world' || pid == null) ? '' : `place_id=${pid}&`;
-                const r = await inatFetch(`${API_BASE}/observations/species_counts?${place}taxon_id=${famId}&quality_grade=research&per_page=200&locale=de`);
+                const base = `${API_BASE}/observations/species_counts?${place}taxon_id=${famId}&quality_grade=research&per_page=200&locale=de`;
+                const mapRow = x => ({ id: x.taxon.id, c: x.count || 0,
+                    name: x.taxon.preferred_common_name || x.taxon.name,
+                    sci: x.taxon.name,
+                    img: (x.taxon.default_photo || {}).square_url || '' });
+                const r = await inatFetch(base + '&page=1');
                 const d = await r.json();
-                const rows = (d.results || [])
-                    .filter(x => x.taxon && x.taxon.rank === 'species')
-                    .map(x => ({ id: x.taxon.id, c: x.count || 0,
-                        name: x.taxon.preferred_common_name || x.taxon.name,
-                        sci: x.taxon.name,
-                        img: (x.taxon.default_photo || {}).square_url || '' }));
-                const out = { total: (typeof d.total_results === 'number' ? d.total_results : rows.length), rows };
+                const total = (typeof d.total_results === 'number') ? d.total_results : (d.results||[]).length;
+                let rows = (d.results || []).filter(x => x.taxon && x.taxon.rank === 'species').map(mapRow);
+                // Sammelbare Alben (≤600 Arten): restliche Seiten nachladen → voller Bestand im Buch.
+                // Große Kladen bleiben bei den ersten 200 (Galerie, keine Lücken-Darstellung).
+                if (total > 200 && total <= 600){
+                    const pages = Math.ceil(total / 200);
+                    for (let p = 2; p <= pages; p++){
+                        try {
+                            const rp = await inatFetch(base + '&page=' + p);
+                            const dp = await rp.json();
+                            rows = rows.concat((dp.results || []).filter(x => x.taxon && x.taxon.rank === 'species').map(mapRow));
+                        } catch(e){ break; }
+                    }
+                }
+                const out = { total, rows };
                 saChkPut(pid, famId, out);
                 return out;
             } catch(e){ return null; }
@@ -11325,10 +11340,23 @@
               +'<div class="sa-row '+(sa2PvView==='cover'?'sa-spread':'')+'" id="sa2PvGrid">'+sa2FavShelfHtml()+(albums.length?'<div class="sa2pv-empty" style="align-self:center">lädt …</div>':'<div class="sa2pv-empty" style="align-self:center">Noch keine Sammelhefte-Alben – „➕ Neues Album".</div>')+'</div>';
             if(!albums.length) return;
             const models=await Promise.all(albums.map(async a=>{
-                const mem=sa2AlbumMembers(a); const have=mem.length; const cover=(mem.find(x=>x.image)||{}).image||'';
-                let fillable=false, Y=0, total=0;
+                const mem=sa2AlbumMembers(a); const cover=(mem.find(x=>x.image)||{}).image||'';
+                // WICHTIG: exakt dieselbe Zählung wie das geöffnete Buch (sa2DetailOpen),
+                // sonst zeigt die Karte „1/382" und innen steht „10/200".
+                let fillable=false, Y=0, total=0, have=mem.length;
                 if(a.rule && a.rule.type==='taxon'){
-                    try{ const mode=await sa2AlbumMode(a); const chk=await saFetchChecklist(a.placeId, a.rule.taxonId); total=(chk&&chk.total)||0; if(mode==='collect'&&total>0){ fillable=true; Y=total; } }catch(e){}
+                    try{
+                        const owned=(typeof saOwnedGlobal==='function')?saOwnedGlobal():new Set();
+                        const chk=await saFetchChecklist(a.placeId, a.rule.taxonId);
+                        if(chk){
+                            const rows=(chk.rows||[]);   // nur echte Arten (Hybriden gefiltert)
+                            total=(typeof chk.total==='number')?chk.total:rows.length;   // inkl. Hybriden – nur Schwelle
+                            if(total>0 && total<=600){   // collect-Modus → Ziel = echte Artenzahl (= rows.length, z. B. 357)
+                                fillable=true; Y=rows.length;
+                                have=rows.filter(t=>owned.has(t.id)).length;
+                            }
+                        }
+                    }catch(e){}
                 }
                 const flag=(a.place==='Weltweit'||a.place==null)?'🌍':((typeof saFlagOf==='function'&&saFlagOf(a.place))||'');
                 return { id:a.id, group:(mem[0]||{}).group, famName:sa2AlbumName(a), place:a.place, flag, have, Y, fillable, total, topImg:cover };
@@ -11349,14 +11377,15 @@
             const owned=(typeof saOwnedGlobal==='function')?saOwnedGlobal():new Set();
             let res=null; try{ res=(placeId!=null && taxonId)?await saFetchChecklist(placeId, taxonId):null; }catch(e){}
             if(res){
-                const chk=(res.rows||[]).filter(t=> t.c>=8 || owned.has(t.id));
-                const Y=chk.length;
-                album.total=res.total;
-                album.fillable = Y>0 && Y<=600;   // 600er-Schwelle
+                const rows=(res.rows||[]);               // nur echte Arten (Hybriden hat saFetchChecklist schon gefiltert)
+                const total=(typeof res.total==='number')?res.total:rows.length;   // iNat total_results (inkl. Hybriden) – nur für die collect/gallery-Schwelle
+                album.total=total;
+                // collect/gallery an total hängen (große Kladen bleiben Galerie), Ziel = echte Artenzahl (= rows.length, z. B. 357).
+                album.fillable = total>0 && total<=600;   // 600er-Schwelle
                 if(album.fillable){
-                    const got=chk.filter(t=>owned.has(t.id)).map(t=>({id:t.id,name:t.name,sci:t.sci,img:((typeof saOwnImg==='function'&&saOwnImg(t.id))||t.img)}));
-                    const miss=chk.filter(t=>!owned.has(t.id)).sort((x,y)=>(y.c||0)-(x.c||0));
-                    album.Y=Y; album.have=got.length;
+                    const got=rows.filter(t=>owned.has(t.id)).map(t=>({id:t.id,name:t.name,sci:t.sci,img:((typeof saOwnImg==='function'&&saOwnImg(t.id))||t.img)}));
+                    const miss=rows.filter(t=>!owned.has(t.id)).sort((x,y)=>(y.c||0)-(x.c||0));
+                    album.Y=rows.length; album.have=got.length;   // Nenner = sammelbare Arten, exakt so viele Karten wie im Grid
                     saBook={ album, place, got, miss, loading:false };
                 } else {
                     const got=sa2AlbumMembers(a).map(m=>({id:m.taxonId,name:m.name,sci:'',img:m.image}));
