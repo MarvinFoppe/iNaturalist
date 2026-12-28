@@ -11314,6 +11314,11 @@
                 #sa2PvOv .sa2d-card .ph{flex:1;display:grid;place-items:center;font-size:1.6rem;color:#3a5a3f}
                 #sa2PvOv .sa2d-card .nm{font-size:8.5px;font-weight:700;padding:3px 4px;background:rgba(10,18,13,.9);line-height:1.12;color:#eaf3ec}
                 #sa2PvOv .sa2d-card .chk{position:absolute;top:4px;right:4px;width:16px;height:16px;border-radius:50%;background:#4a9d43;color:#fff;font-size:10px;display:grid;place-items:center}
+                /* Bilder-Picker: sticky Filterleiste */
+                #sa2PvOv .sa2fp-bar{position:sticky;top:0;z-index:5;background:#0d1611;padding:2px 0 10px;margin-bottom:2px}
+                #sa2PvOv .sa2fp-search{width:100%;box-sizing:border-box;background:#17251a;border:1px solid rgba(155,204,95,.22);border-radius:10px;padding:10px 12px;color:#eaf3ec;font:inherit;margin-bottom:8px}
+                #sa2PvOv .sa2fp-sels{display:flex;gap:8px;overflow-x:auto;-webkit-overflow-scrolling:touch}
+                #sa2PvOv .sa2fp-sel{flex:1 0 auto;min-width:0;max-width:48%;background:#17251a;border:1px solid rgba(155,204,95,.22);border-radius:10px;padding:9px 10px;color:#eaf3ec;font:inherit;font-weight:600;font-size:.82rem}
                 #sa2PvOv .sa2d-card.miss img{filter:grayscale(1) brightness(.55) contrast(.9);opacity:.5}
                 #sa2PvOv .sa2d-card.miss .nm{color:#8a9a8e;background:rgba(10,18,13,.8)}
                 /* Album erstellen */
@@ -11569,6 +11574,7 @@
         let sa2FavPage=0;
         function sa2FavOpen(){
             const ov=document.getElementById('sa2PvOv'); if(!ov) return;
+            ov.onscroll=null;   // Picker-Infinite-Scroll-Handler abräumen
             const favs=sa2FavLoad().map(id=>sa2ObsById(id)).filter(Boolean);
             const head='<div class="sa2pv-top"><button class="sa2pv-x" data-act="close">‹</button><h2>⭐ Lieblingsbilder</h2><button class="sa2pv-x" data-act="close">✕</button></div>';
             const add='<button class="sa2cr-new" data-act="favadd">➕ Aus meinen Beobachtungen hinzufügen</button>';
@@ -11586,15 +11592,62 @@
                   +'<div class="sa2gal-wall">'+wall+'</div>'
                 +'</div></div>'+nav;
         }
+        // ---- Bilder-Picker: Filter (Suche · Jahr · Land · Gruppe) + Infinite Scroll ----
+        let sa2FP={ q:'', year:'Alle', country:'Alle', group:'Alle', shown:0 };
+        const SA2_FP_BATCH=60;
+        function sa2FPGroupName(g){ return (typeof taxaConfig!=='undefined'&&taxaConfig[g]&&taxaConfig[g].name)||g; }
+        function sa2FPYears(){ const s=new Set(); (allObservations||[]).forEach(o=>{ if(o.image&&o.date&&o.date.length>=4) s.add(o.date.slice(0,4)); }); return [...s].sort().reverse(); }
+        function sa2FPCountries(){ const s=new Set(); (allObservations||[]).forEach(o=>{ if(o.image&&o.country) s.add(o.country); }); return [...s].sort((a,b)=>String(a).localeCompare(String(b),'de')); }
+        function sa2FPGroups(){ const s=new Set(); (allObservations||[]).forEach(o=>{ if(o.image&&o.taxon) s.add(o.taxon); }); return [...s].sort((a,b)=>sa2FPGroupName(a).localeCompare(sa2FPGroupName(b),'de')); }
+        function sa2FavPickList(){
+            const q=sa2FP.q.trim().toLowerCase();
+            let list=(allObservations||[]).filter(o=>o.image);
+            if(sa2FP.group!=='Alle') list=list.filter(o=>o.taxon===sa2FP.group);
+            if(sa2FP.country!=='Alle') list=list.filter(o=>(o.country||'')===sa2FP.country);
+            if(sa2FP.year!=='Alle') list=list.filter(o=>String(o.date||'').slice(0,4)===sa2FP.year);
+            if(q) list=list.filter(o=>String(o.name||'').toLowerCase().includes(q)||String(o.scientific||'').toLowerCase().includes(q));
+            return list.sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
+        }
+        function sa2FPCard(o,favSet){ const on=favSet.has(+o.id);
+            return '<div class="sa2d-card" style="'+(on?'outline:2px solid #e9c65a;outline-offset:-2px':'')+'" data-favtoggle="'+o.id+'" data-inpicker="1"><img loading="lazy" src="'+String(o.image).replace(/"/g,'')+'" alt=""><div class="nm">'+escapeHtml(o.name||'')+'</div>'+(on?'<span class="chk" style="background:#e9c65a;color:#2a2008">★</span>':'')+'</div>';
+        }
+        function sa2FavPickFillGrid(){
+            const g=document.getElementById('sa2FavGrid'); if(!g) return;
+            const favSet=new Set(sa2FavLoad());
+            const list=sa2FavPickList();
+            const shown=Math.min(sa2FP.shown, list.length);
+            const more = shown<list.length ? '<div id="sa2FavSentinel" style="grid-column:1/-1;text-align:center;color:#7f9a84;padding:14px;font-size:.85rem">▾ weitere laden …</div>' : '';
+            g.innerHTML = list.slice(0,shown).map(o=>sa2FPCard(o,favSet)).join('') + more;
+            const cEl=document.getElementById('sa2FavCount'); if(cEl) cEl.textContent=list.length+' Treffer';
+        }
+        function sa2FavPickMore(){
+            const g=document.getElementById('sa2FavGrid'); if(!g) return;
+            const list=sa2FavPickList(); if(sa2FP.shown>=list.length) return;
+            const favSet=new Set(sa2FavLoad());
+            const to=Math.min(sa2FP.shown+SA2_FP_BATCH, list.length);
+            const html=list.slice(sa2FP.shown,to).map(o=>sa2FPCard(o,favSet)).join('');
+            const sent=document.getElementById('sa2FavSentinel');
+            if(sent) sent.insertAdjacentHTML('beforebegin', html); else g.insertAdjacentHTML('beforeend', html);
+            sa2FP.shown=to;
+            if(sa2FP.shown>=list.length){ const s=document.getElementById('sa2FavSentinel'); if(s) s.remove(); }
+        }
+        function sa2FPScrollTop(){ const ov=document.getElementById('sa2PvOv'); if(ov) ov.scrollTop=0; }
+        function sa2FPSet(key,val){ sa2FP[key]=val; sa2FP.shown=SA2_FP_BATCH; sa2FavPickFillGrid(); sa2FPScrollTop(); }
+        function sa2FPSetQ(val){ sa2FP.q=val; sa2FP.shown=SA2_FP_BATCH; sa2FavPickFillGrid(); }
         function sa2FavPicker(){
             const ov=document.getElementById('sa2PvOv'); if(!ov) return;
-            const favSet=new Set(sa2FavLoad());
-            const obs=(allObservations||[]).filter(o=>o.image).slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))).slice(0,150);
+            sa2FP.shown=SA2_FP_BATCH;
             const head='<div class="sa2pv-top"><button class="sa2pv-x" data-act="fav">‹</button><h2>Bilder hinzufügen</h2><button class="sa2pv-x" data-act="close">✕</button></div>';
-            const grid=obs.map(o=>{ const on=favSet.has(+o.id);
-                return '<div class="sa2d-card" style="'+(on?'outline:2px solid #e9c65a;outline-offset:-2px':'')+'" data-favtoggle="'+o.id+'" data-inpicker="1"><img loading="lazy" src="'+String(o.image).replace(/"/g,'')+'" alt=""><div class="nm">'+escapeHtml(o.name||'')+'</div>'+(on?'<span class="chk" style="background:#e9c65a;color:#2a2008">★</span>':'')+'</div>';
-            }).join('');
-            ov.innerHTML=head+'<div class="sa2d-sub" style="color:#8fae95;font-weight:400">Tippe Bilder an (⭐ = schon gesammelt). Neueste zuerst.</div><div class="sa2d-grid">'+grid+'</div>';
+            const opt=(val,cur,label)=>'<option value="'+escapeHtml(val)+'"'+(val===cur?' selected':'')+'>'+escapeHtml(label)+'</option>';
+            const yearSel='<select class="sa2fp-sel" onchange="sa2FPSet(\'year\',this.value)">'+opt('Alle',sa2FP.year,'📅 Alle Jahre')+sa2FPYears().map(y=>opt(y,sa2FP.year,y)).join('')+'</select>';
+            const countrySel='<select class="sa2fp-sel" onchange="sa2FPSet(\'country\',this.value)">'+opt('Alle',sa2FP.country,'🌍 Alle Länder')+sa2FPCountries().map(c=>opt(c,sa2FP.country,((typeof saFlagOf==='function'&&saFlagOf(c))||'')+' '+c)).join('')+'</select>';
+            const groupSel='<select class="sa2fp-sel" onchange="sa2FPSet(\'group\',this.value)">'+opt('Alle',sa2FP.group,'🦋 Alle Gruppen')+sa2FPGroups().map(g=>opt(g,sa2FP.group,((typeof saGemoji==='function'&&saGemoji(g))||'')+' '+sa2FPGroupName(g))).join('')+'</select>';
+            const search='<input class="sa2fp-search" placeholder="🔎 Art suchen …" value="'+escapeHtml(sa2FP.q)+'" oninput="sa2FPSetQ(this.value)">';
+            const bar='<div class="sa2fp-bar">'+search+'<div class="sa2fp-sels">'+yearSel+countrySel+groupSel+'</div></div>';
+            const sub='<div class="sa2d-sub" style="color:#8fae95;font-weight:400"><span id="sa2FavCount"></span> · tippe Bilder (⭐ = schon gesammelt)</div>';
+            ov.innerHTML=head+bar+sub+'<div class="sa2d-grid" id="sa2FavGrid"></div>';
+            sa2FavPickFillGrid();
+            ov.onscroll=function(){ const g=document.getElementById('sa2FavGrid'); if(!g) return; if(ov.scrollTop+ov.clientHeight>=ov.scrollHeight-600) sa2FavPickMore(); };
         }
         // ============ sa2 Vorschläge – Tinder-Deck (links=anlegen, rechts=ablehnen) + Ort-Dropdown ============
         const SA2_REJ_KEY='inat_sa2_rejected_v1';
@@ -11757,7 +11810,12 @@
             if(e.target.closest('[data-act="favprev"]')){ sa2FavPage--; sa2FavOpen(); return; }
             if(e.target.closest('[data-act="favnext"]')){ sa2FavPage++; sa2FavOpen(); return; }
             if(e.target.closest('[data-act="favadd"]')){ sa2FavPicker(); return; }
-            const ft=e.target.closest('[data-favtoggle]'); if(ft){ sa2FavToggle(ft.getAttribute('data-favtoggle')); if(ft.getAttribute('data-inpicker')) sa2FavPicker(); else sa2FavOpen(); return; }
+            const ft=e.target.closest('[data-favtoggle]'); if(ft){ const id=ft.getAttribute('data-favtoggle'); const f=sa2FavToggle(id);
+                if(ft.getAttribute('data-inpicker')){   // im Picker: nur diese Karte aktualisieren (kein Scroll-Reset)
+                    const on=f.includes(+id); ft.style.outline=on?'2px solid #e9c65a':''; ft.style.outlineOffset=on?'-2px':'';
+                    let chk=ft.querySelector('.chk'); if(on){ if(!chk){ chk=document.createElement('span'); chk.className='chk'; chk.style.cssText='background:#e9c65a;color:#2a2008'; chk.textContent='★'; ft.appendChild(chk); } } else if(chk){ chk.remove(); }
+                } else sa2FavOpen();
+                return; }
             if(e.target.closest('[data-act="new"]')){ sa2CreateOpen(); return; }
             if(e.target.closest('[data-act="suggest"]')){ sa2SugTab='neu'; sa2SuggestOpen(); return; }
             const sgt=e.target.closest('[data-sugtab]'); if(sgt){ sa2SugTab=sgt.getAttribute('data-sugtab'); if(sa2SugTab==='neu') sa2SugBuildDeck(); sa2SuggestRender(false); return; }
