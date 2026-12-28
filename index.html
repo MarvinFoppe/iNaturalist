@@ -11710,49 +11710,45 @@
         // Ort-Liste fürs Dropdown (Weltweit + deine Länder)
         function sa2SugPlaceOpts(){ const cs=(typeof saMyCountries==='function')?saMyCountries():[]; return [{name:'Weltweit',id:'world',badge:'🌍'}].concat(cs.map(c=>({name:c.name,id:c.id,badge:((typeof saFlagOf==='function'&&saFlagOf(c.name))||'📍')}))); }
         function sa2SugPlaceId(place){ if(place==='Weltweit') return 'world'; const c=((typeof saMyCountries==='function'&&saMyCountries())||[]).find(x=>x.name===place); return c?c.id:null; }
-        // Kandidaten: Familien/Ordnungen, in denen du am Ort ≥2 Arten hast, die noch kein Album sind. Inkl. Beispielbild (deine Aufnahme).
+        // Gruppe (iconic) → iNat-Taxon-ID (für Album-Regel; verifiziert gegen die API)
+        const SA2_GROUP_TAXON={Aves:3,Mammalia:40151,Reptilia:26036,Amphibia:20978,Actinopterygii:47178,Chondrichthyes:196614,Insecta:47158,Arachnida:47119,Mollusca:47115,Crustacea:85493,Echinodermata:47549,Cnidaria:47534,Plantae:47126,Fungi:47170,Animalia:1,Protozoa:47686,Chromista:48222};
+        function sa2GroupDe(g){ return (typeof taxaConfig!=='undefined'&&taxaConfig[g]&&taxaConfig[g].name)||g; }
+        // Vorschläge auf GRUPPEN-Ebene (Vögel/Säuger/…) je Ort – zuverlässig über o.taxon (+ ancestorIds beim
+        // Sammeln), KEINE Lineage nötig. Schwelle ≥1, damit auch wenig besuchte Länder Vorschläge bekommen.
         function sa2BuildSuggestions(place){
             const isWorld=(place==='Weltweit'||place==null);
-            const fam={};
+            const grp={};
             for(const o of (allObservations||[])){
-                if(o.quality!=='research'||!o.taxonId) continue;
+                if(o.quality!=='research'||!o.taxonId||!o.taxon) continue;
                 if(!(o.rankLevel==null||o.rankLevel<=10)) continue;
                 if(!isWorld && o.country!==place) continue;
-                const lin=(typeof nerdLineage!=='undefined')?nerdLineage[o.taxonId]:null; if(!lin) continue;
-                const f=lin.find(s=>s.rank==='family')||lin.find(s=>s.rank==='order'); if(!f) continue;
-                const e=fam[f.id]||(fam[f.id]={id:f.id,name:f.de||f.name,rank:f.rank,group:o.taxon,sp:new Set(),img:''});
+                const tid=SA2_GROUP_TAXON[o.taxon]; if(!tid) continue;
+                const e=grp[o.taxon]||(grp[o.taxon]={id:tid,group:o.taxon,sp:new Set(),img:''});
                 e.sp.add(o.taxonId); if(!e.img && o.image) e.img=o.image;
             }
             const existing=new Set(sa2LoadAlbums().filter(a=>(a.place||'Weltweit')===place && a.rule&&a.rule.type==='taxon').map(a=>String(a.rule.taxonId)));
-            return Object.values(fam).map(e=>({id:e.id,name:e.name,rank:e.rank,group:e.group,count:e.sp.size,img:e.img}))
-                .filter(e=>e.count>=2 && !existing.has(String(e.id)))
+            return Object.values(grp).map(e=>({id:e.id,name:sa2GroupDe(e.group),rank:'group',group:e.group,count:e.sp.size,img:e.img}))
+                .filter(e=>e.count>=1 && !existing.has(String(e.id)))
                 .sort((a,b)=>b.count-a.count);
         }
         // Badge-Zahl (offene Vorschläge am aktiven Ort) für den „💡 Vorschläge"-Button
         function sa2SuggestBadge(){ try{ const p=sa2SugPlace; const n=sa2BuildSuggestions(p).filter(c=>!sa2IsRejected(p,c.id)).length; return n?' <span style="background:#2a2008;color:#ffe9a8;border-radius:999px;padding:0 6px;font-size:.72rem">'+n+'</span>':''; }catch(e){ return ''; } }
         function sa2SugBuildDeck(){ sa2SugDeck=sa2BuildSuggestions(sa2SugPlace).filter(c=>!sa2IsRejected(sa2SugPlace,c.id)); if(sa2SugIdx>=sa2SugDeck.length) sa2SugIdx=0; }
-        async function sa2SuggestOpen(){
+        function sa2SuggestOpen(){
             const ov=document.getElementById('sa2PvOv'); if(!ov) return;
-            const my=++sa2SugToken; sa2SugIdx=0;
-            sa2SuggestRender(true);
-            try{
-                const owned=(typeof saOwnedGlobal==='function')?[...saOwnedGlobal()]:[];
-                const need=owned.filter(id=> !(typeof nerdLineage!=='undefined' && nerdLineage[id]));
-                if(need.length && typeof nerdResolveLineages==='function'){
-                    await nerdResolveLineages([...new Set(need)], (d,t)=>{ if(my!==sa2SugToken) return; const el=document.getElementById('sa2SugProg'); if(el) el.textContent=d+'/'+t; });
-                }
-            }catch(e){}
-            if(my!==sa2SugToken) return;   // Nutzer hat inzwischen weggewechselt
-            sa2SugBuildDeck(); sa2SuggestRender(false);
+            ++sa2SugToken; sa2SugIdx=0;
+            sa2SugBuildDeck(); sa2SuggestRender(false);   // Gruppen-Ebene: sofort, ohne Taxonomie-Auflösung
         }
         function sa2SugSetPlace(name){ sa2SugPlace=name||'Weltweit'; sa2SugIdx=0; sa2SugBuildDeck(); sa2SuggestRender(false); }
         function sa2SugCardHtml(c, behind){
             const emo=(typeof saGemoji==='function')?saGemoji(c.group):'🌳';
-            const rk=(typeof sa2RankDe==='function')?sa2RankDe(c.rank):(c.rank||'');
+            const placeTxt=(sa2SugPlace && sa2SugPlace!=='Weltweit') ? (' · '+sa2SugPlace) : ' · weltweit';
+            const meta=(c.rank==='group') ? (c.count+' '+(c.count===1?'Art':'Arten')+placeTxt)
+                                          : (((typeof sa2RankDe==='function')?sa2RankDe(c.rank):(c.rank||''))+' · '+c.count+' deiner Arten');
             const inner = behind ? '' :
                   '<div class="sa2sug-hint l" id="sa2SugHintL">✓ ANLEGEN</div><div class="sa2sug-hint r" id="sa2SugHintR">✕ ABLEHNEN</div>'
                 + (c.img?'<img src="'+String(c.img).replace(/"/g,'')+'" alt="">':'<div class="sa2sug-noimg">'+emo+'</div>')
-                + '<div class="sa2sug-cmeta"><div class="t">'+escapeHtml(c.name)+'</div><div class="s">'+emo+' '+escapeHtml(rk)+' · '+c.count+' deiner Arten</div></div>';
+                + '<div class="sa2sug-cmeta"><div class="t">'+escapeHtml(c.name)+'</div><div class="s">'+emo+' '+escapeHtml(meta)+'</div></div>';
             return '<div class="sa2sug-card'+(behind?' behind':'')+'"'+(behind?'':' id="sa2SugCard"')+'>'+inner+'</div>';
         }
         function sa2SuggestRender(loading){
@@ -11790,9 +11786,17 @@
             ov.innerHTML=head+picker+tabs+body;
             if(!loading && sa2SugTab==='neu'){ const card=document.getElementById('sa2SugCard'); if(card) sa2SugAttachSwipe(card); }
         }
+        // Album anlegen + fehlende Place-ID nachlösen (für richtige Länder-Checkliste/Zielzahl)
+        async function sa2AcceptAlbum(place, c){
+            let pid=sa2SugPlaceId(place);
+            const alb=sa2CreateTaxonAlbum(place, pid, c.id, c.name, c.rank);
+            if(pid==null && place!=='Weltweit' && typeof saResolvePlaceId==='function'){
+                try{ const rid=await saResolvePlaceId(place); if(rid!=null && alb){ const list=sa2LoadAlbums(); const a=list.find(x=>x.id===alb.id); if(a && a.placeId==null){ a.placeId=rid; sa2SaveAlbums(list); } } }catch(e){}
+            }
+        }
         function sa2SugSwipe(dir){
             const c=sa2SugDeck[sa2SugIdx]; if(!c) return;
-            if(dir==='accept'){ try{ sa2CreateTaxonAlbum(sa2SugPlace, sa2SugPlaceId(sa2SugPlace), c.id, c.name, c.rank); }catch(e){} sa2Unreject(sa2SugPlace,c.id); if(typeof saMgrToast==='function') saMgrToast('✓ „'+c.name+'" angelegt'); }
+            if(dir==='accept'){ try{ sa2AcceptAlbum(sa2SugPlace, c); }catch(e){} sa2Unreject(sa2SugPlace,c.id); if(typeof saMgrToast==='function') saMgrToast('✓ „'+c.name+'" angelegt'); }
             else { sa2Reject(sa2SugPlace, c); }
             sa2SugDeck.splice(sa2SugIdx,1);
             if(sa2SugIdx>=sa2SugDeck.length) sa2SugIdx=Math.max(0,sa2SugDeck.length-1);
@@ -11814,7 +11818,7 @@
             const place=sa2SugPlace;
             let c=sa2LoadRejected().find(r=>r.place===place && String(r.id)===String(id)) || sa2BuildSuggestions(place).find(x=>String(x.id)===String(id));
             if(!c) return;
-            try{ sa2CreateTaxonAlbum(place, sa2SugPlaceId(place), c.id, c.name, c.rank); }catch(e){}
+            try{ sa2AcceptAlbum(place, c); }catch(e){}
             sa2Unreject(place, id); sa2SugBuildDeck(); sa2SuggestRender(false);
         }
         // Anzeigename eines sa2-Albums (eigener Name überschreibt den Taxon-Namen)
