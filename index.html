@@ -3669,7 +3669,7 @@
       </div>
       <div class="sa-case"><div class="sa-case-inner">
         <div class="sa-shelf" id="saShelfReise">
-          <div class="sa-shelf-lbl"><span class="e">🧳</span><span class="t">Reise-Sammelalben</span><span class="n" id="saReiseN"></span></div>
+          <div class="sa-shelf-lbl"><span class="e">🧳</span><span class="t">Reise-Sammelalben</span><span class="n" id="saReiseN"></span><button class="sa-chip" id="saToggle_reise" style="margin-left:8px" onclick="saShelfToggle('reise')">📖 Ausbreiten</button></div>
           <div class="sa-reise-filters">
             <select class="sa-sort sa-rf" id="saReiseCountrySel" onchange="saSetReiseCountry(this.value)"><option value="">Alle Länder</option></select>
             <select class="sa-sort sa-rf" id="saReiseYearSel" onchange="saSetReiseYear(this.value)"><option value="">Alle Jahre</option></select>
@@ -3677,11 +3677,11 @@
           <div class="sa-row" id="saReiseRow"></div><div class="sa-board"></div>
         </div>
         <div class="sa-shelf" id="saShelfMonat">
-          <div class="sa-shelf-lbl"><span class="e">📅</span><span class="t">Monats-Sammelalben</span><span class="n" id="saMonatN"></span></div>
+          <div class="sa-shelf-lbl"><span class="e">📅</span><span class="t">Monats-Sammelalben</span><span class="n" id="saMonatN"></span><button class="sa-chip" id="saToggle_monat" style="margin-left:8px" onclick="saShelfToggle('monat')">📖 Ausbreiten</button></div>
           <div class="sa-row" id="saMonatRow"></div><div class="sa-board"></div>
         </div>
         <div class="sa-shelf" id="saShelfLand">
-          <div class="sa-shelf-lbl"><span class="e">🗺️</span><span class="t">Deine Sammelalben</span><span class="n" id="saLandN"></span><span class="n" id="saLandLoad" style="color:#9bcc5f"></span></div>
+          <div class="sa-shelf-lbl"><span class="e">🗺️</span><span class="t">Deine Sammelalben</span><span class="n" id="saLandN"></span><span class="n" id="saLandLoad" style="color:#9bcc5f"></span><button class="sa-chip" id="saToggle_land" style="margin-left:8px" onclick="saShelfToggle('land')">📖 Ausbreiten</button></div>
           <div class="sa-scope" id="saScopeBar">
             <button data-scope="alle" class="on" onclick="saSetScope('alle')">🌐 Alle</button>
             <button data-scope="land" onclick="saSetScope('land')">🗺️ Land</button>
@@ -3710,7 +3710,7 @@
           <div class="sa-row" id="saLandRow"></div><div class="sa-board"></div>
         </div>
         <div class="sa-shelf" id="saShelfFav">
-          <div class="sa-shelf-lbl"><span class="e">⭐</span><span class="t">Lieblingsbilder</span><span class="n" id="saFavN"></span></div>
+          <div class="sa-shelf-lbl"><span class="e">⭐</span><span class="t">Lieblingsbilder</span><span class="n" id="saFavN"></span><button class="sa-chip" id="saToggle_fav" style="margin-left:8px" onclick="saShelfToggle('fav')">📖 Ausbreiten</button></div>
           <div class="sa-row" id="saFavRow"></div><div class="sa-board"></div>
         </div>
       </div></div>
@@ -10300,10 +10300,12 @@
             if (nEl) nEl.textContent = list.length + (list.length===1 ? ' Reise' : ' Reisen');
             const sorted = list.sort((a,b) => (a.from < b.from ? 1 : -1));
             const saFlagRe = /\u{1F3F4}[\u{E0000}-\u{E007F}]+|(?:[\u{1F1E6}-\u{1F1FF}]){2}/gu;
+            const covR = saShelfView.reise==='cover'; row.className = covR ? 'sa-row sa-spread' : 'sa-row';
             row.innerHTML = sorted.map(t => { const yr = (t.from||'').slice(0,4);
                 const raw = t.name || 'Reise';
                 const flags = (raw.match(saFlagRe) || []).join(' ');
                 const nm = raw.replace(saFlagRe, '').replace(/\s+/g, ' ').replace(/^[\s·\-]+|[\s·\-]+$/g, '').trim() || 'Reise';
+                if(covR) return `<div class="sa-album" style="background:linear-gradient(165deg,#7a5230,#4e3115)" title="${escapeHtml(raw)}" onclick="saOpenTrip('${t.id}')"><span class="wm">🧳</span><div class="eb">Reise ${yr}</div><div class="emb">${flags || '🧭'}</div><h3>${escapeHtml(nm)}</h3><div class="meter"><div class="pb"><i style="width:45%"></i></div><b>${yr}</b></div></div>`;
                 const fs = nm.length > 16 ? '.6rem' : nm.length > 13 ? '.68rem' : nm.length > 10 ? '.75rem' : '.82rem';
                 const wsp = nm.length > 14 ? 58 : 50;
                 return `<div class="sa-sp" style="width:${wsp}px;background:linear-gradient(90deg,#7a5230,#4e3115 45%,#7a5230);color:#f3e6c6" title="${escapeHtml(raw)}" onclick="saOpenTrip('${t.id}')"><div class="e">${flags || '🧭'}</div><div class="ttl" style="font-size:${fs}">${escapeHtml(nm)}</div><div class="ct">${yr}</div></div>`;
@@ -10326,19 +10328,39 @@
             const months = [...set].sort().reverse();
             const nEl = document.getElementById('saMonatN'); if(nEl) nEl.textContent = months.length + ' Monate';
             const abbr = (typeof SB_MONTH_ABBR!=='undefined') ? SB_MONTH_ABBR : ['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'];
+            const covM = saShelfView.monat==='cover'; row.className = covM ? 'sa-row sa-spread' : 'sa-row';
             row.innerHTML = months.map(ym => { const p = ym.split('-'); const lbl = abbr[(+p[1])-1] + ' ' + p[0].slice(2);
+                if(covM) return `<div class="sa-album" style="background:linear-gradient(165deg,#8a7640,#5f4f1e)" title="${lbl}" onclick="(typeof openSammelbuch==='function')&&openSammelbuch('${ym}')"><span class="wm">📅</span><div class="eb">Monat</div><div class="emb">📅</div><h3>${lbl}</h3><div class="meter"><b>${lbl}</b></div></div>`;
                 return `<div class="sa-sp" style="width:38px;background:linear-gradient(90deg,#c3b07a,#a8945e 45%,#c3b07a);color:#3a2f12" title="${lbl}" onclick="(typeof openSammelbuch==='function')&&openSammelbuch('${ym}')"><div class="e">📅</div><div class="ttl">${lbl}</div></div>`;
             }).join('') || `<div class="sa-empty">Noch keine Monate.</div>`;
         }
-        // 4. Regal: Lieblingsbilder (als Buchrücken; tippen öffnet das Galerie-Buch)
+        // Pro-Regal-Ansicht (Buchrücken vs. ausgebreitet). 'land' nutzt saLandView.
+        let saShelfView={ reise:'spine', monat:'spine', fav:'spine' };
+        function saShelfGet(which){ return which==='land' ? saLandView : saShelfView[which]; }
+        function saShelfToggle(which){
+            if(which==='land'){ saLandView=(saLandView==='cover')?'spine':'cover'; try{ renderSa2Launcher(); }catch(e){} }
+            else { saShelfView[which]=(saShelfView[which]==='cover')?'spine':'cover';
+                if(which==='reise') saRenderReiseShelf(); else if(which==='monat') saRenderMonatShelf(); else saRenderFavShelf(); }
+            saShelfSyncBtn(which);
+        }
+        function saShelfSyncBtn(which){ const b=document.getElementById('saToggle_'+which); if(!b) return; const cov=saShelfGet(which)==='cover'; b.classList.toggle('on',cov); b.textContent=cov?'📚 Buchrücken':'📖 Ausbreiten'; }
+        // 4. Regal: Lieblingsbilder (Buchrücken oder ausgebreitet; tippen öffnet das Galerie-Buch)
         function saRenderFavShelf(){
             const row = document.getElementById('saFavRow'); if(!row) return;
             const favs = (typeof sa2FavLoad === 'function') ? sa2FavLoad() : [];
             const n = favs.length;
             const nEl = document.getElementById('saFavN'); if(nEl) nEl.textContent = n + (n===1 ? ' Bild' : ' Bilder');
-            const cover = (favs.map(id => (typeof sa2ObsById==='function') ? sa2ObsById(id) : null).filter(Boolean).find(o => o.image) || {}).image || '';
-            const med = cover ? `<img class="med" src="${String(cover).replace(/"/g,'')}" alt="">` : `<div class="e">⭐</div>`;
-            row.innerHTML = `<div class="sa-sp" style="width:54px;background:linear-gradient(90deg,#20232a,#171a20 45%,#20232a);color:#e7e3d8;box-shadow:inset 0 0 0 1px rgba(201,162,74,.4),0 8px 16px rgba(0,0,0,.5)" title="Lieblingsbilder" onclick="sa2FavOpenStandalone()">${med}<div class="ttl">Lieblingsbilder</div><div class="ct">${n}</div></div>`;
+            const cover = (typeof sa2FavCoverImg==='function') ? sa2FavCoverImg() : '';
+            const cov = saShelfView.fav==='cover';
+            row.className = cov ? 'sa-row sa-spread' : 'sa-row';
+            if(cov){
+                row.innerHTML = `<div class="sa-album" style="background:linear-gradient(150deg,#2a2e36,#14161c)" onclick="sa2FavOpenStandalone()"><span class="wm">⭐</span><div class="eb">Best of</div>`
+                    + (cover ? `<div class="sa-polc"><img src="${String(cover).replace(/"/g,'')}" alt=""></div>` : `<div class="emb">⭐</div>`)
+                    + `<h3>Lieblingsbilder</h3><div class="meter"><b>${n} ${n===1?'Bild':'Bilder'}</b></div></div>`;
+            } else {
+                const med = cover ? `<img class="med" src="${String(cover).replace(/"/g,'')}" alt="">` : `<div class="e">⭐</div>`;
+                row.innerHTML = `<div class="sa-sp" style="width:54px;background:linear-gradient(90deg,#20232a,#171a20 45%,#20232a);color:#e7e3d8;box-shadow:inset 0 0 0 1px rgba(201,162,74,.4),0 8px 16px rgba(0,0,0,.5)" title="Lieblingsbilder" onclick="sa2FavOpenStandalone()">${med}<div class="ttl">Lieblingsbilder</div><div class="ct">${n}</div></div>`;
+            }
         }
         // Lieblingsbilder-Galerie direkt öffnen (vom Haupt-Regal aus; nutzt das sa2-Overlay)
         function sa2FavOpenStandalone(){ try{ if(typeof sa2PreviewOpen==='function') sa2PreviewOpen(); }catch(e){} try{ sa2FavPage=0; sa2FavOpen(); }catch(e){} }
@@ -11139,7 +11161,7 @@
                 if(typeof BACKEND_READY!=='undefined' && !BACKEND_READY) return;
                 const token=localStorage.getItem('inat_owner_token'); if(!token) return;
                 const user=(typeof USER_ID!=='undefined'?USER_ID:'').toString().toLowerCase();
-                await fetch('api/badgelevels?user='+encodeURIComponent(user)+'&kind=sa2',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({albums:sa2LoadAlbums(),favs:sa2FavLoad(),rejected:sa2LoadRejected(),ts:sa2Ts()})});
+                await fetch('api/badgelevels?user='+encodeURIComponent(user)+'&kind=sa2',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({albums:sa2LoadAlbums(),favs:sa2FavLoad(),rejected:sa2LoadRejected(),favcover:sa2FavCoverGet(),ts:sa2Ts()})});
             }catch(e){}
         }
         async function sa2SyncOnLoad(){
@@ -11154,6 +11176,7 @@
                     try{ localStorage.setItem(SA2_KEY, JSON.stringify(sa2Mem)); }catch(e){}
                     try{ localStorage.setItem(SA2_FAV_KEY, JSON.stringify(Array.isArray(srv.favs)?srv.favs:[])); }catch(e){}
                     try{ localStorage.setItem(SA2_REJ_KEY, JSON.stringify(Array.isArray(srv.rejected)?srv.rejected:[])); sa2Rejected=null; }catch(e){}
+                    try{ localStorage.setItem(SA2_FAVCOVER_KEY, JSON.stringify(srv.favcover==null?null:+srv.favcover)); }catch(e){}
                     sa2SetTs(srvTs);
                     try{ const ov=document.getElementById('sa2PvOv'); if(ov && ov.style.display!=='none') sa2PreviewRender(); }catch(e){}
                     try{ if(SA2_LIVE && document.getElementById('tab-sammelalben') && document.getElementById('tab-sammelalben').classList.contains('active')) renderSa2Launcher(); }catch(e){}
@@ -11351,7 +11374,9 @@
                 #sa2PvOv .sa2galhdr .t{font-family:'Playfair Display',Georgia,serif;font-size:1.4rem;color:#3a3327}
                 #sa2PvOv .sa2galhdr .s{font-family:var(--pmono,ui-monospace,monospace);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#8d7d5f;margin-top:3px}
                 #sa2PvOv .sa2gal-wall{column-width:165px;column-gap:14px}
-                #sa2PvOv .sa2gal-fr{break-inside:avoid;margin:0 0 14px;background:#fff;padding:7px 7px 12px;border-radius:2px;box-shadow:0 5px 14px rgba(0,0,0,.33);transform:rotate(-1.1deg)}
+                #sa2PvOv .sa2gal-fr{position:relative;break-inside:avoid;margin:0 0 14px;background:#fff;padding:7px 7px 12px;border-radius:2px;box-shadow:0 5px 14px rgba(0,0,0,.33);transform:rotate(-1.1deg)}
+                #sa2PvOv .sa2gal-star{position:absolute;top:10px;right:10px;z-index:3;width:30px;height:30px;border-radius:50%;border:none;cursor:pointer;font-size:16px;line-height:1;background:rgba(20,16,8,.55);color:#f0cf63;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+                #sa2PvOv .sa2gal-star.on{background:linear-gradient(135deg,#f0cf63,#b8902f);color:#2a2008}
                 #sa2PvOv .sa2gal-fr:nth-child(3n){transform:rotate(1.4deg)}
                 #sa2PvOv .sa2gal-fr:nth-child(3n+2){transform:rotate(.3deg)}
                 #sa2PvOv .sa2gal-fr img{width:100%;height:auto;object-fit:contain;display:block;border-radius:1px}
@@ -11547,6 +11572,15 @@
         function sa2FavSave(ids){ try{ localStorage.setItem(SA2_FAV_KEY, JSON.stringify(ids||[])); }catch(e){} sa2SetTs(sa2Now()); sa2SchedulePush(); try{ if(typeof saRenderFavShelf==='function') saRenderFavShelf(); }catch(e){} }
         function sa2FavToggle(obsId){ obsId=+obsId; let f=sa2FavLoad(); f = f.includes(obsId) ? f.filter(x=>x!==obsId) : f.concat(obsId); sa2FavSave(f); return f; }
         function sa2ObsById(id){ id=+id; return (allObservations||[]).find(o=>+o.id===id); }
+        // Coverbild der Lieblingsbilder (per Stern im Album wählbar; sonst erstes Bild)
+        const SA2_FAVCOVER_KEY='inat_sa2_favcover_v1';
+        function sa2FavCoverGet(){ try{ const v=JSON.parse(localStorage.getItem(SA2_FAVCOVER_KEY)); return (v==null)?null:+v; }catch(e){ return null; } }
+        function sa2FavCoverSet(id){ try{ localStorage.setItem(SA2_FAVCOVER_KEY, JSON.stringify(id==null?null:+id)); }catch(e){} sa2SetTs(sa2Now()); sa2SchedulePush(); try{ if(typeof saRenderFavShelf==='function') saRenderFavShelf(); }catch(e){} }
+        function sa2FavCoverImg(){
+            const favs=sa2FavLoad(); const cid=sa2FavCoverGet();
+            if(cid!=null && favs.includes(cid)){ const o=sa2ObsById(cid); if(o&&o.image) return o.image; }
+            const o=favs.map(id=>sa2ObsById(id)).filter(Boolean).find(x=>x.image); return o?o.image:'';
+        }
         // CUTOVER: einmaliger frischer Start – altes Modell (kuratiert/Listen/abgelehnt) UND sa2-Testalben/-Favoriten leeren.
         function sa2CutoverCleanup(){
             if(!SA2_LIVE) return;
@@ -11582,7 +11616,11 @@
             const per=9, pages=Math.max(1,Math.ceil(favs.length/per));
             if(sa2FavPage>=pages) sa2FavPage=pages-1; if(sa2FavPage<0) sa2FavPage=0;
             const pg=favs.slice(sa2FavPage*per,(sa2FavPage+1)*per);
-            const wall=pg.map((o)=>'<div class="sa2gal-fr">'+(o.image?'<img loading="lazy" src="'+String(o.image).replace(/"/g,'')+'" alt="">':'')+'</div>').join('');
+            const curCover=sa2FavCoverGet();
+            const wall=pg.map((o)=>{ const isC=(curCover!=null && +curCover===+o.id);
+                return '<div class="sa2gal-fr">'+(o.image?'<img loading="lazy" src="'+String(o.image).replace(/"/g,'')+'" alt="">':'')
+                    +'<button class="sa2gal-star'+(isC?' on':'')+'" data-favcover="'+o.id+'" title="Als Coverbild festlegen">'+(isC?'★':'☆')+'</button></div>';
+            }).join('');
             let dots=''; for(let i=0;i<pages;i++) dots+='<i class="'+(i===sa2FavPage?'on':'')+'"></i>';
             const nav='<div class="sa2gal-nav"><button data-act="favprev" '+(sa2FavPage===0?'disabled':'')+'>‹</button><div class="sa2gal-dots">'+dots+'</div><span style="font-family:var(--pmono,monospace);font-size:10px;color:#8d7d5f">Seite '+(sa2FavPage+1)+'/'+pages+'</span><button data-act="favnext" '+(sa2FavPage>=pages-1?'disabled':'')+'>›</button></div>';
             // Buch-Optik: Ledereinband → Papierseite mit gerahmten Prints (wie die anderen Album-Bücher)
@@ -11822,6 +11860,7 @@
             if(e.target.closest('[data-act="favprev"]')){ sa2FavPage--; sa2FavOpen(); return; }
             if(e.target.closest('[data-act="favnext"]')){ sa2FavPage++; sa2FavOpen(); return; }
             if(e.target.closest('[data-act="favadd"]')){ sa2FavPicker(); return; }
+            const fc=e.target.closest('[data-favcover]'); if(fc){ e.stopPropagation(); const id=+fc.getAttribute('data-favcover'); sa2FavCoverSet(sa2FavCoverGet()===id?null:id); sa2FavOpen(); return; }
             const ft=e.target.closest('[data-favtoggle]'); if(ft){ const id=ft.getAttribute('data-favtoggle'); const f=sa2FavToggle(id);
                 if(ft.getAttribute('data-inpicker')){   // im Picker: nur diese Karte aktualisieren (kein Scroll-Reset)
                     const on=f.includes(+id); ft.style.outline=on?'2px solid #e9c65a':''; ft.style.outlineOffset=on?'-2px':'';
