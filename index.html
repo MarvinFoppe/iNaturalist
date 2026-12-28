@@ -11186,7 +11186,7 @@
                 if(o.quality!=='research' || !o.taxonId) continue;
                 if(!(o.rankLevel==null || o.rankLevel<=10)) continue;
                 if(!sa2Matches(album,o)) continue;
-                const key=o.taxon!=null?o.taxon:o.taxonId;
+                const key=o.taxonId;   // nach ART deduplizieren (o.taxon ist die Gruppe, z.B. „Aves" → sonst kollabiert alles auf 1)
                 if(seen.has(key)) continue; seen.add(key);
                 out.push({taxonId:o.taxonId, name:o.name, image:o.image||'', obsId:o.id, group:o.taxon});
             }
