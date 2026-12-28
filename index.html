@@ -3547,6 +3547,8 @@
       #tab-sammelalben .sa-sp .e{font-size:17px;margin-bottom:5px;position:relative;z-index:1;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}
       #tab-sammelalben .sa-sp .ttl{writing-mode:vertical-rl;transform:rotate(180deg);font-family:var(--pserif);font-weight:800;font-size:.82rem;letter-spacing:.2px;flex:1;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.05;position:relative;z-index:1;text-shadow:0 1px 2px rgba(0,0,0,.4);overflow-wrap:anywhere;word-break:break-word;overflow:hidden}
       #tab-sammelalben .sa-sp .ct{font-family:var(--pmono);font-size:7px;opacity:.9;margin-top:5px;position:relative;z-index:1;white-space:nowrap}
+      #tab-sammelalben .sa2edit{position:absolute;top:3px;right:3px;z-index:6;width:20px;height:20px;border-radius:50%;border:none;background:rgba(0,0,0,.5);color:#fff;font-size:13px;line-height:1;cursor:pointer;padding:0}
+      #tab-sammelalben .sa-album .sa2edit{top:5px;right:5px;width:24px;height:24px;font-size:15px}
       #tab-sammelalben .sa-sp .star{position:absolute;top:3px;left:50%;transform:translateX(-50%);font-size:11px;z-index:3;cursor:pointer;color:rgba(255,255,255,.4)}
       #tab-sammelalben .sa-sp .star.on{color:#f0cf63}
       #tab-sammelalben .sa-sp .sp-flag-b{position:relative;z-index:1;font-size:13px;margin:4px 0 3px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.5))}
@@ -3683,7 +3685,6 @@
           <div class="sa-scope" id="saScopeBar">
             <button data-scope="alle" class="on" onclick="saSetScope('alle')">🌐 Alle</button>
             <button data-scope="land" onclick="saSetScope('land')">🗺️ Land</button>
-            <button data-scope="kontinent" onclick="saSetScope('kontinent')">🌍 Kontinent</button>
             <button data-scope="welt" onclick="saSetScope('welt')">🪐 Weltweit</button>
             <button data-scope="individuell" onclick="saSetScope('individuell')">📋 Individuell</button>
           </div>
@@ -10642,13 +10643,45 @@
             if (scope==='individuell') return blocks.length===0;
             return blocks.some(b => b.scope===scope && (scope==='welt' || !place || place==='__ALL__' || b.place===place));
         }
-        // CUTOVER: die „Sammelhefte"-Sektion zeigt einen Launcher in die neue sa2-Ansicht (altes Raster abgelöst)
-        function renderSa2Launcher(){
+        // CUTOVER: die „Sammelhefte"-Sektion zeigt die sa2-Buchrücken DIREKT (kein Launcher mehr).
+        // Scope-Bar filtert nach Ort; ➕ öffnet das Overlay (Neues Album / Vorschläge).
+        let sa2LauncherToken=0;
+        async function renderSa2Launcher(){
             const row=document.getElementById('saLandRow'); if(!row) return;
-            const n=(typeof sa2LoadAlbums==='function')?sa2LoadAlbums().length:0;
-            const nl=document.getElementById('saLandN'); if(nl) nl.textContent = n+(n===1?' Album':' Alben');
-            row.className='sa-row'; row.style.display='block';
-            row.innerHTML='<div onclick="try{sa2PreviewOpen()}catch(e){}" style="cursor:pointer;border-radius:12px;padding:20px;background:linear-gradient(135deg,#2f6a52,#1f4536);color:#eaf6ec;display:flex;align-items:center;gap:14px;box-shadow:0 10px 26px rgba(0,0,0,.4)"><span style="font-size:2rem">📚</span><div style="flex:1"><div style="font-family:var(--pserif,Georgia,serif);font-size:1.2rem;font-weight:700">Deine Sammelhefte</div><div style="font-size:.86rem;opacity:.85">'+n+(n===1?' Album':' Alben')+' · nach Art &amp; Ort · tippen zum Öffnen</div></div><span style="font-size:1.4rem">›</span></div>';
+            const all=(typeof sa2LoadAlbums==='function')?sa2LoadAlbums():[];
+            let albums=all.slice();
+            if(saScope==='welt') albums=albums.filter(a=>(a.place||'Weltweit')==='Weltweit');
+            else if(saScope==='land'){ albums=albums.filter(a=>a.place && a.place!=='Weltweit'); if(saCountry && saCountry!=='__ALL__') albums=albums.filter(a=>a.place===saCountry); }
+            else if(saScope==='individuell') albums=albums.filter(a=>a.rule && a.rule.type && a.rule.type!=='taxon');
+            const nl=document.getElementById('saLandN'); if(nl) nl.textContent=all.length+(all.length===1?' Album':' Alben');
+            row.className=(saLandView==='cover')?'sa-row sa-spread':'sa-row'; row.style.display='';
+            // Klick-Delegation: Buchrücken öffnen · ⋯ bearbeiten · ➕ Overlay (Neu/Vorschläge)
+            row.onclick=function(e){
+                if(e.target.closest('[data-sa2more]')){ try{sa2PreviewOpen();}catch(_){ } return; }
+                const ed=e.target.closest('[data-edit]'); if(ed){ try{sa2EditMenu(ed.getAttribute('data-edit'));}catch(_){ } return; }
+                const c=e.target.closest('.sa-sp[data-id],.sa-album[data-id]'); if(c){ try{sa2DetailOpen(c.getAttribute('data-id'));}catch(_){ } }
+            };
+            const addSp=(saLandView==='cover')
+                ? '<div class="sa-album" data-sa2more style="display:grid;place-items:center;text-align:center;min-height:300px;background:repeating-linear-gradient(135deg,rgba(155,204,95,.1) 0 6px,transparent 6px 12px),rgba(45,78,52,.3);border:1.5px dashed var(--border-strong);color:var(--accent-light);cursor:pointer"><div><div style="font-size:1.8rem">➕</div>Neu / Vorschläge</div></div>'
+                : '<div class="sa-sp" data-sa2more style="width:48px;background:repeating-linear-gradient(135deg,rgba(155,204,95,.14) 0 6px,transparent 6px 12px),rgba(45,78,52,.5);border:1.5px dashed rgba(155,204,95,.5);color:#bfe08f;cursor:pointer" title="Neues Album / Vorschläge"><div class="e">➕</div><div class="ttl">Neu</div></div>';
+            if(!albums.length){ row.innerHTML='<div class="sa-empty">Noch keine Sammelhefte'+(saScope!=='alle'?' hier':'')+'. <button class="mgr-open" style="margin-left:8px" data-sa2more>📚 Anlegen / Vorschläge</button></div>'; return; }
+            row.innerHTML='<div class="sa-empty" style="opacity:.55">lädt …</div>';
+            const token=++sa2LauncherToken;
+            const models=await Promise.all(albums.map(async a=>{
+                const mem=(typeof sa2AlbumMembers==='function')?sa2AlbumMembers(a):[]; const cover=(mem.find(x=>x.image)||{}).image||'';
+                let fillable=false, Y=0, total=0, have=mem.length;
+                if(a.rule && a.rule.type==='taxon'){
+                    try{ const owned=(typeof saOwnedGlobal==='function')?saOwnedGlobal():new Set();
+                        const chk=await saFetchChecklist(a.placeId, a.rule.taxonId);
+                        if(chk){ const rows=(chk.rows||[]); total=(typeof chk.total==='number')?chk.total:rows.length; if(total>0&&total<=600){ fillable=true; Y=rows.length; have=rows.filter(t=>owned.has(t.id)).length; } }
+                    }catch(e){}
+                }
+                const flag=(a.place==='Weltweit'||a.place==null)?'🌍':((typeof saFlagOf==='function'&&saFlagOf(a.place))||'');
+                return { id:a.id, group:(mem[0]||{}).group, famName:sa2AlbumName(a), place:a.place, flag, have, Y, fillable, total, topImg:cover };
+            }));
+            if(token!==sa2LauncherToken) return;   // Scope wurde inzwischen gewechselt
+            const row2=document.getElementById('saLandRow'); if(!row2) return;
+            row2.innerHTML=models.map(saLandView==='cover'?sa2CardCover:sa2CardSpine).join('')+addSp;
         }
         function saRenderGrid(){
             if(SA2_LIVE){ try{ renderSa2Launcher(); return; }catch(e){} }   // neues System; bei Fehler Fallback aufs alte Raster
@@ -11306,11 +11339,17 @@
                 #sa2PvOv .sa2fav-cover .mat img{width:100%;height:100%;object-fit:cover}
                 #sa2PvOv .sa2fav-cover .ttl{position:absolute;left:0;right:0;bottom:12%;text-align:center;font-family:var(--pserif,Georgia,serif);color:#eccd7f;font-size:1.1rem}
                 #sa2PvOv .sa2fav-cover .sub{position:absolute;left:0;right:0;bottom:7%;text-align:center;font-family:var(--pmono,monospace);font-size:.56rem;letter-spacing:.26em;text-transform:uppercase;color:rgba(201,162,74,.75)}
-                #sa2PvOv .sa2gal{border-radius:6px;padding:16px;background:radial-gradient(120% 90% at 50% 0,rgba(255,255,255,.05),transparent 60%),#191c22;box-shadow:0 18px 40px rgba(0,0,0,.5)}
-                #sa2PvOv .sa2gal-wall{column-width:150px;column-gap:10px}
-                #sa2PvOv .sa2gal-fr{break-inside:avoid;margin:0 0 10px;border:3px solid #0e1015;outline:1.5px solid rgba(201,162,74,.55);box-shadow:0 5px 12px rgba(0,0,0,.5);overflow:hidden;background:#0e1015}
-                #sa2PvOv .sa2gal-fr img{width:100%;height:auto;object-fit:contain;display:block}
-                #sa2PvOv .sa2gal-fr.hero{column-span:all;margin-bottom:12px}
+                /* Lieblingsbilder als Buch: Ledereinband → Papierseite → gerahmte Prints */
+                #sa2PvOv .sa2galbook{border-radius:12px;padding:12px;background:radial-gradient(130% 120% at 25% 8%,#6d4e2c,#3a2817 48%,#22150a);box-shadow:0 26px 60px rgba(0,0,0,.6)}
+                #sa2PvOv .sa2galpage{border-radius:4px;padding:18px 18px 22px;background:radial-gradient(70% 55% at 20% 12%,rgba(150,118,66,.08),transparent 55%),linear-gradient(#f4ecd6,#ece0c4);box-shadow:0 4px 14px rgba(0,0,0,.45)}
+                #sa2PvOv .sa2galhdr{border-bottom:2px solid rgba(96,72,38,.4);padding-bottom:10px;margin-bottom:16px}
+                #sa2PvOv .sa2galhdr .t{font-family:'Playfair Display',Georgia,serif;font-size:1.4rem;color:#3a3327}
+                #sa2PvOv .sa2galhdr .s{font-family:var(--pmono,ui-monospace,monospace);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#8d7d5f;margin-top:3px}
+                #sa2PvOv .sa2gal-wall{column-width:140px;column-gap:12px}
+                #sa2PvOv .sa2gal-fr{break-inside:avoid;margin:0 0 12px;background:#fff;padding:6px 6px 11px;border-radius:2px;box-shadow:0 5px 14px rgba(0,0,0,.33);transform:rotate(-1.1deg)}
+                #sa2PvOv .sa2gal-fr:nth-child(even){transform:rotate(1.3deg)}
+                #sa2PvOv .sa2gal-fr img{width:100%;height:auto;object-fit:contain;display:block;border-radius:1px}
+                #sa2PvOv .sa2gal-fr.hero{column-span:all;transform:none;margin-bottom:14px}
                 #sa2PvOv .sa2gal-nav{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:14px}
                 #sa2PvOv .sa2gal-nav button{width:40px;height:40px;border-radius:50%;border:1px solid #4a3420;background:linear-gradient(160deg,#6d4e2c,#22150a);color:#eccd7f;font-size:1.1rem;cursor:pointer}
                 #sa2PvOv .sa2gal-nav button:disabled{opacity:.3}
@@ -11326,7 +11365,7 @@
             sa2PreviewRender();
             try{ sa2SyncOnLoad(); }catch(e){}   // beim Öffnen frischen Server-Stand holen
         }
-        function sa2PreviewClose(){ sa2SugToken++; const o=document.getElementById('sa2PvOv'); if(o) o.style.display='none'; }
+        function sa2PreviewClose(){ sa2SugToken++; const o=document.getElementById('sa2PvOv'); if(o) o.style.display='none'; try{ const t=document.getElementById('tab-sammelalben'); if(t && t.classList.contains('active') && typeof renderSa2Launcher==='function') renderSa2Launcher(); }catch(e){} }
         function sa2PvPlaces(){ const s=new Set(); sa2LoadAlbums().forEach(a=>s.add(a.place||'Weltweit')); return [...s]; }
         // Buchrücken-Karte (Regal-Ansicht) – spiegelt saAlbumCard-Spine
         function sa2CardSpine(m){
@@ -11531,7 +11570,7 @@
         function sa2FavOpen(){
             const ov=document.getElementById('sa2PvOv'); if(!ov) return;
             const favs=sa2FavLoad().map(id=>sa2ObsById(id)).filter(Boolean);
-            const head='<div class="sa2pv-top"><button class="sa2pv-x" data-act="back">‹</button><h2>⭐ Lieblingsbilder</h2><button class="sa2pv-x" data-act="close">✕</button></div>';
+            const head='<div class="sa2pv-top"><button class="sa2pv-x" data-act="close">‹</button><h2>⭐ Lieblingsbilder</h2><button class="sa2pv-x" data-act="close">✕</button></div>';
             const add='<button class="sa2cr-new" data-act="favadd">➕ Aus meinen Beobachtungen hinzufügen</button>';
             if(!favs.length){ ov.innerHTML=head+add+'<div class="sa2pv-empty" style="padding:50px 12px">Noch keine Lieblingsbilder.<br>Tippe „Hinzufügen" und wähle deine schönsten Fotos.</div>'; return; }
             const per=7, pages=Math.max(1,Math.ceil(favs.length/per));
@@ -11540,7 +11579,12 @@
             const wall=pg.map((o,i)=>'<div class="sa2gal-fr'+(i===0?' hero':'')+'">'+(o.image?'<img loading="lazy" src="'+String(o.image).replace(/"/g,'')+'" alt="">':'')+'</div>').join('');
             let dots=''; for(let i=0;i<pages;i++) dots+='<i class="'+(i===sa2FavPage?'on':'')+'"></i>';
             const nav='<div class="sa2gal-nav"><button data-act="favprev" '+(sa2FavPage===0?'disabled':'')+'>‹</button><div class="sa2gal-dots">'+dots+'</div><span style="font-family:var(--pmono,monospace);font-size:10px;color:#8d7d5f">Seite '+(sa2FavPage+1)+'/'+pages+'</span><button data-act="favnext" '+(sa2FavPage>=pages-1?'disabled':'')+'>›</button></div>';
-            ov.innerHTML=head+add+'<div class="sa2gal"><div class="sa2gal-wall">'+wall+'</div></div>'+nav;
+            // Buch-Optik: Ledereinband → Papierseite mit gerahmten Prints (wie die anderen Album-Bücher)
+            ov.innerHTML=head+add
+                +'<div class="sa2galbook"><div class="sa2galpage">'
+                  +'<div class="sa2galhdr"><div class="t">⭐ Lieblingsbilder</div><div class="s">'+favs.length+' Bilder · Best of · Seite '+(sa2FavPage+1)+'/'+pages+'</div></div>'
+                  +'<div class="sa2gal-wall">'+wall+'</div>'
+                +'</div></div>'+nav;
         }
         function sa2FavPicker(){
             const ov=document.getElementById('sa2PvOv'); if(!ov) return;
@@ -11704,6 +11748,7 @@
                 sa2SaveAlbums(list.filter(x=>String(x.id)!==String(id)));
             }
             close(); try{ sa2PreviewRender(); }catch(e){}
+            try{ const t=document.getElementById('tab-sammelalben'); if(t && t.classList.contains('active') && typeof renderSa2Launcher==='function') renderSa2Launcher(); }catch(e){}
         }
         function sa2PvClick(e){
             if(e.target.closest('[data-act="close"]')){ sa2PreviewClose(); return; }
