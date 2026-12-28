@@ -11345,16 +11345,16 @@
                 #sa2PvOv .sa2fav-cover .ttl{position:absolute;left:0;right:0;bottom:12%;text-align:center;font-family:var(--pserif,Georgia,serif);color:#eccd7f;font-size:1.1rem}
                 #sa2PvOv .sa2fav-cover .sub{position:absolute;left:0;right:0;bottom:7%;text-align:center;font-family:var(--pmono,monospace);font-size:.56rem;letter-spacing:.26em;text-transform:uppercase;color:rgba(201,162,74,.75)}
                 /* Lieblingsbilder als Buch: Ledereinband → Papierseite → gerahmte Prints */
-                #sa2PvOv .sa2galbook{border-radius:12px;padding:12px;background:radial-gradient(130% 120% at 25% 8%,#6d4e2c,#3a2817 48%,#22150a);box-shadow:0 26px 60px rgba(0,0,0,.6)}
+                #sa2PvOv .sa2galbook{max-width:720px;margin:0 auto;border-radius:12px;padding:12px;background:radial-gradient(130% 120% at 25% 8%,#6d4e2c,#3a2817 48%,#22150a);box-shadow:0 26px 60px rgba(0,0,0,.6)}
                 #sa2PvOv .sa2galpage{border-radius:4px;padding:18px 18px 22px;background:radial-gradient(70% 55% at 20% 12%,rgba(150,118,66,.08),transparent 55%),linear-gradient(#f4ecd6,#ece0c4);box-shadow:0 4px 14px rgba(0,0,0,.45)}
                 #sa2PvOv .sa2galhdr{border-bottom:2px solid rgba(96,72,38,.4);padding-bottom:10px;margin-bottom:16px}
                 #sa2PvOv .sa2galhdr .t{font-family:'Playfair Display',Georgia,serif;font-size:1.4rem;color:#3a3327}
                 #sa2PvOv .sa2galhdr .s{font-family:var(--pmono,ui-monospace,monospace);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#8d7d5f;margin-top:3px}
-                #sa2PvOv .sa2gal-wall{column-width:140px;column-gap:12px}
-                #sa2PvOv .sa2gal-fr{break-inside:avoid;margin:0 0 12px;background:#fff;padding:6px 6px 11px;border-radius:2px;box-shadow:0 5px 14px rgba(0,0,0,.33);transform:rotate(-1.1deg)}
-                #sa2PvOv .sa2gal-fr:nth-child(even){transform:rotate(1.3deg)}
+                #sa2PvOv .sa2gal-wall{column-width:165px;column-gap:14px}
+                #sa2PvOv .sa2gal-fr{break-inside:avoid;margin:0 0 14px;background:#fff;padding:7px 7px 12px;border-radius:2px;box-shadow:0 5px 14px rgba(0,0,0,.33);transform:rotate(-1.1deg)}
+                #sa2PvOv .sa2gal-fr:nth-child(3n){transform:rotate(1.4deg)}
+                #sa2PvOv .sa2gal-fr:nth-child(3n+2){transform:rotate(.3deg)}
                 #sa2PvOv .sa2gal-fr img{width:100%;height:auto;object-fit:contain;display:block;border-radius:1px}
-                #sa2PvOv .sa2gal-fr.hero{column-span:all;transform:none;margin-bottom:14px}
                 #sa2PvOv .sa2gal-nav{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:14px}
                 #sa2PvOv .sa2gal-nav button{width:40px;height:40px;border-radius:50%;border:1px solid #4a3420;background:linear-gradient(160deg,#6d4e2c,#22150a);color:#eccd7f;font-size:1.1rem;cursor:pointer}
                 #sa2PvOv .sa2gal-nav button:disabled{opacity:.3}
@@ -11579,10 +11579,10 @@
             const head='<div class="sa2pv-top"><button class="sa2pv-x" data-act="close">‹</button><h2>⭐ Lieblingsbilder</h2><button class="sa2pv-x" data-act="close">✕</button></div>';
             const add='<button class="sa2cr-new" data-act="favadd">➕ Aus meinen Beobachtungen hinzufügen</button>';
             if(!favs.length){ ov.innerHTML=head+add+'<div class="sa2pv-empty" style="padding:50px 12px">Noch keine Lieblingsbilder.<br>Tippe „Hinzufügen" und wähle deine schönsten Fotos.</div>'; return; }
-            const per=7, pages=Math.max(1,Math.ceil(favs.length/per));
+            const per=9, pages=Math.max(1,Math.ceil(favs.length/per));
             if(sa2FavPage>=pages) sa2FavPage=pages-1; if(sa2FavPage<0) sa2FavPage=0;
             const pg=favs.slice(sa2FavPage*per,(sa2FavPage+1)*per);
-            const wall=pg.map((o,i)=>'<div class="sa2gal-fr'+(i===0?' hero':'')+'">'+(o.image?'<img loading="lazy" src="'+String(o.image).replace(/"/g,'')+'" alt="">':'')+'</div>').join('');
+            const wall=pg.map((o)=>'<div class="sa2gal-fr">'+(o.image?'<img loading="lazy" src="'+String(o.image).replace(/"/g,'')+'" alt="">':'')+'</div>').join('');
             let dots=''; for(let i=0;i<pages;i++) dots+='<i class="'+(i===sa2FavPage?'on':'')+'"></i>';
             const nav='<div class="sa2gal-nav"><button data-act="favprev" '+(sa2FavPage===0?'disabled':'')+'>‹</button><div class="sa2gal-dots">'+dots+'</div><span style="font-family:var(--pmono,monospace);font-size:10px;color:#8d7d5f">Seite '+(sa2FavPage+1)+'/'+pages+'</span><button data-act="favnext" '+(sa2FavPage>=pages-1?'disabled':'')+'>›</button></div>';
             // Buch-Optik: Ledereinband → Papierseite mit gerahmten Prints (wie die anderen Album-Bücher)
