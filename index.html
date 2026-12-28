@@ -3663,6 +3663,7 @@
         <button onclick="saJump('reise')">🧳 Reisen</button>
         <button onclick="saJump('monat')">📅 Monate</button>
         <button class="main" onclick="saJump('land')">🗺️ Länder-Hefte</button>
+        <button onclick="saJump('fav')">⭐ Favoriten</button>
       </div>
       <div class="sa-case"><div class="sa-case-inner">
         <div class="sa-shelf" id="saShelfReise">
@@ -3706,6 +3707,10 @@
           </div>
           <div class="sa-fav-actions" id="saFavActions" style="display:none"><button class="sa-newlist" onclick="saNewList()">➕ Neue Liste</button></div>
           <div class="sa-row" id="saLandRow"></div><div class="sa-board"></div>
+        </div>
+        <div class="sa-shelf" id="saShelfFav">
+          <div class="sa-shelf-lbl"><span class="e">⭐</span><span class="t">Lieblingsbilder</span><span class="n" id="saFavN"></span></div>
+          <div class="sa-row" id="saFavRow"></div><div class="sa-board"></div>
         </div>
       </div></div>
     </div>
@@ -10202,7 +10207,7 @@
         function saSetSort(v){ saSort = v; saRenderGrid(); }
         function saToggleView(){ saLandView = (saLandView === 'cover') ? 'spine' : 'cover'; const b = document.getElementById('saViewToggle'); if (b){ b.classList.toggle('on', saLandView==='cover'); b.textContent = (saLandView==='cover') ? '📚 Als Buchrücken' : '📖 Sammelalben ausbreiten'; } saRenderGrid(); }
         // Schnellzugang: zu einer der drei Regal-Sektionen scrollen
-        function saJump(which){ const el = document.getElementById(which==='reise'?'saShelfReise':which==='monat'?'saShelfMonat':'saShelfLand'); if(el) el.scrollIntoView({behavior:'smooth', block:'start'}); }
+        function saJump(which){ const el = document.getElementById(which==='reise'?'saShelfReise':which==='monat'?'saShelfMonat':which==='fav'?'saShelfFav':'saShelfLand'); if(el) el.scrollIntoView({behavior:'smooth', block:'start'}); }
         function saSetStatus(v){ saStatus = v; saRenderGrid(); }
         function saSetType(v){ saType = v; saRenderGrid(); }
         function saGroupName(a){ return (typeof taxaConfig!=='undefined' && taxaConfig[a.group] && taxaConfig[a.group].name) || a.group || '—'; }
@@ -10228,7 +10233,7 @@
             saOwnedGlobalCache = null; saOwnImgCache = null; saOwnGroupCache = null;
             saRenderSyncStatus();
             if (!SA2_LIVE && !saSynced && typeof BACKEND_READY !== 'undefined' && BACKEND_READY) saSyncOnLoad();   // alten Kuratiert/Listen-Sync im Cutover aus
-            saRenderReiseShelf(); saRenderMonatShelf();
+            saRenderReiseShelf(); saRenderMonatShelf(); saRenderFavShelf();
             saRenderScopeBar(); saApplyScopeUI();
             const mine = saMyCountries();
             saRenderChips(mine); saRenderGroupChips(); saRenderGrid();
@@ -10324,6 +10329,18 @@
                 return `<div class="sa-sp" style="width:38px;background:linear-gradient(90deg,#c3b07a,#a8945e 45%,#c3b07a);color:#3a2f12" title="${lbl}" onclick="(typeof openSammelbuch==='function')&&openSammelbuch('${ym}')"><div class="e">📅</div><div class="ttl">${lbl}</div></div>`;
             }).join('') || `<div class="sa-empty">Noch keine Monate.</div>`;
         }
+        // 4. Regal: Lieblingsbilder (als Buchrücken; tippen öffnet das Galerie-Buch)
+        function saRenderFavShelf(){
+            const row = document.getElementById('saFavRow'); if(!row) return;
+            const favs = (typeof sa2FavLoad === 'function') ? sa2FavLoad() : [];
+            const n = favs.length;
+            const nEl = document.getElementById('saFavN'); if(nEl) nEl.textContent = n + (n===1 ? ' Bild' : ' Bilder');
+            const cover = (favs.map(id => (typeof sa2ObsById==='function') ? sa2ObsById(id) : null).filter(Boolean).find(o => o.image) || {}).image || '';
+            const med = cover ? `<img class="med" src="${String(cover).replace(/"/g,'')}" alt="">` : `<div class="e">⭐</div>`;
+            row.innerHTML = `<div class="sa-sp" style="width:54px;background:linear-gradient(90deg,#20232a,#171a20 45%,#20232a);color:#e7e3d8;box-shadow:inset 0 0 0 1px rgba(201,162,74,.4),0 8px 16px rgba(0,0,0,.5)" title="Lieblingsbilder" onclick="sa2FavOpenStandalone()">${med}<div class="ttl">Lieblingsbilder</div><div class="ct">${n}</div></div>`;
+        }
+        // Lieblingsbilder-Galerie direkt öffnen (vom Haupt-Regal aus; nutzt das sa2-Overlay)
+        function sa2FavOpenStandalone(){ try{ if(typeof sa2PreviewOpen==='function') sa2PreviewOpen(); }catch(e){} try{ sa2FavPage=0; sa2FavOpen(); }catch(e){} }
         // ===== Backup / Wiederherstellung (geräteübergreifendes Sicherheitsnetz) =====
         const SA_BACKUP_SKIP = ['inat_observations_cache','inat_nerd_lineage','inat_rarity_counts','inat_places_cache','inat_sa_chk','inat_friend_summary','inat_iucn','inat_sa_cached_all','inat_sa_sync_ts','inat_nerd_kingtotal','inat_landcounter'];
         function saExportBackup(){
@@ -11193,6 +11210,31 @@
                 .sa2pv-chip{flex:0 0 auto;font:inherit;font-weight:600;font-size:.86rem;color:#a9c9ae;background:#17251a;border:1px solid rgba(155,204,95,.18);border-radius:999px;padding:8px 14px;cursor:pointer;white-space:nowrap}
                 .sa2pv-chip.on{background:linear-gradient(135deg,#9bcc5f,#4a7c42);color:#10231a;border-color:transparent}
                 .sa2pv-empty{color:#7f9a84;text-align:center;padding:40px 10px;font-style:italic}
+                /* Vorschläge – Tinder-Deck */
+                #sa2PvOv .sa2sug-ph{margin:2px 0 12px}
+                #sa2PvOv .sa2sug-sel{width:100%;box-sizing:border-box;font:inherit;font-weight:700;background:#17251a;border:1px solid rgba(155,204,95,.25);border-radius:10px;padding:11px 12px;color:#eaf3ec}
+                #sa2PvOv .sa2sug-tabs{display:flex;gap:8px;margin:0 0 16px}
+                #sa2PvOv .sa2sug-tab{flex:1;font:inherit;font-weight:700;font-size:.82rem;padding:9px;border-radius:10px;cursor:pointer;border:1px solid rgba(155,204,95,.25);background:#17251a;color:#9bcc5f}
+                #sa2PvOv .sa2sug-tab.on{background:linear-gradient(135deg,#e9c65a,#c9922f);color:#2a2008;border-color:transparent}
+                #sa2PvOv .sa2sug-deck{position:relative;max-width:360px;margin:0 auto;height:min(60vh,430px)}
+                #sa2PvOv .sa2sug-card{position:absolute;inset:0;border-radius:18px;overflow:hidden;background:#11131a;box-shadow:0 20px 50px rgba(0,0,0,.6);cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none;border:1px solid rgba(201,162,74,.3)}
+                #sa2PvOv .sa2sug-card:active{cursor:grabbing}
+                #sa2PvOv .sa2sug-card.behind{transform:scale(.94) translateY(12px);filter:brightness(.55);box-shadow:0 10px 30px rgba(0,0,0,.5);pointer-events:none}
+                #sa2PvOv .sa2sug-card>img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+                #sa2PvOv .sa2sug-noimg{width:100%;height:100%;display:grid;place-items:center;font-size:90px;background:linear-gradient(160deg,#1f3326,#101812)}
+                #sa2PvOv .sa2sug-cmeta{position:absolute;left:0;right:0;bottom:0;padding:38px 16px 16px;background:linear-gradient(transparent,rgba(0,0,0,.84));pointer-events:none}
+                #sa2PvOv .sa2sug-cmeta .t{font-family:'Playfair Display',Georgia,serif;font-size:1.55rem;color:#fff;line-height:1.1}
+                #sa2PvOv .sa2sug-cmeta .s{font-size:.92rem;color:#d8e6cf;margin-top:4px}
+                #sa2PvOv .sa2sug-hint{position:absolute;top:18px;z-index:3;font-weight:900;font-size:1.25rem;letter-spacing:.04em;padding:6px 13px;border-radius:10px;opacity:0;pointer-events:none}
+                #sa2PvOv .sa2sug-hint.l{left:16px;transform:rotate(-14deg);color:#13260f;background:#9bcc5f;border:3px solid #13260f}
+                #sa2PvOv .sa2sug-hint.r{right:16px;transform:rotate(14deg);color:#fff;background:#db3543;border:3px solid #fff}
+                #sa2PvOv .sa2sug-btns{display:flex;align-items:center;justify-content:center;gap:24px;margin-top:20px}
+                #sa2PvOv .sa2sug-x{width:62px;height:62px;border-radius:50%;border:none;font-size:1.6rem;font-weight:800;cursor:pointer;box-shadow:0 8px 20px rgba(0,0,0,.45);line-height:1}
+                #sa2PvOv .sa2sug-x.ok{background:linear-gradient(135deg,#9bcc5f,#4a7c42);color:#10231a}
+                #sa2PvOv .sa2sug-x.no{background:linear-gradient(135deg,#e8505b,#b02a34);color:#fff}
+                #sa2PvOv .sa2sug-count{font-family:var(--pmono,monospace);font-size:.92rem;color:#8d9a86;min-width:58px;text-align:center}
+                #sa2PvOv .sa2sug-hintrow{text-align:center;font-size:.8rem;color:#7f9a84;margin-top:14px}
+                #sa2PvOv .sa2sug-rejrow{display:flex;align-items:center;gap:10px;background:#15241a;border:1px solid rgba(155,204,95,.14);border-radius:10px;padding:9px 12px;margin-bottom:7px}
                 /* Cover-Album-Optik (re-scoped aus #tab-sammelalben) */
                 #sa2PvOv .sa-row.sa-spread{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:16px;align-items:stretch;padding:8px 2px}
                 #sa2PvOv .sa-album{position:relative;cursor:pointer;border-radius:5px 12px 12px 5px;padding:16px 15px 14px 23px;min-height:300px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 14px 34px rgba(0,0,0,.5);transition:transform .17s}
@@ -11339,16 +11381,12 @@
             let albums=sa2LoadAlbums();
             if(sa2PvPlace!=='__all__') albums=albums.filter(a=>(a.place||'Weltweit')===sa2PvPlace);
             const toggle='<button class="sa2pv-toggle" data-act="toggle">'+(sa2PvView==='spine'?'📖 Alben ausbreiten':'📚 Als Buchrücken')+'</button>';
-            const sa2lbl=(t)=>'<div style="font-family:var(--pserif,Georgia,serif);color:#9bcc5f;font-size:.95rem;margin:2px 2px 8px;display:flex;align-items:center;gap:7px">'+t+'</div>';
             ov.innerHTML='<div class="sa2pv-top"><h2>📚 Sammelhefte <span style="font-size:.7rem;color:#7f9a84;font-weight:400">Vorschau</span></h2><button class="sa2pv-x" data-act="close">✕</button></div>'
               +'<div class="sa2pv-filter">'+chips+'</div>'+toggle
               +'<div style="display:flex;gap:8px">'
                 +'<button class="sa2cr-new" data-act="new" style="margin-bottom:10px">➕ Neues Album</button>'
                 +'<button class="sa2cr-new" data-act="suggest" style="margin-bottom:10px;background:linear-gradient(135deg,#e9c65a,#c9922f);color:#2a2008">💡 Vorschläge'+((typeof sa2SuggestBadge==='function')?sa2SuggestBadge():'')+'</button>'
               +'</div>'
-              +sa2lbl('⭐ Lieblingsbilder')
-              +'<div class="sa-row '+(sa2PvView==='cover'?'sa-spread':'')+'" style="margin-bottom:16px">'+sa2FavShelfHtml()+'</div>'
-              +sa2lbl('📚 Deine Alben')
               +'<div class="sa-row '+(sa2PvView==='cover'?'sa-spread':'')+'" id="sa2PvGrid">'+(albums.length?'<div class="sa2pv-empty" style="align-self:center">lädt …</div>':'<div class="sa2pv-empty" style="align-self:center">Noch keine Sammelhefte-Alben – „➕ Neues Album".</div>')+'</div>';
             if(!albums.length) return;
             const models=await Promise.all(albums.map(async a=>{
@@ -11462,7 +11500,7 @@
         // ---- Lieblingsbilder (freie Handauswahl von Foto-Beobachtungen) ----
         const SA2_FAV_KEY='inat_sa2_favs_v1';
         function sa2FavLoad(){ try{ return JSON.parse(localStorage.getItem(SA2_FAV_KEY))||[]; }catch(e){ return []; } }
-        function sa2FavSave(ids){ try{ localStorage.setItem(SA2_FAV_KEY, JSON.stringify(ids||[])); }catch(e){} sa2SetTs(sa2Now()); sa2SchedulePush(); }
+        function sa2FavSave(ids){ try{ localStorage.setItem(SA2_FAV_KEY, JSON.stringify(ids||[])); }catch(e){} sa2SetTs(sa2Now()); sa2SchedulePush(); try{ if(typeof saRenderFavShelf==='function') saRenderFavShelf(); }catch(e){} }
         function sa2FavToggle(obsId){ obsId=+obsId; let f=sa2FavLoad(); f = f.includes(obsId) ? f.filter(x=>x!==obsId) : f.concat(obsId); sa2FavSave(f); return f; }
         function sa2ObsById(id){ id=+id; return (allObservations||[]).find(o=>+o.id===id); }
         // CUTOVER: einmaliger frischer Start – altes Modell (kuratiert/Listen/abgelehnt) UND sa2-Testalben/-Favoriten leeren.
@@ -11514,17 +11552,18 @@
             }).join('');
             ov.innerHTML=head+'<div class="sa2d-sub" style="color:#8fae95;font-weight:400">Tippe Bilder an (⭐ = schon gesammelt). Neueste zuerst.</div><div class="sa2d-grid">'+grid+'</div>';
         }
-        // ============ sa2 Vorschläge (annehmen/ablehnen; abgelehnte bleiben im eigenen Tab sichtbar) ============
+        // ============ sa2 Vorschläge – Tinder-Deck (links=anlegen, rechts=ablehnen) + Ort-Dropdown ============
         const SA2_REJ_KEY='inat_sa2_rejected_v1';
-        let sa2Rejected=null, sa2SugTab='neu', sa2SugToken=0;
+        let sa2Rejected=null, sa2SugTab='neu', sa2SugToken=0, sa2SugPlace='Weltweit', sa2SugDeck=[], sa2SugIdx=0;
         function sa2LoadRejected(){ if(sa2Rejected) return sa2Rejected; try{ sa2Rejected=JSON.parse(localStorage.getItem(SA2_REJ_KEY))||[]; }catch(e){ sa2Rejected=[]; } return sa2Rejected; }
         function sa2SaveRejected(){ try{ localStorage.setItem(SA2_REJ_KEY, JSON.stringify(sa2Rejected||[])); }catch(e){} try{ sa2SetTs(sa2Now()); sa2SchedulePush(); }catch(e){} }
         function sa2IsRejected(place,id){ return sa2LoadRejected().some(r=>r.place===place && String(r.id)===String(id)); }
-        function sa2Reject(place,c){ if(!sa2IsRejected(place,c.id)) sa2LoadRejected().push({place,id:c.id,name:c.name,group:c.group,rank:c.rank,count:c.count}); sa2SaveRejected(); }
+        function sa2Reject(place,c){ if(!sa2IsRejected(place,c.id)) sa2LoadRejected().push({place,id:c.id,name:c.name,group:c.group,rank:c.rank,count:c.count,img:c.img||''}); sa2SaveRejected(); }
         function sa2Unreject(place,id){ sa2Rejected=sa2LoadRejected().filter(r=>!(r.place===place && String(r.id)===String(id))); sa2SaveRejected(); }
-        // Ziel-Ort für Vorschläge = aktiver Filter der Vorschau (Alle → Weltweit)
-        function sa2SuggestPlace(){ return (sa2PvPlace==='__all__' || !sa2PvPlace) ? 'Weltweit' : sa2PvPlace; }
-        // Kandidaten: Familien/Ordnungen, in denen du am Ort ≥2 Arten hast, die noch kein Album sind.
+        // Ort-Liste fürs Dropdown (Weltweit + deine Länder)
+        function sa2SugPlaceOpts(){ const cs=(typeof saMyCountries==='function')?saMyCountries():[]; return [{name:'Weltweit',id:'world',badge:'🌍'}].concat(cs.map(c=>({name:c.name,id:c.id,badge:((typeof saFlagOf==='function'&&saFlagOf(c.name))||'📍')}))); }
+        function sa2SugPlaceId(place){ if(place==='Weltweit') return 'world'; const c=((typeof saMyCountries==='function'&&saMyCountries())||[]).find(x=>x.name===place); return c?c.id:null; }
+        // Kandidaten: Familien/Ordnungen, in denen du am Ort ≥2 Arten hast, die noch kein Album sind. Inkl. Beispielbild (deine Aufnahme).
         function sa2BuildSuggestions(place){
             const isWorld=(place==='Weltweit'||place==null);
             const fam={};
@@ -11534,19 +11573,20 @@
                 if(!isWorld && o.country!==place) continue;
                 const lin=(typeof nerdLineage!=='undefined')?nerdLineage[o.taxonId]:null; if(!lin) continue;
                 const f=lin.find(s=>s.rank==='family')||lin.find(s=>s.rank==='order'); if(!f) continue;
-                const e=fam[f.id]||(fam[f.id]={id:f.id,name:f.de||f.name,rank:f.rank,group:o.taxon,sp:new Set()});
-                e.sp.add(o.taxonId);
+                const e=fam[f.id]||(fam[f.id]={id:f.id,name:f.de||f.name,rank:f.rank,group:o.taxon,sp:new Set(),img:''});
+                e.sp.add(o.taxonId); if(!e.img && o.image) e.img=o.image;
             }
             const existing=new Set(sa2LoadAlbums().filter(a=>(a.place||'Weltweit')===place && a.rule&&a.rule.type==='taxon').map(a=>String(a.rule.taxonId)));
-            return Object.values(fam).map(e=>({id:e.id,name:e.name,rank:e.rank,group:e.group,count:e.sp.size}))
+            return Object.values(fam).map(e=>({id:e.id,name:e.name,rank:e.rank,group:e.group,count:e.sp.size,img:e.img}))
                 .filter(e=>e.count>=2 && !existing.has(String(e.id)))
                 .sort((a,b)=>b.count-a.count);
         }
         // Badge-Zahl (offene Vorschläge am aktiven Ort) für den „💡 Vorschläge"-Button
-        function sa2SuggestBadge(){ try{ const p=sa2SuggestPlace(); const n=sa2BuildSuggestions(p).filter(c=>!sa2IsRejected(p,c.id)).length; return n?' <span style="background:#2a2008;color:#ffe9a8;border-radius:999px;padding:0 6px;font-size:.72rem">'+n+'</span>':''; }catch(e){ return ''; } }
+        function sa2SuggestBadge(){ try{ const p=sa2SugPlace; const n=sa2BuildSuggestions(p).filter(c=>!sa2IsRejected(p,c.id)).length; return n?' <span style="background:#2a2008;color:#ffe9a8;border-radius:999px;padding:0 6px;font-size:.72rem">'+n+'</span>':''; }catch(e){ return ''; } }
+        function sa2SugBuildDeck(){ sa2SugDeck=sa2BuildSuggestions(sa2SugPlace).filter(c=>!sa2IsRejected(sa2SugPlace,c.id)); if(sa2SugIdx>=sa2SugDeck.length) sa2SugIdx=0; }
         async function sa2SuggestOpen(){
             const ov=document.getElementById('sa2PvOv'); if(!ov) return;
-            const my=++sa2SugToken;
+            const my=++sa2SugToken; sa2SugIdx=0;
             sa2SuggestRender(true);
             try{
                 const owned=(typeof saOwnedGlobal==='function')?[...saOwnedGlobal()]:[];
@@ -11556,60 +11596,79 @@
                 }
             }catch(e){}
             if(my!==sa2SugToken) return;   // Nutzer hat inzwischen weggewechselt
-            sa2SuggestRender(false);
+            sa2SugBuildDeck(); sa2SuggestRender(false);
         }
-        function sa2SugRow(c,isRej){
+        function sa2SugSetPlace(name){ sa2SugPlace=name||'Weltweit'; sa2SugIdx=0; sa2SugBuildDeck(); sa2SuggestRender(false); }
+        function sa2SugCardHtml(c, behind){
             const emo=(typeof saGemoji==='function')?saGemoji(c.group):'🌳';
             const rk=(typeof sa2RankDe==='function')?sa2RankDe(c.rank):(c.rank||'');
-            const btn='font:inherit;font-weight:700;font-size:.78rem;border-radius:9px;padding:7px 11px;cursor:pointer;border:none;white-space:nowrap';
-            const acts=isRej
-              ? '<button style="'+btn+';background:linear-gradient(135deg,#9bcc5f,#4a7c42);color:#10231a" data-sugaccept="'+c.id+'">Doch anlegen</button>'
-              : '<button style="'+btn+';background:linear-gradient(135deg,#9bcc5f,#4a7c42);color:#10231a" data-sugaccept="'+c.id+'">＋ Anlegen</button>'
-                +'<button style="'+btn+';background:rgba(219,53,67,.16);color:#ffd9d2;border:1px solid rgba(219,53,67,.4)" data-sugreject="'+c.id+'">Ablehnen</button>';
-            return '<div class="sa2cr-fam" style="cursor:default;gap:8px"><span class="dot">'+emo+'</span>'
-                +'<span class="nm">'+escapeHtml(c.name)+'<span style="font-weight:400;color:#7f9a84;font-size:.72rem"> · '+escapeHtml(rk)+'</span></span>'
-                +(c.count!=null?'<span class="ct">'+c.count+' Arten</span>':'')
-                +'<span style="display:flex;gap:6px;flex:none">'+acts+'</span></div>';
+            const inner = behind ? '' :
+                  '<div class="sa2sug-hint l" id="sa2SugHintL">✓ ANLEGEN</div><div class="sa2sug-hint r" id="sa2SugHintR">✕ ABLEHNEN</div>'
+                + (c.img?'<img src="'+String(c.img).replace(/"/g,'')+'" alt="">':'<div class="sa2sug-noimg">'+emo+'</div>')
+                + '<div class="sa2sug-cmeta"><div class="t">'+escapeHtml(c.name)+'</div><div class="s">'+emo+' '+escapeHtml(rk)+' · '+c.count+' deiner Arten</div></div>';
+            return '<div class="sa2sug-card'+(behind?' behind':'')+'"'+(behind?'':' id="sa2SugCard"')+'>'+inner+'</div>';
         }
         function sa2SuggestRender(loading){
             const ov=document.getElementById('sa2PvOv'); if(!ov) return;
-            const place=sa2SuggestPlace();
-            const flag=(place==='Weltweit')?'🌍':((typeof saFlagOf==='function'&&saFlagOf(place))||'📍');
-            const all=loading?[]:sa2BuildSuggestions(place);
-            const open=all.filter(c=>!sa2IsRejected(place,c.id));
+            const place=sa2SugPlace;
             const rej=sa2LoadRejected().filter(r=>r.place===place);
             const head='<div class="sa2pv-top"><button class="sa2pv-x" data-act="back">‹</button><h2>💡 Vorschläge</h2><button class="sa2pv-x" data-act="close">✕</button></div>';
-            const sub='<div class="sa2cr-lbl" style="margin-top:2px">Ort: '+flag+' '+escapeHtml(place)+' · Gruppen mit ≥2 deiner Arten</div>';
-            const tbtn='flex:1;font:inherit;font-weight:700;font-size:.82rem;padding:9px;border-radius:10px;cursor:pointer;border:1px solid rgba(155,204,95,.25)';
-            const tabs='<div style="display:flex;gap:8px;margin:2px 0 12px">'
-              +'<button style="'+tbtn+';background:'+(sa2SugTab==='neu'?'linear-gradient(135deg,#e9c65a,#c9922f);color:#2a2008':'#17251a;color:#9bcc5f')+'" data-sugtab="neu">✨ Vorschläge'+(open.length?' ('+open.length+')':'')+'</button>'
-              +'<button style="'+tbtn+';background:'+(sa2SugTab==='abgelehnt'?'linear-gradient(135deg,#e9c65a,#c9922f);color:#2a2008':'#17251a;color:#9bcc5f')+'" data-sugtab="abgelehnt">🚫 Abgelehnt'+(rej.length?' ('+rej.length+')':'')+'</button>'
+            const opts=sa2SugPlaceOpts().map(p=>'<option value="'+escapeHtml(p.name)+'" '+(place===p.name?'selected':'')+'>'+p.badge+' '+escapeHtml(p.name)+'</option>').join('');
+            const picker='<div class="sa2sug-ph"><select class="sa2sug-sel" onchange="sa2SugSetPlace(this.value)">'+opts+'</select></div>';
+            const openN=loading?0:sa2SugDeck.length;
+            const tabs='<div class="sa2sug-tabs">'
+              +'<button class="sa2sug-tab'+(sa2SugTab==='neu'?' on':'')+'" data-sugtab="neu">✨ Vorschläge'+(openN?' ('+openN+')':'')+'</button>'
+              +'<button class="sa2sug-tab'+(sa2SugTab==='abgelehnt'?' on':'')+'" data-sugtab="abgelehnt">🚫 Abgelehnt'+(rej.length?' ('+rej.length+')':'')+'</button>'
               +'</div>';
             let body;
-            if(loading){ body='<div class="sa2pv-empty" style="padding:34px 12px">⏳ Vorschläge werden ermittelt … <span id="sa2SugProg"></span></div>'; }
+            if(loading){ body='<div class="sa2pv-empty" style="padding:40px 12px">⏳ Vorschläge werden ermittelt … <span id="sa2SugProg"></span></div>'; }
             else if(sa2SugTab==='neu'){
-                body=open.length ? open.map(c=>sa2SugRow(c,false)).join('')
-                    : '<div class="sa2pv-empty" style="padding:30px 12px">Keine neuen Vorschläge für '+escapeHtml(place)+'.<br><span style="font-size:.82rem">Alles angelegt oder abgelehnt. Über die Ort-Filter oben wechselst du den Ort.</span></div>';
+                if(sa2SugIdx>=sa2SugDeck.length) sa2SugIdx=Math.max(0,sa2SugDeck.length-1);
+                const c=sa2SugDeck[sa2SugIdx];
+                if(!c){ body='<div class="sa2pv-empty" style="padding:40px 12px">Keine offenen Vorschläge für '+escapeHtml(place)+'.<br><span style="font-size:.82rem">Oben den Ort wechseln oder im Tab „Abgelehnt" nachsehen.</span></div>'; }
+                else {
+                    const nextC=sa2SugDeck[sa2SugIdx+1];
+                    body='<div class="sa2sug-deck">'+(nextC?sa2SugCardHtml(nextC,true):'')+sa2SugCardHtml(c,false)+'</div>'
+                        +'<div class="sa2sug-btns"><button class="sa2sug-x ok" data-sugswipe="accept" title="Anlegen">✓</button><span class="sa2sug-count">'+(sa2SugIdx+1)+' / '+sa2SugDeck.length+'</span><button class="sa2sug-x no" data-sugswipe="reject" title="Ablehnen">✕</button></div>'
+                        +'<div class="sa2sug-hintrow">← links = anlegen · rechts = ablehnen → (auch wischbar)</div>';
+                }
             } else {
-                body=rej.length ? rej.map(c=>sa2SugRow(c,true)).join('')
-                    : '<div class="sa2pv-empty" style="padding:30px 12px">Nichts abgelehnt.</div>';
+                body = rej.length ? ('<div class="sa2cr-list" style="margin-top:4px">'+rej.map(c=>
+                        '<div class="sa2sug-rejrow">'+(c.img?'<img src="'+String(c.img).replace(/"/g,'')+'" style="width:38px;height:38px;border-radius:7px;object-fit:cover;flex:none" alt="">':'<span style="font-size:1.4rem;flex:none">'+((typeof saGemoji==='function')?saGemoji(c.group):'🌳')+'</span>')
+                        +'<span style="flex:1;min-width:0;font-weight:700">'+escapeHtml(c.name)+'<span style="font-weight:400;color:#7f9a84;font-size:.75rem"> · '+(c.count!=null?c.count+' Arten':'')+'</span></span>'
+                        +'<button style="font:inherit;font-weight:700;font-size:.78rem;border-radius:9px;padding:7px 11px;cursor:pointer;border:none;background:linear-gradient(135deg,#9bcc5f,#4a7c42);color:#10231a;flex:none" data-sugaccept="'+c.id+'">Doch anlegen</button></div>'
+                    ).join('')+'</div>')
+                    : '<div class="sa2pv-empty" style="padding:30px 12px">Nichts abgelehnt für '+escapeHtml(place)+'.</div>';
             }
-            ov.innerHTML=head+sub+tabs+'<div class="sa2cr-list">'+body+'</div>';
+            ov.innerHTML=head+picker+tabs+body;
+            if(!loading && sa2SugTab==='neu'){ const card=document.getElementById('sa2SugCard'); if(card) sa2SugAttachSwipe(card); }
         }
-        function sa2SugAccept(id){
-            const place=sa2SuggestPlace();
-            let c=sa2BuildSuggestions(place).find(x=>String(x.id)===String(id)) || sa2LoadRejected().find(r=>r.place===place && String(r.id)===String(id));
+        function sa2SugSwipe(dir){
+            const c=sa2SugDeck[sa2SugIdx]; if(!c) return;
+            if(dir==='accept'){ try{ sa2CreateTaxonAlbum(sa2SugPlace, sa2SugPlaceId(sa2SugPlace), c.id, c.name, c.rank); }catch(e){} sa2Unreject(sa2SugPlace,c.id); if(typeof saMgrToast==='function') saMgrToast('✓ „'+c.name+'" angelegt'); }
+            else { sa2Reject(sa2SugPlace, c); }
+            sa2SugDeck.splice(sa2SugIdx,1);
+            if(sa2SugIdx>=sa2SugDeck.length) sa2SugIdx=Math.max(0,sa2SugDeck.length-1);
+            sa2SuggestRender(false);
+        }
+        function sa2SugAttachSwipe(card){
+            let sx=0,dx=0,drag=false,pid=null;
+            const hL=()=>document.getElementById('sa2SugHintL'), hR=()=>document.getElementById('sa2SugHintR');
+            card.onpointerdown=(e)=>{ drag=true; pid=e.pointerId; sx=e.clientX; try{card.setPointerCapture(pid);}catch(_){ } card.style.transition='none'; };
+            card.onpointermove=(e)=>{ if(!drag) return; dx=e.clientX-sx; card.style.transform='translateX('+dx+'px) rotate('+(dx/24)+'deg)'; card.style.opacity=String(Math.max(.45,1-Math.abs(dx)/420)); const l=hL(),r=hR(); if(l) l.style.opacity=dx<-26?String(Math.min(1,-dx/120)):'0'; if(r) r.style.opacity=dx>26?String(Math.min(1,dx/120)):'0'; };
+            const end=()=>{ if(!drag) return; drag=false; try{card.releasePointerCapture(pid);}catch(_){ } const th=92;
+                if(dx<-th){ card.style.transition='transform .28s,opacity .28s'; card.style.transform='translateX(-140%) rotate(-18deg)'; card.style.opacity='0'; setTimeout(()=>sa2SugSwipe('accept'),170); }
+                else if(dx>th){ card.style.transition='transform .28s,opacity .28s'; card.style.transform='translateX(140%) rotate(18deg)'; card.style.opacity='0'; setTimeout(()=>sa2SugSwipe('reject'),170); }
+                else { card.style.transition='transform .2s,opacity .2s'; card.style.transform=''; card.style.opacity='1'; const l=hL(),r=hR(); if(l)l.style.opacity='0'; if(r)r.style.opacity='0'; }
+                dx=0; };
+            card.onpointerup=end; card.onpointercancel=end;
+        }
+        function sa2SugAccept(id){   // aus dem „Abgelehnt"-Tab wieder anlegen
+            const place=sa2SugPlace;
+            let c=sa2LoadRejected().find(r=>r.place===place && String(r.id)===String(id)) || sa2BuildSuggestions(place).find(x=>String(x.id)===String(id));
             if(!c) return;
-            const placeId=(place==='Weltweit')?'world':(((typeof saMyCountries==='function'&&saMyCountries())||[]).find(x=>x.name===place)||{}).id||null;
-            try{ sa2CreateTaxonAlbum(place, placeId, c.id, c.name, c.rank); }catch(e){}
-            sa2Unreject(place, id);
-            sa2PvPlace=(place==='Weltweit')?'Weltweit':place;
-            sa2PreviewRender();
-        }
-        function sa2SugReject(id){
-            const place=sa2SuggestPlace();
-            const c=sa2BuildSuggestions(place).find(x=>String(x.id)===String(id)); if(!c) return;
-            sa2Reject(place, c); sa2SuggestRender(false);
+            try{ sa2CreateTaxonAlbum(place, sa2SugPlaceId(place), c.id, c.name, c.rank); }catch(e){}
+            sa2Unreject(place, id); sa2SugBuildDeck(); sa2SuggestRender(false);
         }
         // Anzeigename eines sa2-Albums (eigener Name überschreibt den Taxon-Namen)
         function sa2AlbumName(a){ return (a&&a.name) || (a&&a.rule&&a.rule.taxonName) || 'Album'; }
@@ -11656,9 +11715,9 @@
             const ft=e.target.closest('[data-favtoggle]'); if(ft){ sa2FavToggle(ft.getAttribute('data-favtoggle')); if(ft.getAttribute('data-inpicker')) sa2FavPicker(); else sa2FavOpen(); return; }
             if(e.target.closest('[data-act="new"]')){ sa2CreateOpen(); return; }
             if(e.target.closest('[data-act="suggest"]')){ sa2SugTab='neu'; sa2SuggestOpen(); return; }
-            const sgt=e.target.closest('[data-sugtab]'); if(sgt){ sa2SugTab=sgt.getAttribute('data-sugtab'); sa2SuggestRender(false); return; }
+            const sgt=e.target.closest('[data-sugtab]'); if(sgt){ sa2SugTab=sgt.getAttribute('data-sugtab'); if(sa2SugTab==='neu') sa2SugBuildDeck(); sa2SuggestRender(false); return; }
+            const sgs=e.target.closest('[data-sugswipe]'); if(sgs){ sa2SugSwipe(sgs.getAttribute('data-sugswipe')); return; }
             const sga=e.target.closest('[data-sugaccept]'); if(sga){ sa2SugAccept(sga.getAttribute('data-sugaccept')); return; }
-            const sgr=e.target.closest('[data-sugreject]'); if(sgr){ sa2SugReject(sgr.getAttribute('data-sugreject')); return; }
             const cp=e.target.closest('[data-crplace]'); if(cp){ sa2CrPickPlace(cp.getAttribute('data-crplace'), cp.getAttribute('data-crpid')); return; }
             const cf=e.target.closest('[data-crfam]'); if(cf){ if(!cf.disabled) sa2CrCreate(cf.getAttribute('data-crfam')); return; }
             if(e.target.closest('[data-act="back"]')){ sa2PreviewRender(); return; }
