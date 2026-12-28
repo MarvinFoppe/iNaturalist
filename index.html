@@ -11611,14 +11611,26 @@
         function sa2FPCard(o,favSet){ const on=favSet.has(+o.id);
             return '<div class="sa2d-card" style="'+(on?'outline:2px solid #e9c65a;outline-offset:-2px':'')+'" data-favtoggle="'+o.id+'" data-inpicker="1"><img loading="lazy" src="'+String(o.image).replace(/"/g,'')+'" alt=""><div class="nm">'+escapeHtml(o.name||'')+'</div>'+(on?'<span class="chk" style="background:#e9c65a;color:#2a2008">★</span>':'')+'</div>';
         }
+        const SA2_FP_SENTINEL='<div id="sa2FavSentinel" onclick="sa2FavPickMore()" style="grid-column:1/-1;text-align:center;color:#9bcc5f;padding:16px;font-size:.9rem;cursor:pointer">▾ weitere laden …</div>';
         function sa2FavPickFillGrid(){
             const g=document.getElementById('sa2FavGrid'); if(!g) return;
             const favSet=new Set(sa2FavLoad());
             const list=sa2FavPickList();
             const shown=Math.min(sa2FP.shown, list.length);
-            const more = shown<list.length ? '<div id="sa2FavSentinel" style="grid-column:1/-1;text-align:center;color:#7f9a84;padding:14px;font-size:.85rem">▾ weitere laden …</div>' : '';
-            g.innerHTML = list.slice(0,shown).map(o=>sa2FPCard(o,favSet)).join('') + more;
+            g.innerHTML = list.slice(0,shown).map(o=>sa2FPCard(o,favSet)).join('') + (shown<list.length ? SA2_FP_SENTINEL : '');
             const cEl=document.getElementById('sa2FavCount'); if(cEl) cEl.textContent=list.length+' Treffer';
+            sa2FPAutoFill();
+        }
+        // Nachladen, bis der Viewport scrollbar ist (sonst feuert der Scroll-Handler auf breiten Screens nie)
+        function sa2FPAutoFill(){
+            const ov=document.getElementById('sa2PvOv'); if(!ov) return;
+            let guard=0;
+            while(guard++<60){
+                const list=sa2FavPickList();
+                if(sa2FP.shown>=list.length) break;
+                if(ov.scrollHeight > ov.clientHeight+80) break;   // genug zum Scrollen vorhanden
+                sa2FavPickMore();
+            }
         }
         function sa2FavPickMore(){
             const g=document.getElementById('sa2FavGrid'); if(!g) return;
