@@ -9183,6 +9183,99 @@
         }
 
         // Visuelle Serie: Karte kommt als Rückseite, dreht sich beim Tippen um, dann weiter/schließen
+        // ============ Belohnungs-Jubel beim Einordnen – 3 Stufen (add/album/full) ============
+        let sa2RwRaf=0;
+        function sa2RwEnsure(){
+            if(!document.getElementById('sa2RwFxStyle')){
+                const st=document.createElement('style'); st.id='sa2RwFxStyle';
+                st.textContent=`
+                #sa2RwFx{position:absolute;inset:0;z-index:40;pointer-events:none;overflow:hidden}
+                #sa2RwFx #sa2RwCv{position:absolute;inset:0;width:100%;height:100%}
+                #sa2RwFx #sa2RwFlash{position:absolute;inset:0;background:radial-gradient(circle at 50% 44%,#fff,transparent 60%);opacity:0}
+                #sa2RwFx #sa2RwRays{position:absolute;top:44%;left:50%;width:1100px;height:1100px;opacity:0;transform:translate(-50%,-50%) scale(.2);
+                    background:repeating-conic-gradient(from 0deg at 50% 50%,rgba(240,207,99,.2) 0 9deg,transparent 9deg 18deg);
+                    -webkit-mask:radial-gradient(circle,transparent 110px,#000 120px);mask:radial-gradient(circle,transparent 110px,#000 120px)}
+                #sa2RwFx #sa2RwBanner{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%) scale(.4) rotate(-4deg);opacity:0;white-space:nowrap;
+                    font-family:'Playfair Display',Georgia,serif;font-weight:800;font-size:30px;letter-spacing:.02em;padding:12px 26px;border-radius:14px;color:#2a1c02;
+                    background:linear-gradient(135deg,#f4df8f,#e0a52a);border:3px solid #fff3cf;box-shadow:0 14px 40px rgba(0,0,0,.55)}
+                #sa2RwFx #sa2RwBanner b{color:#8a5a00}
+                #sa2RwFx #sa2RwToast{position:absolute;left:50%;top:15%;transform:translate(-50%,-6px);opacity:0;
+                    font-family:ui-monospace,Menlo,monospace;font-weight:800;font-size:13px;letter-spacing:.14em;text-transform:uppercase;padding:8px 16px;border-radius:999px;color:#2a1c02;
+                    background:linear-gradient(135deg,#f4df8f,#d8a63a);box-shadow:0 8px 20px rgba(0,0,0,.45)}
+                @keyframes sa2RwRaysK{0%{opacity:0;transform:translate(-50%,-50%) scale(.2) rotate(0)}18%{opacity:1}100%{opacity:.85;transform:translate(-50%,-50%) scale(1) rotate(150deg)}}
+                @keyframes sa2RwBannerK{0%{opacity:0;transform:translate(-50%,-50%) scale(1.8) rotate(-4deg)}42%{opacity:1}58%{transform:translate(-50%,-50%) scale(.9) rotate(-4deg)}80%{opacity:1;transform:translate(-50%,-150%) scale(1) rotate(-4deg)}100%{opacity:0;transform:translate(-50%,-180%) scale(1) rotate(-4deg)}}
+                @keyframes sa2RwFlashK{0%{opacity:0}28%{opacity:.8}100%{opacity:0}}
+                @keyframes sa2RwToastK{0%{opacity:0;transform:translate(-50%,-6px) scale(.9)}15%{opacity:1;transform:translate(-50%,0) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-10px) scale(1)}}
+                .sa2rw-rays{animation:sa2RwRaysK 2.6s cubic-bezier(.1,.6,.2,1) forwards}
+                .sa2rw-banner{animation:sa2RwBannerK 2.4s cubic-bezier(.2,1.1,.3,1) forwards}
+                .sa2rw-flash{animation:sa2RwFlashK .6s ease-out forwards}
+                .sa2rw-toast{animation:sa2RwToastK 1.9s ease-out forwards}
+                @media (prefers-reduced-motion: reduce){ .sa2rw-rays,.sa2rw-banner,.sa2rw-flash,.sa2rw-toast{animation-duration:.01ms!important} }
+                `;
+                document.head.appendChild(st);
+            }
+            const ov=document.getElementById('rewardOverlay'); if(!ov) return null;
+            let fx=document.getElementById('sa2RwFx');
+            if(!fx){ fx=document.createElement('div'); fx.id='sa2RwFx';
+                fx.innerHTML='<canvas id="sa2RwCv"></canvas><div id="sa2RwRays"></div><div id="sa2RwFlash"></div><div id="sa2RwToast"></div><div id="sa2RwBanner"><b>★</b>&nbsp; ALBUM VOLL</div>';
+                ov.appendChild(fx); }
+            return fx;
+        }
+        function sa2RwClear(){
+            cancelAnimationFrame(sa2RwRaf);
+            const cv=document.getElementById('sa2RwCv'); if(cv){ const c=cv.getContext('2d'); if(c) c.clearRect(0,0,cv.width,cv.height); }
+            ['sa2RwRays','sa2RwFlash','sa2RwBanner','sa2RwToast'].forEach(id=>{ const e=document.getElementById(id); if(e) e.className=''; });
+        }
+        function sa2RwConfetti(n,palette,power){
+            const cv=document.getElementById('sa2RwCv'), ov=document.getElementById('rewardOverlay'); if(!cv||!ov) return;
+            const r=ov.getBoundingClientRect(), d=Math.min(2,devicePixelRatio||1);
+            cv.width=r.width*d; cv.height=r.height*d; const ctx=cv.getContext('2d'); ctx.setTransform(d,0,0,d,0,0);
+            const cx=r.width/2, cy=r.height*0.42, parts=[];
+            for(let i=0;i<n;i++){ const a=Math.random()*Math.PI*2, sp=(2+Math.random()*6)*power;
+                parts.push({x:cx,y:cy,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-3*power,g:.12+Math.random()*.1,s:4+Math.random()*6,rot:Math.random()*6.28,vr:(Math.random()-.5)*.4,col:palette[(Math.random()*palette.length)|0],life:1,shape:Math.random()<.5?0:1}); }
+            const start=performance.now(); let prev=start;
+            function frame(t){ const dt=Math.min(32,t-prev)/16.7; prev=t; ctx.clearRect(0,0,cv.width,cv.height); let alive=false;
+                for(const p of parts){ p.vy+=p.g*dt; p.x+=p.vx*dt; p.y+=p.vy*dt; p.rot+=p.vr*dt; p.vx*=0.99; if(t-start>900) p.life-=0.02*dt; if(p.life<=0||p.y>r.height+30) continue; alive=true;
+                    ctx.save(); ctx.globalAlpha=Math.max(0,p.life); ctx.translate(p.x,p.y); ctx.rotate(p.rot); ctx.fillStyle=p.col;
+                    if(p.shape) ctx.fillRect(-p.s/2,-p.s/2,p.s,p.s*0.5); else { ctx.beginPath(); ctx.arc(0,0,p.s*0.5,0,6.28); ctx.fill(); }
+                    ctx.restore(); }
+                if(alive) sa2RwRaf=requestAnimationFrame(frame); else ctx.clearRect(0,0,cv.width,cv.height);
+            }
+            sa2RwRaf=requestAnimationFrame(frame);
+        }
+        const SA2_RW_GOLD=['#f4df8f','#e8c35a','#c49a34','#fff3cf'], SA2_RW_GREEN=['#a9df6a','#79b84e','#3f7a38'];
+        // level: 'add' (klein) · 'album' (mittel) · 'full' (groß)
+        function sa2RewardFx(level){
+            const fx=sa2RwEnsure(); if(!fx) return;
+            sa2RwClear();
+            const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const rays=document.getElementById('sa2RwRays'), flash=document.getElementById('sa2RwFlash'),
+                  banner=document.getElementById('sa2RwBanner'), toast=document.getElementById('sa2RwToast');
+            void fx.offsetWidth;
+            try{ rwVibrate && rwVibrate(level==='full'?10:level==='album'?6:2); }catch(e){}
+            if(level==='full'){
+                rays.classList.add('sa2rw-rays');
+                setTimeout(()=>{ flash.classList.add('sa2rw-flash'); if(!reduce) sa2RwConfetti(150, SA2_RW_GOLD.concat(SA2_RW_GREEN), 1.3); }, 140);
+                setTimeout(()=>{ banner.classList.add('sa2rw-banner'); }, 260);
+                if(!reduce) setTimeout(()=>sa2RwConfetti(60, SA2_RW_GOLD, 1), 1200);
+            } else if(level==='album'){
+                toast.textContent='✦ Neues Album ✦'; toast.classList.add('sa2rw-toast');
+                if(!reduce) sa2RwConfetti(34, SA2_RW_GOLD, .9);
+            } else {
+                if(!reduce) sa2RwConfetti(12, SA2_RW_GREEN, .5);
+            }
+        }
+        // Ist das Album nach dem Einordnen komplett? (nur Sammel-Modus ≤600)
+        async function sa2RewardCheckFull(album){
+            try{ if(!album||!album.rule||album.rule.type!=='taxon') return false;
+                try{ saOwnedGlobalCache=null; }catch(e){}
+                const owned=(typeof saOwnedGlobal==='function')?saOwnedGlobal():new Set();
+                const chk=await saFetchChecklist(album.placeId, album.rule.taxonId);
+                if(!chk) return false; const rows=chk.rows||[]; const total=(typeof chk.total==='number')?chk.total:rows.length;
+                if(!(total>0 && total<=600)) return false;
+                return rows.length>0 && rows.filter(t=>owned.has(t.id)).length>=rows.length;
+            }catch(e){ return false; }
+        }
         function runRewardFlow(cards){
             return new Promise(resolve=>{
                 const overlay=document.getElementById('rewardOverlay');
@@ -9211,6 +9304,7 @@
                 function finishAlbum(){ busy=false; albumPhase=2; setHint(); }
 
                 function finish(){ if(done) return; done=true;
+                    try{ sa2RwClear(); }catch(e){}
                     overlay.classList.remove('active');
                     overlay.removeEventListener('click',onTap);
                     closeBtn.removeEventListener('click',onClose);
@@ -9239,7 +9333,7 @@
                     albumPhase = albumSt ? 1 : 0;   // nur wenn Familie bekannt → Album-Stufe
                     setHint();
                     setTimeout(()=>{ busy=false; },450); }
-                function advance(){ if(idx>=cards.length-1){ finish(); return; }
+                function advance(){ try{ sa2RwClear(); }catch(e){} if(idx>=cards.length-1){ finish(); return; }
                     busy=true; animEl.classList.add('out');
                     setTimeout(()=>{ idx++; render(); busy=false; },380); }
 
@@ -9264,7 +9358,7 @@
                     book.innerHTML = `<div class="rwab-head"><div class="rwab-t"><span>${emo}</span> ${rwEsc(famName)}</div><div class="rwab-s" id="rwabSub">${rwEsc(target.place)} · ${collected.length} ${collected.length===1?'Art':'Arten'}</div></div><div class="rwab-grid">${slots}</div>`;
                     const sub=document.getElementById('rwabSub'); if(sub) sub._base=collected.length;
                 }
-                function rwabFlyInto(target){ busy=true; awaitingChoice=false;
+                function rwabFlyInto(target, isNew){ busy=true; awaitingChoice=false;
                     floatEl.style.animation='none';   // Bob einfrieren, damit Start-/Zielpunkt des Flugs stabil sind
                     const book=ensureBook(); rwabBuildGrid(target); hintEl.textContent=''; book.classList.add('on');
                     requestAnimationFrame(()=>{ setTimeout(()=>{ try{
@@ -9280,6 +9374,11 @@
                             slot.classList.remove('target'); slot.classList.add('filled');
                             slot.innerHTML='<div class="sph">'+(o.image?('<img src="'+rwEsc(o.image)+'">'):'')+'</div><span class="stk">✓</span><div class="snm">'+rwEsc(o.name)+'</div>';
                             const sub=document.getElementById('rwabSub'); if(sub && sub._base!=null) sub.textContent=target.place+' · '+(sub._base+1)+' '+((sub._base+1)===1?'Art':'Arten');
+                            try{ const alb=target&&target.album, base=isNew?'album':'add';
+                                try{ sa2RewardFx(base); }catch(e){}   // Basis-Jubel sofort (klein/mittel)
+                                if(rwabSa2 && alb && alb.rule && typeof sa2RewardCheckFull==='function'){
+                                    sa2RewardCheckFull(alb).then(full=>{ if(full){ try{ sa2RewardFx('full'); }catch(e){} } });   // komplett → großes Finale obendrauf
+                                } }catch(e){}
                             finishAlbum();
                         }, 950);
                     }catch(e){ finishAlbum(); } }, 300); });
@@ -9307,7 +9406,7 @@
                     }
                     sg.innerHTML='<div class="sh"><span class="i">✓</span><div class="t" style="color:#bfe08f">Album eröffnet: '+rwEsc(fam.de||fam.name)+'<small>Die Art wird jetzt eingeordnet …</small></div></div>';
                     awaitingChoice=false;
-                    setTimeout(()=>{ sg.classList.remove('on'); rwabFlyInto(chosen[0]); }, 900);
+                    setTimeout(()=>{ sg.classList.remove('on'); rwabFlyInto(chosen[0], true); }, 900);
                 }
                 function rwabSkip(){
                     if(!rwabSa2){
