@@ -11713,31 +11713,47 @@
         // Gruppe (iconic) → iNat-Taxon-ID (für Album-Regel; verifiziert gegen die API)
         const SA2_GROUP_TAXON={Aves:3,Mammalia:40151,Reptilia:26036,Amphibia:20978,Actinopterygii:47178,Chondrichthyes:196614,Insecta:47158,Arachnida:47119,Mollusca:47115,Crustacea:85493,Echinodermata:47549,Cnidaria:47534,Plantae:47126,Fungi:47170,Animalia:1,Protozoa:47686,Chromista:48222};
         function sa2GroupDe(g){ return (typeof taxaConfig!=='undefined'&&taxaConfig[g]&&taxaConfig[g].name)||g; }
-        // Vorschläge auf GRUPPEN-Ebene (Vögel/Säuger/…) je Ort – zuverlässig über o.taxon (+ ancestorIds beim
-        // Sammeln), KEINE Lineage nötig. Schwelle ≥1, damit auch wenig besuchte Länder Vorschläge bekommen.
+        // Vorschläge je Ort: breite GRUPPEN (Vögel/Säuger/…) zuerst, danach alle FAMILIEN/ORDNUNGEN,
+        // in denen du dort ≥1 Art hast. Viele & relevante Vorschläge (Schwelle 1 statt 2).
         function sa2BuildSuggestions(place){
             const isWorld=(place==='Weltweit'||place==null);
-            const grp={};
+            const grp={}, fam={};
             for(const o of (allObservations||[])){
-                if(o.quality!=='research'||!o.taxonId||!o.taxon) continue;
+                if(o.quality!=='research'||!o.taxonId) continue;
                 if(!(o.rankLevel==null||o.rankLevel<=10)) continue;
                 if(!isWorld && o.country!==place) continue;
-                const tid=SA2_GROUP_TAXON[o.taxon]; if(!tid) continue;
-                const e=grp[o.taxon]||(grp[o.taxon]={id:tid,group:o.taxon,sp:new Set(),img:''});
-                e.sp.add(o.taxonId); if(!e.img && o.image) e.img=o.image;
+                const gid=o.taxon && SA2_GROUP_TAXON[o.taxon];
+                if(gid){ const ge=grp[o.taxon]||(grp[o.taxon]={id:gid,name:sa2GroupDe(o.taxon),rank:'group',group:o.taxon,sp:new Set(),img:''}); ge.sp.add(o.taxonId); if(!ge.img&&o.image) ge.img=o.image; }
+                const lin=(typeof nerdLineage!=='undefined')?nerdLineage[o.taxonId]:null;
+                if(lin){ const f=lin.find(s=>s.rank==='family')||lin.find(s=>s.rank==='order');
+                    if(f){ const fe=fam[f.id]||(fam[f.id]={id:f.id,name:f.de||f.name,rank:f.rank,group:o.taxon,sp:new Set(),img:''}); fe.sp.add(o.taxonId); if(!fe.img&&o.image) fe.img=o.image; } }
             }
             const existing=new Set(sa2LoadAlbums().filter(a=>(a.place||'Weltweit')===place && a.rule&&a.rule.type==='taxon').map(a=>String(a.rule.taxonId)));
-            return Object.values(grp).map(e=>({id:e.id,name:sa2GroupDe(e.group),rank:'group',group:e.group,count:e.sp.size,img:e.img}))
-                .filter(e=>e.count>=1 && !existing.has(String(e.id)))
-                .sort((a,b)=>b.count-a.count);
+            const mk=e=>({id:e.id,name:e.name,rank:e.rank,group:e.group,count:e.sp.size,img:e.img});
+            const groups=Object.values(grp).map(mk).filter(e=>e.count>=1 && !existing.has(String(e.id))).sort((a,b)=>b.count-a.count);
+            const gids=new Set(groups.map(g=>String(g.id)));
+            const fams=Object.values(fam).map(mk).filter(e=>e.count>=1 && !existing.has(String(e.id)) && !gids.has(String(e.id))).sort((a,b)=>b.count-a.count);
+            return groups.concat(fams);
         }
         // Badge-Zahl (offene Vorschläge am aktiven Ort) für den „💡 Vorschläge"-Button
         function sa2SuggestBadge(){ try{ const p=sa2SugPlace; const n=sa2BuildSuggestions(p).filter(c=>!sa2IsRejected(p,c.id)).length; return n?' <span style="background:#2a2008;color:#ffe9a8;border-radius:999px;padding:0 6px;font-size:.72rem">'+n+'</span>':''; }catch(e){ return ''; } }
         function sa2SugBuildDeck(){ sa2SugDeck=sa2BuildSuggestions(sa2SugPlace).filter(c=>!sa2IsRejected(sa2SugPlace,c.id)); if(sa2SugIdx>=sa2SugDeck.length) sa2SugIdx=0; }
-        function sa2SuggestOpen(){
+        async function sa2SuggestOpen(){
             const ov=document.getElementById('sa2PvOv'); if(!ov) return;
-            ++sa2SugToken; sa2SugIdx=0;
-            sa2SugBuildDeck(); sa2SuggestRender(false);   // Gruppen-Ebene: sofort, ohne Taxonomie-Auflösung
+            const my=++sa2SugToken; sa2SugIdx=0;
+            sa2SugBuildDeck(); sa2SuggestRender(false);   // breite Gruppen sofort
+            try{
+                const owned=(typeof saOwnedGlobal==='function')?[...saOwnedGlobal()]:[];
+                const need=owned.filter(id=> !(typeof nerdLineage!=='undefined' && nerdLineage[id]));
+                if(need.length && typeof nerdResolveLineages==='function'){
+                    await nerdResolveLineages([...new Set(need)]);   // dann Familien ergänzen
+                    if(my!==sa2SugToken) return;
+                    const cur=sa2SugDeck[sa2SugIdx] && sa2SugDeck[sa2SugIdx].id;
+                    sa2SugBuildDeck();
+                    if(cur!=null){ const i=sa2SugDeck.findIndex(x=>String(x.id)===String(cur)); if(i>=0) sa2SugIdx=i; }
+                    if(sa2SugTab==='neu') sa2SuggestRender(false);
+                }
+            }catch(e){}
         }
         function sa2SugSetPlace(name){ sa2SugPlace=name||'Weltweit'; sa2SugIdx=0; sa2SugBuildDeck(); sa2SuggestRender(false); }
         function sa2SugCardHtml(c, behind){
