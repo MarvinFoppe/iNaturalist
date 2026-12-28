@@ -4228,7 +4228,7 @@
             .trsa-host .trsa-pagehead{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 10px;border-bottom:2px solid var(--pline2);padding-bottom:8px;margin-bottom:14px}
             .trsa-host .trsa-pagehead .t{font-family:var(--pserif);font-size:17px;color:var(--ink)}
             .trsa-host .trsa-pagehead .s{font-family:var(--pmono);font-size:10px;letter-spacing:.1em;color:var(--ink-mute);text-transform:uppercase}
-            .trsa-host .trsa-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;min-width:0;flex:1 1 auto;min-height:0;overflow:auto;align-content:start}
+            .trsa-host .trsa-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;min-width:0;flex:1 1 auto;min-height:0;overflow:auto;align-content:start}
             .trsa-host .trsa-pfoot{text-align:center;font-family:var(--pmono);font-size:10px;letter-spacing:.14em;color:var(--ink-mute);margin-top:14px}
             .trsa-host .trsa-card{position:relative;min-width:0;border-radius:9px;overflow:hidden;cursor:pointer;--type:#7a7f8a;background:#12151b;border:1px solid var(--type);display:flex;flex-direction:column;transition:transform .14s,box-shadow .18s;box-shadow:0 3px 9px rgba(50,34,14,.4)}
             .trsa-host .trsa-card:hover{transform:translateY(-3px) scale(1.02);box-shadow:0 10px 22px rgba(40,26,10,.55);z-index:2}
@@ -4240,6 +4240,7 @@
             .trsa-host .trsa-card .type{position:absolute;top:5px;right:5px;width:21px;height:21px;border-radius:50%;color:#fff;font-size:12px;display:flex;align-items:center;justify-content:center;border:1.5px solid rgba(255,255,255,.55);box-shadow:0 2px 5px rgba(0,0,0,.5)}
             .trsa-host .trsa-card .no{position:absolute;top:5px;left:5px;font-size:9.5px;font-weight:800;padding:1px 6px;border-radius:8px;background:rgba(0,0,0,.6);color:#fff;font-variant-numeric:tabular-nums}
             .trsa-host .trsa-card .multi{position:absolute;bottom:5px;right:5px;font-size:10px;font-weight:800;padding:1px 6px;border-radius:999px;background:var(--gold);color:#3a2c00;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+            .trsa-host .trsa-card .fqb{position:absolute;bottom:5px;left:5px;z-index:2;font-size:8.5px;font-weight:800;padding:2px 7px;border-radius:999px;background:rgba(74,157,67,.92);color:#fff;box-shadow:0 2px 6px rgba(0,0,0,.45);letter-spacing:.02em}
             .trsa-host .trsa-card .meta{padding:5px 7px 7px;background:#12151b}
             .trsa-host .trsa-card .nm{font-size:11px;font-weight:700;color:#e7ebf2;line-height:1.12;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:25px;overflow-wrap:anywhere;hyphens:auto}
             .trsa-host .trsa-card .sci{font-size:9px;font-style:italic;color:#93a0b4;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -4267,8 +4268,8 @@
             #tab-reisen .taxa-grid-mini .taxa-card:hover,#tab-reisen .taxa-grid-mini .taxa-card.active{transform:translateY(-2px)}
             @media(max-width:620px){
                 #tab-reisen .taxa-grid-mini{grid-template-columns:repeat(auto-fill,minmax(64px,1fr))}
-                /* 3 statt 4 Spalten: Karten groß genug, Namen nicht mehr abgeschnitten */
-                .trsa-host .trsa-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+                /* 2 statt 3 Spalten: weniger & größere Bilder, Namen nicht mehr abgeschnitten */
+                .trsa-host .trsa-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
                 .trsa-host .trsa-page{padding:16px 12px 24px}
                 #tab-reisen .trday-grid{grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px}
                 /* Cover-Buchrücken schlanker + Breite begrenzen, damit nichts über den Rand steht */
@@ -11088,7 +11089,7 @@
                 if(typeof BACKEND_READY!=='undefined' && !BACKEND_READY) return;
                 const token=localStorage.getItem('inat_owner_token'); if(!token) return;
                 const user=(typeof USER_ID!=='undefined'?USER_ID:'').toString().toLowerCase();
-                await fetch('api/badgelevels?user='+encodeURIComponent(user)+'&kind=sa2',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({albums:sa2LoadAlbums(),favs:sa2FavLoad(),ts:sa2Ts()})});
+                await fetch('api/badgelevels?user='+encodeURIComponent(user)+'&kind=sa2',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({albums:sa2LoadAlbums(),favs:sa2FavLoad(),rejected:sa2LoadRejected(),ts:sa2Ts()})});
             }catch(e){}
         }
         async function sa2SyncOnLoad(){
@@ -11102,6 +11103,7 @@
                     sa2Mem=Array.isArray(srv.albums)?srv.albums:[];
                     try{ localStorage.setItem(SA2_KEY, JSON.stringify(sa2Mem)); }catch(e){}
                     try{ localStorage.setItem(SA2_FAV_KEY, JSON.stringify(Array.isArray(srv.favs)?srv.favs:[])); }catch(e){}
+                    try{ localStorage.setItem(SA2_REJ_KEY, JSON.stringify(Array.isArray(srv.rejected)?srv.rejected:[])); sa2Rejected=null; }catch(e){}
                     sa2SetTs(srvTs);
                     try{ const ov=document.getElementById('sa2PvOv'); if(ov && ov.style.display!=='none') sa2PreviewRender(); }catch(e){}
                     try{ if(SA2_LIVE && document.getElementById('tab-sammelalben') && document.getElementById('tab-sammelalben').classList.contains('active')) renderSa2Launcher(); }catch(e){}
@@ -11120,7 +11122,9 @@
             const isWorld = (album.place==='Weltweit' || album.place==null);
             if(!isWorld && o.country!==album.place) return false;
             const r=album.rule||{};
-            if(r.type==='taxon'){ const lin=(typeof nerdLineage!=='undefined')?nerdLineage[o.taxonId]:null; return !!(lin && lin.some(s=>s.id===r.taxonId)); }
+            // Klade-Treffer über die IMMER vorhandene Vorfahren-Kette (o.ancestorIds) statt des
+            // lazy/teilweise aufgelösten nerdLineage – sonst zeigt die Collage nur 1 statt aller Arten.
+            if(r.type==='taxon'){ return String(o.taxonId)===String(r.taxonId) || (o.ancestorIds||[]).some(id=>String(id)===String(r.taxonId)); }
             if(r.type==='custom'){ return sa2CustomIds(album).has(o.taxonId); }
             if(r.type==='favorites'){ return (r.taxa||[]).includes(o.taxonId) || (r.obs||[]).includes(o.id); }
             return false;
@@ -11261,10 +11265,10 @@
                 #sa2PvOv .sa2fav-cover .ttl{position:absolute;left:0;right:0;bottom:12%;text-align:center;font-family:var(--pserif,Georgia,serif);color:#eccd7f;font-size:1.1rem}
                 #sa2PvOv .sa2fav-cover .sub{position:absolute;left:0;right:0;bottom:7%;text-align:center;font-family:var(--pmono,monospace);font-size:.56rem;letter-spacing:.26em;text-transform:uppercase;color:rgba(201,162,74,.75)}
                 #sa2PvOv .sa2gal{border-radius:6px;padding:16px;background:radial-gradient(120% 90% at 50% 0,rgba(255,255,255,.05),transparent 60%),#191c22;box-shadow:0 18px 40px rgba(0,0,0,.5)}
-                #sa2PvOv .sa2gal-wall{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:46px;gap:10px}
-                #sa2PvOv .sa2gal-fr{border:3px solid #0e1015;outline:1.5px solid rgba(201,162,74,.55);box-shadow:0 5px 12px rgba(0,0,0,.5);overflow:hidden;background:#0e1015}
-                #sa2PvOv .sa2gal-fr img{width:100%;height:100%;object-fit:cover;display:block}
-                #sa2PvOv .sa2gal-fr.hero{grid-column:span 2;grid-row:span 2}
+                #sa2PvOv .sa2gal-wall{column-width:150px;column-gap:10px}
+                #sa2PvOv .sa2gal-fr{break-inside:avoid;margin:0 0 10px;border:3px solid #0e1015;outline:1.5px solid rgba(201,162,74,.55);box-shadow:0 5px 12px rgba(0,0,0,.5);overflow:hidden;background:#0e1015}
+                #sa2PvOv .sa2gal-fr img{width:100%;height:auto;object-fit:contain;display:block}
+                #sa2PvOv .sa2gal-fr.hero{column-span:all;margin-bottom:12px}
                 #sa2PvOv .sa2gal-nav{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:14px}
                 #sa2PvOv .sa2gal-nav button{width:40px;height:40px;border-radius:50%;border:1px solid #4a3420;background:linear-gradient(160deg,#6d4e2c,#22150a);color:#eccd7f;font-size:1.1rem;cursor:pointer}
                 #sa2PvOv .sa2gal-nav button:disabled{opacity:.3}
@@ -11280,7 +11284,7 @@
             sa2PreviewRender();
             try{ sa2SyncOnLoad(); }catch(e){}   // beim Öffnen frischen Server-Stand holen
         }
-        function sa2PreviewClose(){ const o=document.getElementById('sa2PvOv'); if(o) o.style.display='none'; }
+        function sa2PreviewClose(){ sa2SugToken++; const o=document.getElementById('sa2PvOv'); if(o) o.style.display='none'; }
         function sa2PvPlaces(){ const s=new Set(); sa2LoadAlbums().forEach(a=>s.add(a.place||'Weltweit')); return [...s]; }
         // Buchrücken-Karte (Regal-Ansicht) – spiegelt saAlbumCard-Spine
         function sa2CardSpine(m){
@@ -11325,6 +11329,7 @@
         }
         async function sa2PreviewRender(){
             const ov=document.getElementById('sa2PvOv'); if(!ov) return;
+            sa2SugToken++;   // ein evtl. noch laufendes Vorschläge-Laden nicht mehr über das Regal rendern lassen
             const places=sa2PvPlaces().sort((a,b)=> a==='Weltweit'?-1:b==='Weltweit'?1:a.localeCompare(b,'de'));
             const chip=(place,label)=>'<button class="sa2pv-chip '+(sa2PvPlace===place?'on':'')+'" data-place="'+escapeHtml(place)+'">'+label+'</button>';
             const chips=[chip('__all__','Alle Alben')].concat(places.map(p=>{
@@ -11334,10 +11339,17 @@
             let albums=sa2LoadAlbums();
             if(sa2PvPlace!=='__all__') albums=albums.filter(a=>(a.place||'Weltweit')===sa2PvPlace);
             const toggle='<button class="sa2pv-toggle" data-act="toggle">'+(sa2PvView==='spine'?'📖 Alben ausbreiten':'📚 Als Buchrücken')+'</button>';
+            const sa2lbl=(t)=>'<div style="font-family:var(--pserif,Georgia,serif);color:#9bcc5f;font-size:.95rem;margin:2px 2px 8px;display:flex;align-items:center;gap:7px">'+t+'</div>';
             ov.innerHTML='<div class="sa2pv-top"><h2>📚 Sammelhefte <span style="font-size:.7rem;color:#7f9a84;font-weight:400">Vorschau</span></h2><button class="sa2pv-x" data-act="close">✕</button></div>'
               +'<div class="sa2pv-filter">'+chips+'</div>'+toggle
-              +'<button class="sa2cr-new" data-act="new">➕ Neues Album</button>'
-              +'<div class="sa-row '+(sa2PvView==='cover'?'sa-spread':'')+'" id="sa2PvGrid">'+sa2FavShelfHtml()+(albums.length?'<div class="sa2pv-empty" style="align-self:center">lädt …</div>':'<div class="sa2pv-empty" style="align-self:center">Noch keine Sammelhefte-Alben – „➕ Neues Album".</div>')+'</div>';
+              +'<div style="display:flex;gap:8px">'
+                +'<button class="sa2cr-new" data-act="new" style="margin-bottom:10px">➕ Neues Album</button>'
+                +'<button class="sa2cr-new" data-act="suggest" style="margin-bottom:10px;background:linear-gradient(135deg,#e9c65a,#c9922f);color:#2a2008">💡 Vorschläge'+((typeof sa2SuggestBadge==='function')?sa2SuggestBadge():'')+'</button>'
+              +'</div>'
+              +sa2lbl('⭐ Lieblingsbilder')
+              +'<div class="sa-row '+(sa2PvView==='cover'?'sa-spread':'')+'" style="margin-bottom:16px">'+sa2FavShelfHtml()+'</div>'
+              +sa2lbl('📚 Deine Alben')
+              +'<div class="sa-row '+(sa2PvView==='cover'?'sa-spread':'')+'" id="sa2PvGrid">'+(albums.length?'<div class="sa2pv-empty" style="align-self:center">lädt …</div>':'<div class="sa2pv-empty" style="align-self:center">Noch keine Sammelhefte-Alben – „➕ Neues Album".</div>')+'</div>';
             if(!albums.length) return;
             const models=await Promise.all(albums.map(async a=>{
                 const mem=sa2AlbumMembers(a); const cover=(mem.find(x=>x.image)||{}).image||'';
@@ -11361,7 +11373,7 @@
                 const flag=(a.place==='Weltweit'||a.place==null)?'🌍':((typeof saFlagOf==='function'&&saFlagOf(a.place))||'');
                 return { id:a.id, group:(mem[0]||{}).group, famName:sa2AlbumName(a), place:a.place, flag, have, Y, fillable, total, topImg:cover };
             }));
-            const grid=document.getElementById('sa2PvGrid'); if(grid) grid.innerHTML=sa2FavShelfHtml()+models.map(sa2PvView==='cover'?sa2CardCover:sa2CardSpine).join('');
+            const grid=document.getElementById('sa2PvGrid'); if(grid) grid.innerHTML=models.map(sa2PvView==='cover'?sa2CardCover:sa2CardSpine).join('');
         }
         function sa2PvSet(p){ sa2PvPlace=p; sa2PreviewRender(); }
         // Album-Detail: nutzt die bestehende Buchansicht (saRenderBook) – gesammelt + ausgegraut fehlend,
@@ -11502,6 +11514,103 @@
             }).join('');
             ov.innerHTML=head+'<div class="sa2d-sub" style="color:#8fae95;font-weight:400">Tippe Bilder an (⭐ = schon gesammelt). Neueste zuerst.</div><div class="sa2d-grid">'+grid+'</div>';
         }
+        // ============ sa2 Vorschläge (annehmen/ablehnen; abgelehnte bleiben im eigenen Tab sichtbar) ============
+        const SA2_REJ_KEY='inat_sa2_rejected_v1';
+        let sa2Rejected=null, sa2SugTab='neu', sa2SugToken=0;
+        function sa2LoadRejected(){ if(sa2Rejected) return sa2Rejected; try{ sa2Rejected=JSON.parse(localStorage.getItem(SA2_REJ_KEY))||[]; }catch(e){ sa2Rejected=[]; } return sa2Rejected; }
+        function sa2SaveRejected(){ try{ localStorage.setItem(SA2_REJ_KEY, JSON.stringify(sa2Rejected||[])); }catch(e){} try{ sa2SetTs(sa2Now()); sa2SchedulePush(); }catch(e){} }
+        function sa2IsRejected(place,id){ return sa2LoadRejected().some(r=>r.place===place && String(r.id)===String(id)); }
+        function sa2Reject(place,c){ if(!sa2IsRejected(place,c.id)) sa2LoadRejected().push({place,id:c.id,name:c.name,group:c.group,rank:c.rank,count:c.count}); sa2SaveRejected(); }
+        function sa2Unreject(place,id){ sa2Rejected=sa2LoadRejected().filter(r=>!(r.place===place && String(r.id)===String(id))); sa2SaveRejected(); }
+        // Ziel-Ort für Vorschläge = aktiver Filter der Vorschau (Alle → Weltweit)
+        function sa2SuggestPlace(){ return (sa2PvPlace==='__all__' || !sa2PvPlace) ? 'Weltweit' : sa2PvPlace; }
+        // Kandidaten: Familien/Ordnungen, in denen du am Ort ≥2 Arten hast, die noch kein Album sind.
+        function sa2BuildSuggestions(place){
+            const isWorld=(place==='Weltweit'||place==null);
+            const fam={};
+            for(const o of (allObservations||[])){
+                if(o.quality!=='research'||!o.taxonId) continue;
+                if(!(o.rankLevel==null||o.rankLevel<=10)) continue;
+                if(!isWorld && o.country!==place) continue;
+                const lin=(typeof nerdLineage!=='undefined')?nerdLineage[o.taxonId]:null; if(!lin) continue;
+                const f=lin.find(s=>s.rank==='family')||lin.find(s=>s.rank==='order'); if(!f) continue;
+                const e=fam[f.id]||(fam[f.id]={id:f.id,name:f.de||f.name,rank:f.rank,group:o.taxon,sp:new Set()});
+                e.sp.add(o.taxonId);
+            }
+            const existing=new Set(sa2LoadAlbums().filter(a=>(a.place||'Weltweit')===place && a.rule&&a.rule.type==='taxon').map(a=>String(a.rule.taxonId)));
+            return Object.values(fam).map(e=>({id:e.id,name:e.name,rank:e.rank,group:e.group,count:e.sp.size}))
+                .filter(e=>e.count>=2 && !existing.has(String(e.id)))
+                .sort((a,b)=>b.count-a.count);
+        }
+        // Badge-Zahl (offene Vorschläge am aktiven Ort) für den „💡 Vorschläge"-Button
+        function sa2SuggestBadge(){ try{ const p=sa2SuggestPlace(); const n=sa2BuildSuggestions(p).filter(c=>!sa2IsRejected(p,c.id)).length; return n?' <span style="background:#2a2008;color:#ffe9a8;border-radius:999px;padding:0 6px;font-size:.72rem">'+n+'</span>':''; }catch(e){ return ''; } }
+        async function sa2SuggestOpen(){
+            const ov=document.getElementById('sa2PvOv'); if(!ov) return;
+            const my=++sa2SugToken;
+            sa2SuggestRender(true);
+            try{
+                const owned=(typeof saOwnedGlobal==='function')?[...saOwnedGlobal()]:[];
+                const need=owned.filter(id=> !(typeof nerdLineage!=='undefined' && nerdLineage[id]));
+                if(need.length && typeof nerdResolveLineages==='function'){
+                    await nerdResolveLineages([...new Set(need)], (d,t)=>{ if(my!==sa2SugToken) return; const el=document.getElementById('sa2SugProg'); if(el) el.textContent=d+'/'+t; });
+                }
+            }catch(e){}
+            if(my!==sa2SugToken) return;   // Nutzer hat inzwischen weggewechselt
+            sa2SuggestRender(false);
+        }
+        function sa2SugRow(c,isRej){
+            const emo=(typeof saGemoji==='function')?saGemoji(c.group):'🌳';
+            const rk=(typeof sa2RankDe==='function')?sa2RankDe(c.rank):(c.rank||'');
+            const btn='font:inherit;font-weight:700;font-size:.78rem;border-radius:9px;padding:7px 11px;cursor:pointer;border:none;white-space:nowrap';
+            const acts=isRej
+              ? '<button style="'+btn+';background:linear-gradient(135deg,#9bcc5f,#4a7c42);color:#10231a" data-sugaccept="'+c.id+'">Doch anlegen</button>'
+              : '<button style="'+btn+';background:linear-gradient(135deg,#9bcc5f,#4a7c42);color:#10231a" data-sugaccept="'+c.id+'">＋ Anlegen</button>'
+                +'<button style="'+btn+';background:rgba(219,53,67,.16);color:#ffd9d2;border:1px solid rgba(219,53,67,.4)" data-sugreject="'+c.id+'">Ablehnen</button>';
+            return '<div class="sa2cr-fam" style="cursor:default;gap:8px"><span class="dot">'+emo+'</span>'
+                +'<span class="nm">'+escapeHtml(c.name)+'<span style="font-weight:400;color:#7f9a84;font-size:.72rem"> · '+escapeHtml(rk)+'</span></span>'
+                +(c.count!=null?'<span class="ct">'+c.count+' Arten</span>':'')
+                +'<span style="display:flex;gap:6px;flex:none">'+acts+'</span></div>';
+        }
+        function sa2SuggestRender(loading){
+            const ov=document.getElementById('sa2PvOv'); if(!ov) return;
+            const place=sa2SuggestPlace();
+            const flag=(place==='Weltweit')?'🌍':((typeof saFlagOf==='function'&&saFlagOf(place))||'📍');
+            const all=loading?[]:sa2BuildSuggestions(place);
+            const open=all.filter(c=>!sa2IsRejected(place,c.id));
+            const rej=sa2LoadRejected().filter(r=>r.place===place);
+            const head='<div class="sa2pv-top"><button class="sa2pv-x" data-act="back">‹</button><h2>💡 Vorschläge</h2><button class="sa2pv-x" data-act="close">✕</button></div>';
+            const sub='<div class="sa2cr-lbl" style="margin-top:2px">Ort: '+flag+' '+escapeHtml(place)+' · Gruppen mit ≥2 deiner Arten</div>';
+            const tbtn='flex:1;font:inherit;font-weight:700;font-size:.82rem;padding:9px;border-radius:10px;cursor:pointer;border:1px solid rgba(155,204,95,.25)';
+            const tabs='<div style="display:flex;gap:8px;margin:2px 0 12px">'
+              +'<button style="'+tbtn+';background:'+(sa2SugTab==='neu'?'linear-gradient(135deg,#e9c65a,#c9922f);color:#2a2008':'#17251a;color:#9bcc5f')+'" data-sugtab="neu">✨ Vorschläge'+(open.length?' ('+open.length+')':'')+'</button>'
+              +'<button style="'+tbtn+';background:'+(sa2SugTab==='abgelehnt'?'linear-gradient(135deg,#e9c65a,#c9922f);color:#2a2008':'#17251a;color:#9bcc5f')+'" data-sugtab="abgelehnt">🚫 Abgelehnt'+(rej.length?' ('+rej.length+')':'')+'</button>'
+              +'</div>';
+            let body;
+            if(loading){ body='<div class="sa2pv-empty" style="padding:34px 12px">⏳ Vorschläge werden ermittelt … <span id="sa2SugProg"></span></div>'; }
+            else if(sa2SugTab==='neu'){
+                body=open.length ? open.map(c=>sa2SugRow(c,false)).join('')
+                    : '<div class="sa2pv-empty" style="padding:30px 12px">Keine neuen Vorschläge für '+escapeHtml(place)+'.<br><span style="font-size:.82rem">Alles angelegt oder abgelehnt. Über die Ort-Filter oben wechselst du den Ort.</span></div>';
+            } else {
+                body=rej.length ? rej.map(c=>sa2SugRow(c,true)).join('')
+                    : '<div class="sa2pv-empty" style="padding:30px 12px">Nichts abgelehnt.</div>';
+            }
+            ov.innerHTML=head+sub+tabs+'<div class="sa2cr-list">'+body+'</div>';
+        }
+        function sa2SugAccept(id){
+            const place=sa2SuggestPlace();
+            let c=sa2BuildSuggestions(place).find(x=>String(x.id)===String(id)) || sa2LoadRejected().find(r=>r.place===place && String(r.id)===String(id));
+            if(!c) return;
+            const placeId=(place==='Weltweit')?'world':(((typeof saMyCountries==='function'&&saMyCountries())||[]).find(x=>x.name===place)||{}).id||null;
+            try{ sa2CreateTaxonAlbum(place, placeId, c.id, c.name, c.rank); }catch(e){}
+            sa2Unreject(place, id);
+            sa2PvPlace=(place==='Weltweit')?'Weltweit':place;
+            sa2PreviewRender();
+        }
+        function sa2SugReject(id){
+            const place=sa2SuggestPlace();
+            const c=sa2BuildSuggestions(place).find(x=>String(x.id)===String(id)); if(!c) return;
+            sa2Reject(place, c); sa2SuggestRender(false);
+        }
         // Anzeigename eines sa2-Albums (eigener Name überschreibt den Taxon-Namen)
         function sa2AlbumName(a){ return (a&&a.name) || (a&&a.rule&&a.rule.taxonName) || 'Album'; }
         function sa2EditMenu(id){
@@ -11546,6 +11655,10 @@
             if(e.target.closest('[data-act="favadd"]')){ sa2FavPicker(); return; }
             const ft=e.target.closest('[data-favtoggle]'); if(ft){ sa2FavToggle(ft.getAttribute('data-favtoggle')); if(ft.getAttribute('data-inpicker')) sa2FavPicker(); else sa2FavOpen(); return; }
             if(e.target.closest('[data-act="new"]')){ sa2CreateOpen(); return; }
+            if(e.target.closest('[data-act="suggest"]')){ sa2SugTab='neu'; sa2SuggestOpen(); return; }
+            const sgt=e.target.closest('[data-sugtab]'); if(sgt){ sa2SugTab=sgt.getAttribute('data-sugtab'); sa2SuggestRender(false); return; }
+            const sga=e.target.closest('[data-sugaccept]'); if(sga){ sa2SugAccept(sga.getAttribute('data-sugaccept')); return; }
+            const sgr=e.target.closest('[data-sugreject]'); if(sgr){ sa2SugReject(sgr.getAttribute('data-sugreject')); return; }
             const cp=e.target.closest('[data-crplace]'); if(cp){ sa2CrPickPlace(cp.getAttribute('data-crplace'), cp.getAttribute('data-crpid')); return; }
             const cf=e.target.closest('[data-crfam]'); if(cf){ if(!cf.disabled) sa2CrCreate(cf.getAttribute('data-crfam')); return; }
             if(e.target.closest('[data-act="back"]')){ sa2PreviewRender(); return; }
@@ -16112,7 +16225,7 @@
         //  Artenbasis (Unterart -> Art gerollt, nur Art-Rang).
         // ============================================================
         const trsa = { page: 0, bookOpen: false, _curDate: null };
-        const TRSA_PER_PAGE = 12;
+        const TRSA_PER_PAGE = 6;   // weniger & dafür größere Bilder pro Seite
         const TRSA_WD = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
         const TRSA_WD_LONG = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
         const TRSA_MODE_NAME = { observations: 'Beobachtungen', species: 'Arten', fq: 'FQ-Arten', new: 'Neu in FQ' };
@@ -16361,12 +16474,12 @@
             const o = c.o, t = rwIconicType(o.taxon);
             const multi = (tripViewMode !== 'observations' && c.count > 1) ? `<span class="multi">${c.count}×</span>` : '';
             const shiny = c.isNew ? ' shiny' : '';
-            const newb = c.isNew ? `<span class="newbadge">NEU ✨</span>` : '';
+            const fq = o.quality === 'research' ? `<span class="fqb" title="Forschungsqualität">🔬 FQ</span>` : '';
             const img = o.image ? `<img src="${o.image}" alt="${trEsc(o.name)}" loading="lazy" onerror="this.style.display='none'">` : `<div class="noimg">${t.emoji}</div>`;
             const phStyle = o.image ? ` style="--img:url('${o.image}')"` : '';
             return `<div class="trsa-card${shiny}" style="--type:${t.c}" onclick="trsaOpenCard('${o.id}')">
-                <div class="ph"${phStyle}><span class="no">#${no}</span><span class="type" style="background:${t.c}">${t.emoji}</span>${img}${multi}${newb}</div>
-                <div class="meta"><div class="nm">${trEsc(o.name)}</div>${o.scientific ? `<div class="sci">${trEsc(o.scientific)}</div>` : ''}<div class="dt">${fmtTripDate(c.day || o.date)}${o.quality === 'research' ? ' · 🔬 FQ' : ''}</div></div>
+                <div class="ph"${phStyle}><span class="no">#${no}</span><span class="type" style="background:${t.c}">${t.emoji}</span>${fq}${img}${multi}</div>
+                <div class="meta"><div class="nm">${trEsc(o.name)}</div>${o.scientific ? `<div class="sci">${trEsc(o.scientific)}</div>` : ''}</div>
             </div>`;
         }
         function trsaOpenBook() { trsa.bookOpen = true; trsa.page = 0; trsaRenderAlbum(); const st = document.getElementById(saTrsaStageId); if (st && saTrsaStageId==='trsaStage') st.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
