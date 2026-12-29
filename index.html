@@ -2911,7 +2911,7 @@
     </button>
 
     <div class="demo-banner" id="demoBanner" style="display:none">
-        <span class="demo-banner-txt">🔍 <b>Beispiel-Ansicht</b> – so sieht die App mit Daten aus. Alle Funktionen zum Ausprobieren (Belohnungen, Ränge, Seltenheit …).</span>
+        <span class="demo-banner-txt">🔍 <b>Beispiel-Ansicht</b> – so sieht die App mit Daten aus (Sammelalben, Belohnungen, Ränge, Seltenheit …). Nur zum Anschauen, nichts wird verändert.</span>
         <button class="demo-banner-btn" onclick="demoEnterName()">Eigenen Namen eingeben</button>
     </div>
 
@@ -8720,6 +8720,9 @@
                 demoMode = false; loadUser(); return;   // Fallback: normales Live-Profil
             }
             demoMode = true; DEMO_DATA = demo;
+            sa2ReadOnly = true;                           // Vorführ-Ansicht: alles read-only (kein Server-Schreiben)
+            try{ applyNerdOwnerUI(); }catch(e){}          // Owner-Reiter (Sammelalben, Nerd …) zum Vorzeigen einblenden
+            sa2LoadForDemo();                             // deine Alben/Favoriten read-only vom Server holen (nicht blockierend)
             USER_ID = DEFAULT_USER;                       // Chrome zeigt Marvins Profil
             if(demo.rarityCounts) Object.assign(rarityCounts, demo.rarityCounts);   // Seltenheit ohne Netz
             try { applyUserChrome(demo.profile || null, DEFAULT_USER); } catch(e){}
@@ -8734,9 +8737,22 @@
             maybeShowRankRewards();
             updateBackToMineBtn();
         }
+        // Vorführ-Ansicht: deine Sammelhefte/Favoriten read-only vom Server holen (public GET, kein Token)
+        async function sa2LoadForDemo(){
+            try{
+                const r = await fetch('api/badgelevels?user='+encodeURIComponent(DEFAULT_USER.toLowerCase())+'&kind=sa2');
+                if(!r.ok) return; const srv = await r.json();
+                if(Array.isArray(srv.albums)) sa2Mem = srv.albums;
+                try{ localStorage.setItem(SA2_FAV_KEY, JSON.stringify(Array.isArray(srv.favs)?srv.favs:[])); }catch(e){}
+                try{ localStorage.setItem(SA2_REJ_KEY, JSON.stringify(Array.isArray(srv.rejected)?srv.rejected:[])); sa2Rejected=null; }catch(e){}
+                try{ localStorage.setItem(SA2_FAVCOVER_KEY, JSON.stringify(srv.favcover==null?null:+srv.favcover)); }catch(e){}
+                try{ if(document.getElementById('tab-sammelalben') && document.getElementById('tab-sammelalben').classList.contains('active')) renderSammelalben(); }catch(e){}
+            }catch(e){}
+        }
         function exitDemo(){
-            demoMode = false; DEMO_DATA = null;
+            demoMode = false; DEMO_DATA = null; sa2ReadOnly = false;
             try { hideRewardIcon(); hideRankIcon(); } catch(e){}
+            try { applyNerdOwnerUI(); } catch(e){}   // Owner-Reiter wieder gemäß Gerät (bei Nicht-Owner: ausblenden)
             hideDemoBanner();
         }
         function showDemoBanner(){ const b = document.getElementById('demoBanner'); if(b) b.style.display = 'flex'; }
@@ -11235,8 +11251,9 @@
         // In-Memory-Vorrang: hält die Alben für die Sitzung aktuell, auch wenn localStorage voll/kaputt ist
         // (iOS-5MB-Limit). localStorage + Server (Phase 2) sind nur Best-Effort-Persistenz.
         let sa2Mem = null, sa2WriteErr = '';
+        let sa2ReadOnly = false;   // Vorführ-Ansicht (?demo=1): Alben nur in-memory, keine Persistenz/kein Server-Push
         function sa2LoadAlbums(){ if(sa2Mem) return sa2Mem; try{ sa2Mem = JSON.parse(localStorage.getItem(SA2_KEY)) || []; }catch(e){ sa2Mem = []; } return sa2Mem; }
-        function sa2SaveAlbums(a){ sa2Mem = a||[]; try{ localStorage.setItem(SA2_KEY, JSON.stringify(sa2Mem)); sa2WriteErr=''; }catch(e){ sa2WriteErr=(e&&e.name)||'write-fail'; } sa2SetTs(sa2Now()); sa2SchedulePush(); }
+        function sa2SaveAlbums(a){ sa2Mem = a||[]; if(sa2ReadOnly) return; try{ localStorage.setItem(SA2_KEY, JSON.stringify(sa2Mem)); sa2WriteErr=''; }catch(e){ sa2WriteErr=(e&&e.name)||'write-fail'; } sa2SetTs(sa2Now()); sa2SchedulePush(); }
         // ---- Geräteübergreifender Sync (Last-Write-Wins per ts; Server kind=sa2) ----
         const SA2_TS_KEY='inat_sa2_ts';
         function sa2Now(){ try{ return Date.now(); }catch(e){ return sa2Ts()+1; } }
@@ -11245,6 +11262,7 @@
         let sa2PushT=null;
         function sa2SchedulePush(){ clearTimeout(sa2PushT); sa2PushT=setTimeout(sa2Push, 900); }
         async function sa2Push(){
+            if(sa2ReadOnly) return;   // Vorführ-Ansicht: niemals auf den Server schreiben
             try{
                 if(typeof backendProbe!=='undefined'){ try{ await backendProbe; }catch(e){} }
                 if(typeof BACKEND_READY!=='undefined' && !BACKEND_READY) return;
@@ -13030,22 +13048,23 @@
                      level:lvl || 0, n:rarityCounts[tid] || 0, group:rep.taxon || 'Unbekannt', firstSeen:first, no:null };
         }
 
-        // Owner-Gate: Nerd-Reiter nur auf freigeschalteten Geräten sichtbar
+        // Owner-Gate: diese Reiter nur auf freigeschalteten Geräten – ODER in der read-only Vorführ-Ansicht (?demo=1)
         function applyNerdOwnerUI(){
+            const show = isOwnerDevice() || demoMode;
             const btn = document.getElementById('tabBtnNerd');
-            if(btn) btn.style.display = isOwnerDevice() ? '' : 'none';
-            const lands = document.getElementById('tabBtnLands');   // Länder-Reiter nur auf Owner-Geräten
-            if(lands) lands.style.display = isOwnerDevice() ? '' : 'none';
-            const gal = document.getElementById('tabBtnGalerie');   // Galerie (Test) nur auf Owner-Geräten
-            if(gal) gal.style.display = isOwnerDevice() ? '' : 'none';
+            if(btn) btn.style.display = show ? '' : 'none';
+            const lands = document.getElementById('tabBtnLands');   // Länder-Reiter
+            if(lands) lands.style.display = show ? '' : 'none';
+            const gal = document.getElementById('tabBtnGalerie');   // Galerie (Test)
+            if(gal) gal.style.display = show ? '' : 'none';
             const trip = document.getElementById('tabBtnReisen');   // Reisen-Reiter für alle Accounts sichtbar
             if(trip) trip.style.display = '';
-            const rsh = document.getElementById('tabBtnResearch');  // Research-Reiter nur auf Owner-Geräten
-            if(rsh) rsh.style.display = isOwnerDevice() ? '' : 'none';
-            const kos = document.getElementById('tabBtnKosmos');    // Kosmos-Reiter nur auf Owner-Geräten
-            if(kos) kos.style.display = isOwnerDevice() ? '' : 'none';
-            const sam = document.getElementById('tabBtnSammelalben'); // Sammelalben nur auf Owner-Geräten
-            if(sam) sam.style.display = isOwnerDevice() ? '' : 'none';
+            const rsh = document.getElementById('tabBtnResearch');  // Research-Reiter
+            if(rsh) rsh.style.display = show ? '' : 'none';
+            const kos = document.getElementById('tabBtnKosmos');    // Kosmos-Reiter
+            if(kos) kos.style.display = show ? '' : 'none';
+            const sam = document.getElementById('tabBtnSammelalben'); // Sammelalben
+            if(sam) sam.style.display = show ? '' : 'none';
         }
 
         // ============================================================
