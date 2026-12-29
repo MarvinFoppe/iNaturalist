@@ -11084,7 +11084,8 @@
                     ${img}<span style="position:absolute;top:5px;right:5px;width:20px;height:20px;border-radius:50%;background:${c.miss?'#2c333d':'#4a9d43'};color:#fff;font-size:11px;display:grid;place-items:center;border:1.5px solid rgba(255,255,255,.5)">${c.miss?emo:'✓'}</span>
                     <div style="padding:5px 7px 7px;background:#12151b"><div style="font-size:11px;font-weight:700;color:${c.miss?'#aeb6c2':'#e7ebf2'};line-height:1.14;word-break:break-word;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${escapeHtml(c.name)}</div><div style="font-size:9px;font-style:italic;color:#93a0b4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(c.sci)}</div></div></div>`;
             }).join('');
-            const dots = pages.map((_,i)=>`<i style="width:7px;height:7px;border-radius:50%;background:${i===saBookPage?'#c9a24a':'#d7c69e'}"></i>`).join('');
+            // Bei vielen Seiten KEINE Punkte (sonst wird die Reihe breiter als der Screen und schiebt den ›-Button raus)
+            const dots = total>12 ? '' : pages.map((_,i)=>`<i style="width:7px;height:7px;border-radius:50%;background:${i===saBookPage?'#c9a24a':'#d7c69e'}"></i>`).join('');
             const banner = '';   // „Nächstes Ziel"-Banner entfernt (überall)
             inner.innerHTML = `
               <div style="position:relative;flex:1;display:flex;flex-direction:column;min-height:0;border-radius:4px;padding:16px 18px 14px;color:#3a3327;box-shadow:0 4px 14px rgba(0,0,0,.45);background:radial-gradient(70% 55% at 20% 12%,rgba(150,118,66,.07),transparent 55%),linear-gradient(#f4ecd6,#ece0c4)">
@@ -11094,11 +11095,11 @@
                   <div style="font-family:ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:.09em;color:#8d7d5f;text-transform:uppercase">${escapeHtml(saBook.place||saActiveName())} · ${sub}</div></div>
                 ${banner}
                 <div style="flex:1;min-height:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;overflow:auto;align-content:start">${cards || '<div style="grid-column:1/-1;text-align:center;color:#8d7d5f;font-style:italic;padding:16px">lädt …</div>'}</div>
-                <div style="display:flex;align-items:center;gap:14px;justify-content:center;padding:11px 4px 3px;margin-top:10px;border-top:1px solid rgba(96,72,38,.4)">
-                  <button onclick="saFlip(-1)" ${saBookPage===0?'disabled':''} style="width:40px;height:40px;border-radius:50%;border:1px solid #4a3420;background:linear-gradient(160deg,#6d4e2c,#22150a);color:#eccd7f;font-size:1.1rem;cursor:pointer;${saBookPage===0?'opacity:.3':''}">‹</button>
-                  <div style="display:flex;gap:6px">${dots}</div>
-                  <span style="font-family:ui-monospace,Menlo,monospace;font-size:10px;color:#8d7d5f">Seite ${saBookPage+1}/${total}</span>
-                  <button onclick="saFlip(1)" ${saBookPage>=total-1?'disabled':''} style="width:40px;height:40px;border-radius:50%;border:1px solid #4a3420;background:linear-gradient(160deg,#6d4e2c,#22150a);color:#eccd7f;font-size:1.1rem;cursor:pointer;${saBookPage>=total-1?'opacity:.3':''}">›</button></div>
+                <div style="display:flex;align-items:center;gap:14px;justify-content:center;flex-wrap:wrap;padding:11px 4px 3px;margin-top:10px;border-top:1px solid rgba(96,72,38,.4)">
+                  <button onclick="saFlip(-1)" ${saBookPage===0?'disabled':''} style="flex:none;width:44px;height:44px;border-radius:50%;border:1px solid #4a3420;background:linear-gradient(160deg,#6d4e2c,#22150a);color:#eccd7f;font-size:1.1rem;cursor:pointer;${saBookPage===0?'opacity:.3':''}">‹</button>
+                  ${dots?`<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;max-width:55%">${dots}</div>`:''}
+                  <span style="flex:none;font-family:ui-monospace,Menlo,monospace;font-size:11px;color:#8d7d5f">Seite ${saBookPage+1}/${total}</span>
+                  <button onclick="saFlip(1)" ${saBookPage>=total-1?'disabled':''} style="flex:none;width:44px;height:44px;border-radius:50%;border:1px solid #4a3420;background:linear-gradient(160deg,#6d4e2c,#22150a);color:#eccd7f;font-size:1.1rem;cursor:pointer;${saBookPage>=total-1?'opacity:.3':''}">›</button></div>
               </div>`;
         }
         function saFlip(d){ const { total } = saBookPages(); saBookPage = Math.max(0, Math.min(total-1, saBookPage+d)); saRenderBook(); }
