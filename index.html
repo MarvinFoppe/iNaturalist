@@ -8742,8 +8742,9 @@
         function showDemoBanner(){ const b = document.getElementById('demoBanner'); if(b) b.style.display = 'flex'; }
         function hideDemoBanner(){ const b = document.getElementById('demoBanner'); if(b) b.style.display = 'none'; }
         function demoEnterName(){ exitDemo(); showWelcome(); }   // aus dem Banner: eigenen Namen eintragen
-        // Dev-Modus GANZ früh sichern, BEVOR die Filter-Logik (updateURL) die URL neu schreibt und ?devalbum verwirft.
-        try{ const _dp=new URLSearchParams(location.search).get('devalbum'); if(_dp==='1') localStorage.setItem('inat_devalbum','1'); else if(_dp==='0') localStorage.removeItem('inat_devalbum'); }catch(e){}
+        // Dev-Panel: NUR noch live per ?devalbum=1 (nicht mehr dauerhaft gemerkt → kein Auto-Öffnen in der PWA).
+        // Früh erfassen (bevor updateURL ?devalbum verwirft) + evtl. alten persistenten Schalter löschen.
+        try{ window.__devAlbum = (new URLSearchParams(location.search).get('devalbum')==='1'); localStorage.removeItem('inat_devalbum'); }catch(e){}
 
         (async () => {
             try {
@@ -11221,15 +11222,8 @@
               +'<div style="font-size:9.5px;color:#7f9a84;margin-top:8px;line-height:1.4">Leeren betrifft nur Sammelhefte, nicht Reise/Monat. Dev-Modus.</div>';
             document.body.appendChild(p); devAlbumStat(); try{ sa2DevDump(); }catch(e){}
         }
-        // Dev-Modus merken (installierte PWA ignoriert getippte ?params): einmal mit ?devalbum=1 in Safari
-        // öffnen -> bleibt an, bis ?devalbum=0. So erscheint das Panel zuverlässig, auch beim nächsten Start.
-        try{ window.addEventListener('load',()=>{ try{
-            const q=new URLSearchParams(location.search), h=String(location.hash||'');
-            let on=false; try{ on = localStorage.getItem('inat_devalbum')==='1'; }catch(e){}
-            if(q.get('devalbum')==='1' || /devalbum/i.test(h)){ on=true; try{ localStorage.setItem('inat_devalbum','1'); }catch(e){} }
-            if(q.get('devalbum')==='0'){ on=false; try{ localStorage.removeItem('inat_devalbum'); }catch(e){} }
-            if(on) devAlbumInit();
-        }catch(e){} }); }catch(e){}
+        // Dev-Panel öffnet sich nur, wenn in DIESER Session ?devalbum=1 in der URL stand – kein Auto-Öffnen mehr.
+        try{ window.addEventListener('load',()=>{ try{ if(window.__devAlbum) devAlbumInit(); }catch(e){} }); }catch(e){}
 
         // ============ Phase 1 (Sammelhefte-Umbau): neues, STABILES Album-Datenmodell (sa2_*) ============
         // Additiv & isoliert – noch NICHT in die sichtbare Oberfläche/Belohnung verdrahtet (Phase 2/3).
