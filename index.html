@@ -10349,6 +10349,8 @@
         async function renderSammelalben(){
             saOwnedGlobalCache = null; saOwnImgCache = null; saOwnGroupCache = null;
             saRenderSyncStatus();
+            // sa2-Merge-Sync beim Öffnen (gedrosselt) – holt Alben/Favoriten anderer Geräte, ohne Reload
+            try{ if(SA2_LIVE && typeof sa2SyncOnLoad==='function'){ const now=Date.now(); if(!renderSammelalben._syncTs || now-renderSammelalben._syncTs>15000){ renderSammelalben._syncTs=now; sa2SyncOnLoad(); } } }catch(e){}
             if (!SA2_LIVE && !saSynced && typeof BACKEND_READY !== 'undefined' && BACKEND_READY) saSyncOnLoad();   // alten Kuratiert/Listen-Sync im Cutover aus
             saRenderReiseShelf(); saRenderMonatShelf(); saRenderFavShelf();
             saRenderScopeBar(); saApplyScopeUI();
@@ -11254,6 +11256,28 @@
         let sa2ReadOnly = false;   // Vorführ-Ansicht (?demo=1): Alben nur in-memory, keine Persistenz/kein Server-Push
         function sa2LoadAlbums(){ if(sa2Mem) return sa2Mem; try{ sa2Mem = JSON.parse(localStorage.getItem(SA2_KEY)) || []; }catch(e){ sa2Mem = []; } return sa2Mem; }
         function sa2SaveAlbums(a){ sa2Mem = a||[]; if(sa2ReadOnly) return; try{ localStorage.setItem(SA2_KEY, JSON.stringify(sa2Mem)); sa2WriteErr=''; }catch(e){ sa2WriteErr=(e&&e.name)||'write-fail'; } sa2SetTs(sa2Now()); sa2SchedulePush(); }
+        // Lösch-Tombstones (id → ts): damit eine Löschung geräteübergreifend gewinnt und das Album nicht per Merge zurückkommt.
+        const SA2_DEL_KEY='inat_sa2_deleted_v1'; let sa2DelMem=null;
+        function sa2LoadDel(){ if(sa2DelMem) return sa2DelMem; try{ sa2DelMem=JSON.parse(localStorage.getItem(SA2_DEL_KEY))||{}; }catch(e){ sa2DelMem={}; } return sa2DelMem; }
+        function sa2MarkDeleted(id){ const d=sa2LoadDel(); d[String(id)]=sa2Now(); if(!sa2ReadOnly){ try{ localStorage.setItem(SA2_DEL_KEY, JSON.stringify(d)); }catch(e){} } }
+        // Merge: Vereinigung der Alben beider Geräte per stabiler ID (neuere updatedTs gewinnt), Tombstones entfernen Gelöschtes,
+        // Favoriten/Abgelehnte als Vereinigung. So geht NICHTS verloren (statt Blob-Überschreiben).
+        function sa2MergeState(srv){
+            srv=srv||{};
+            const del={}; const addDel=d=>{ if(d&&typeof d==='object') for(const k in d){ del[k]=Math.max(del[k]||0, +d[k]||0); } };
+            addDel(srv.deleted); addDel(sa2LoadDel());
+            const byId=new Map();
+            const consider=a=>{ if(!a||a.id==null) return; const k=String(a.id); const cur=byId.get(k); const ats=(a.updatedTs||a.createdTs||0); if(!cur || ats>=(cur.updatedTs||cur.createdTs||0)) byId.set(k,a); };
+            (Array.isArray(srv.albums)?srv.albums:[]).forEach(consider); sa2LoadAlbums().forEach(consider);
+            const albums=[]; for(const a of byId.values()){ const k=String(a.id); if((del[k]||0) > (a.updatedTs||a.createdTs||0)) continue; albums.push(a); }
+            const favs=Array.from(new Set([ ...(Array.isArray(srv.favs)?srv.favs:[]), ...sa2FavLoad() ].map(Number).filter(x=>!isNaN(x)))).sort((x,y)=>x-y);
+            const rejMap=new Map(); const addRej=arr=>{ (arr||[]).forEach(r=>{ if(r&&r.id!=null) rejMap.set(r.place+'|'+r.id, r); }); };
+            addRej(srv.rejected); addRej(sa2LoadRejected());
+            const rejected=[...rejMap.values()];
+            const favcover = (sa2FavCoverGet()!=null) ? sa2FavCoverGet() : (srv.favcover==null?null:+srv.favcover);
+            return { albums, favs, rejected, favcover, del };
+        }
+        function sa2StateSig(o){ return JSON.stringify([ (o.albums||[]).map(a=>String(a.id)).sort(), (o.favs||[]).map(Number).sort((x,y)=>x-y), (o.rejected||[]).map(r=>r.place+'|'+r.id).sort(), (o.favcover==null?null:+o.favcover), Object.keys(o.deleted||{}).sort() ]); }
         // ---- Geräteübergreifender Sync (Last-Write-Wins per ts; Server kind=sa2) ----
         const SA2_TS_KEY='inat_sa2_ts';
         function sa2Now(){ try{ return Date.now(); }catch(e){ return sa2Ts()+1; } }
@@ -11268,7 +11292,7 @@
                 if(typeof BACKEND_READY!=='undefined' && !BACKEND_READY) return;
                 const token=localStorage.getItem('inat_owner_token'); if(!token) return;
                 const user=(typeof USER_ID!=='undefined'?USER_ID:'').toString().toLowerCase();
-                await fetch('api/badgelevels?user='+encodeURIComponent(user)+'&kind=sa2',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({albums:sa2LoadAlbums(),favs:sa2FavLoad(),rejected:sa2LoadRejected(),favcover:sa2FavCoverGet(),ts:sa2Ts()})});
+                await fetch('api/badgelevels?user='+encodeURIComponent(user)+'&kind=sa2',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({albums:sa2LoadAlbums(),favs:sa2FavLoad(),rejected:sa2LoadRejected(),favcover:sa2FavCoverGet(),deleted:sa2LoadDel(),ts:sa2Ts()})});
             }catch(e){}
         }
         async function sa2SyncOnLoad(){
@@ -11277,17 +11301,22 @@
                 if(typeof BACKEND_READY!=='undefined' && !BACKEND_READY) return;
                 const user=(typeof USER_ID!=='undefined'?USER_ID:'').toString().toLowerCase();
                 const r=await fetch('api/badgelevels?user='+encodeURIComponent(user)+'&kind=sa2'); if(!r.ok) return;
-                const srv=await r.json(); const srvTs=Number(srv.ts)||0, locTs=sa2Ts();
-                if(srvTs>locTs){
-                    sa2Mem=Array.isArray(srv.albums)?srv.albums:[];
-                    try{ localStorage.setItem(SA2_KEY, JSON.stringify(sa2Mem)); }catch(e){}
-                    try{ localStorage.setItem(SA2_FAV_KEY, JSON.stringify(Array.isArray(srv.favs)?srv.favs:[])); }catch(e){}
-                    try{ localStorage.setItem(SA2_REJ_KEY, JSON.stringify(Array.isArray(srv.rejected)?srv.rejected:[])); sa2Rejected=null; }catch(e){}
-                    try{ localStorage.setItem(SA2_FAVCOVER_KEY, JSON.stringify(srv.favcover==null?null:+srv.favcover)); }catch(e){}
-                    sa2SetTs(srvTs);
-                    try{ const ov=document.getElementById('sa2PvOv'); if(ov && ov.style.display!=='none') sa2PreviewRender(); }catch(e){}
-                    try{ if(SA2_LIVE && document.getElementById('tab-sammelalben') && document.getElementById('tab-sammelalben').classList.contains('active')) renderSa2Launcher(); }catch(e){}
-                } else if(locTs>srvTs){ sa2Push(); }
+                const srv=await r.json();
+                // MERGE statt Überschreiben: vereint Alben/Favoriten beider Geräte → nichts geht verloren.
+                const m=sa2MergeState(srv);
+                sa2Mem=m.albums; try{ localStorage.setItem(SA2_KEY, JSON.stringify(m.albums)); }catch(e){}
+                try{ localStorage.setItem(SA2_FAV_KEY, JSON.stringify(m.favs)); }catch(e){}
+                try{ localStorage.setItem(SA2_REJ_KEY, JSON.stringify(m.rejected)); sa2Rejected=null; }catch(e){}
+                try{ localStorage.setItem(SA2_FAVCOVER_KEY, JSON.stringify(m.favcover==null?null:+m.favcover)); }catch(e){}
+                sa2DelMem=m.del; try{ localStorage.setItem(SA2_DEL_KEY, JSON.stringify(m.del)); }catch(e){}
+                sa2SetTs(sa2Now());
+                try{ const ov=document.getElementById('sa2PvOv'); if(ov && ov.style.display!=='none') sa2PreviewRender(); }catch(e){}
+                try{ if(SA2_LIVE && document.getElementById('tab-sammelalben') && document.getElementById('tab-sammelalben').classList.contains('active')) renderSa2Launcher(); }catch(e){}
+                try{ if(typeof saRenderFavShelf==='function') saRenderFavShelf(); }catch(e){}
+                // Wenn der zusammengeführte Stand vom Server abweicht (mehr/weniger/anders) → hochladen, damit alle Geräte konvergieren.
+                const srvSig=sa2StateSig({albums:srv.albums, favs:srv.favs, rejected:srv.rejected, favcover:srv.favcover, deleted:srv.deleted});
+                const mSig=sa2StateSig(m);
+                if(!sa2ReadOnly && mSig!==srvSig) sa2Push();
             }catch(e){}
         }
         function sa2NewId(){ return 'a' + Date.now().toString(36) + Math.floor(Math.random()*46656).toString(36); }
@@ -11338,7 +11367,7 @@
             const albums=sa2LoadAlbums();
             const exist=albums.find(a=>a.place===place && a.rule && a.rule.type==='taxon' && a.rule.taxonId===taxonId);
             if(exist) return exist;
-            const alb={ id:sa2NewId(), place, placeId:(placeId!=null?placeId:null), rule:{type:'taxon', taxonId, taxonName:taxonName||('Taxon '+taxonId), rank:rank||''}, mode:'auto', createdTs:Date.now() };
+            const alb={ id:sa2NewId(), place, placeId:(placeId!=null?placeId:null), rule:{type:'taxon', taxonId, taxonName:taxonName||('Taxon '+taxonId), rank:rank||''}, mode:'auto', createdTs:Date.now(), updatedTs:Date.now() };
             albums.push(alb); sa2SaveAlbums(albums); return alb;
         }
 
@@ -11972,11 +12001,12 @@
             if(act==='cancel'){ close(); return; }
             if(act==='rename'){
                 const nn=prompt('Albumname:', sa2AlbumName(a)); if(nn==null) return;
-                const v=(nn.trim()||'').slice(0,60); a.name = v || undefined; sa2SaveAlbums(list);
+                const v=(nn.trim()||'').slice(0,60); a.name = v || undefined; a.updatedTs=sa2Now(); sa2SaveAlbums(list);
             } else if(act==='mode'){
-                a.mode = (a.mode==='collect')?'gallery':(a.mode==='gallery')?'auto':'collect'; sa2SaveAlbums(list);
+                a.mode = (a.mode==='collect')?'gallery':(a.mode==='gallery')?'auto':'collect'; a.updatedTs=sa2Now(); sa2SaveAlbums(list);
             } else if(act==='del'){
                 if(!confirm('Album „'+sa2AlbumName(a)+'" löschen? (Deine Beobachtungen bleiben.)')) return;
+                sa2MarkDeleted(id);   // Tombstone: Löschung geräteübergreifend durchsetzen (sonst taucht das Album beim Merge wieder auf)
                 sa2SaveAlbums(list.filter(x=>String(x.id)!==String(id)));
             }
             close(); try{ sa2PreviewRender(); }catch(e){}
