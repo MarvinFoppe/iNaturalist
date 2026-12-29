@@ -10210,7 +10210,7 @@
         function saIsTrophy(){ return saScope==='welt'; }
 
         let saOwnedGlobalCache = null;
-        function saOwnedGlobal(){ if (saOwnedGlobalCache) return saOwnedGlobalCache; const s = new Set(); (allObservations||[]).forEach(o => { if (o.quality==='research' && o.taxonId) s.add(o.taxonId); }); saOwnedGlobalCache = s; return s; }
+        function saOwnedGlobal(){ if (saOwnedGlobalCache) return saOwnedGlobalCache; const s = new Set(); (allObservations||[]).forEach(o => { if (o.quality==='research' && o.taxonId) s.add((o.rankLevel!=null && o.rankLevel<10 && o.minSpeciesId) ? o.minSpeciesId : o.taxonId); }); saOwnedGlobalCache = s; return s; }
         let saOwnImgCache = null;
         function saOwnImgMap(){ if (saOwnImgCache) return saOwnImgCache; const best = {}; for (const o of (allObservations||[])){ if (o.quality!=='research' || !o.taxonId || !o.image) continue; const score = (o.identifications||0); const cur = best[o.taxonId]; if (!cur || score > cur.score) best[o.taxonId] = { img:o.image, score }; } const m = {}; for (const k in best) m[k] = best[k].img; saOwnImgCache = m; return m; }
         function saOwnImg(tid){ const v = saOwnImgMap()[tid]; return v || ''; }
@@ -11092,7 +11092,7 @@
                   <div style="font-family:'Playfair Display',serif;font-size:1.25rem;color:#3a3327;display:flex;align-items:center;gap:9px"><span>${emo}</span>${escapeHtml(a.famName)}</div>
                   <div style="font-family:ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:.09em;color:#8d7d5f;text-transform:uppercase">${escapeHtml(saBook.place||saActiveName())} · ${sub}</div></div>
                 ${banner}
-                <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;overflow:auto;align-content:start">${cards || '<div style="grid-column:1/-1;text-align:center;color:#8d7d5f;font-style:italic;padding:16px">lädt …</div>'}</div>
+                <div style="flex:1;min-height:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;overflow:auto;align-content:start">${cards || '<div style="grid-column:1/-1;text-align:center;color:#8d7d5f;font-style:italic;padding:16px">lädt …</div>'}</div>
                 <div style="display:flex;align-items:center;gap:14px;justify-content:center;padding:11px 4px 3px;margin-top:10px;border-top:1px solid rgba(96,72,38,.4)">
                   <button onclick="saFlip(-1)" ${saBookPage===0?'disabled':''} style="width:40px;height:40px;border-radius:50%;border:1px solid #4a3420;background:linear-gradient(160deg,#6d4e2c,#22150a);color:#eccd7f;font-size:1.1rem;cursor:pointer;${saBookPage===0?'opacity:.3':''}">‹</button>
                   <div style="display:flex;gap:6px">${dots}</div>
@@ -11296,7 +11296,9 @@
                 if(o.quality!=='research' || !o.taxonId) continue;
                 if(!(o.rankLevel==null || o.rankLevel<=10)) continue;
                 if(!sa2Matches(album,o)) continue;
-                const key=o.taxonId;   // nach ART deduplizieren (o.taxon ist die Gruppe, z.B. „Aves" → sonst kollabiert alles auf 1)
+                // Nach ART deduplizieren und Unterarten/Varietäten auf ihre Art rollen (min_species_taxon_id) – wie im iNat-Profil,
+                // sonst zählt die Collage Unterarten als eigene Arten (z.B. „374" statt der echten Artenzahl).
+                const key=(o.rankLevel!=null && o.rankLevel<10 && o.minSpeciesId) ? o.minSpeciesId : o.taxonId;
                 if(seen.has(key)) continue; seen.add(key);
                 out.push({taxonId:o.taxonId, name:o.name, image:o.image||'', obsId:o.id, group:o.taxon});
             }
