@@ -11042,8 +11042,9 @@
             let ov = document.getElementById('saBookOv');
             if (ov) return ov;
             ov = document.createElement('div'); ov.id = 'saBookOv';
-            ov.style.cssText = 'position:fixed;inset:0;z-index:12000;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(5,9,7,.76);backdrop-filter:blur(5px)';
-            ov.innerHTML = `<div id="saBookInner" style="width:min(740px,97vw);max-height:93vh;display:flex;flex-direction:column;border-radius:12px;padding:12px;background:radial-gradient(130% 120% at 25% 8%,#6d4e2c,#3a2817 48%,#22150a);box-shadow:0 30px 80px rgba(0,0,0,.65)"></div>`;
+            ov.style.cssText = 'position:fixed;inset:0;z-index:12000;display:none;align-items:center;justify-content:center;padding:12px;background:rgba(5,9,7,.76);backdrop-filter:blur(5px)';
+            // max-height in dvh (dynamische Viewport-Höhe): iOS rechnet vh ohne Browser-/Home-Leiste → Seiten-Nav rutschte sonst unter den Rand.
+            ov.innerHTML = `<div id="saBookInner" style="width:min(740px,97vw);max-height:90vh;max-height:90dvh;display:flex;flex-direction:column;border-radius:12px;padding:12px;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px));background:radial-gradient(130% 120% at 25% 8%,#6d4e2c,#3a2817 48%,#22150a);box-shadow:0 30px 80px rgba(0,0,0,.65)"></div>`;
             ov.addEventListener('click', e => { if (e.target === ov) saCloseBook(); });
             document.body.appendChild(ov);
             document.addEventListener('keydown', e => { if (document.getElementById('saBookOv')?.style.display !== 'flex') return; if (e.key==='Escape') saCloseBook(); if (e.key==='ArrowLeft') saFlip(-1); if (e.key==='ArrowRight') saFlip(1); });
